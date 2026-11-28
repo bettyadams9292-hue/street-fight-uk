@@ -1,5 +1,6 @@
 import { emptyCommand, type CommandFrame } from '../input/Commands';
 import { ITEMS } from '../items/items';
+import { clockOf, passMinutes, sleepThrough, timeText } from '../world/clock';
 import type { Progress } from '../progress/Progress';
 import { FURNITURE } from '../property/catalogue';
 import { HOUSE_SPOT_BY_ID, WORKTOP_STAND, pieceLocal } from '../property/home';
@@ -710,10 +711,12 @@ export class HouseController {
         n.bladder = Math.min(100, n.bladder + 20);
         n.oral = Math.max(0, n.oral - 12);
         n.hygiene = Math.max(0, n.hygiene - 4);
-        this.host.toast(`Slept well. Fully rested. ${rested}`, 'item');
+        sleepThrough(p);
+        this.host.toast(`Slept well. It’s ${timeText(clockOf(p))}. Fully rested. ${rested}`, 'item');
       } else {
         recover(p.save.gym, p.save.playTime, 30);
         v.health = Math.min(v.maxHealth, v.health + v.maxHealth * 0.25);
+        passMinutes(p, 60);
         this.host.toast(`Had a lie down. Energy: ${needLabel('energy', n.energy).label.toLowerCase()}.`, 'item');
       }
       this.host.refresh();

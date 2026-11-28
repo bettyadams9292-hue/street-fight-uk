@@ -1,5 +1,5 @@
 import { CAB_FLAG, CAB_PER_MILE } from '../hub';
-import { BUY_IN, CHAMPION, DEFENCE_TRIPS, LADDER, NIGHT_SECONDS, STRIP_TRIPS, defencePurse } from '../../fightclub/club';
+import { BUY_IN, CHAMPION, DEFENCE_TRIPS, LADDER, STRIP_TRIPS, defencePurse } from '../../fightclub/club';
 import { BARBER, BEARDS, COLOUR_PRICE, GREYS, HAIRCUTS } from '../../barber/barber';
 import { DESIGNS, LASER_PRICE, REINK_PRICE, SLOT_NAMES, SLOT_ORDER, STUDIO, designPrice } from '../../tattoo/tattoo';
 import { ATM_MAX, OTHER_BANK_FEE } from '../../money/atm';
@@ -15,6 +15,7 @@ import { movesKey, styleSection, type Device } from '../moveList';
 import { BAIL_MAX, BAIL_MIN } from '../../world/World';
 import { BASE_INVENTORY_SLOTS } from '../../progress/Progress';
 import { FINISHER_COOLDOWN } from '../../fighter/Fighter';
+import { RIDE_MINUTES_A_MILE, WAKE_HOUR } from '../../world/clock';
 
 /**
  * GraftWiki, the phone's how-to: a pocket encyclopedia in the look of a wiki. A contents page with a search box,
@@ -22,7 +23,7 @@ import { FINISHER_COOLDOWN } from '../../fighter/Fighter';
  * an infobox and sections. Controls are shown for the controller in hand, with tabs for the others.
  */
 
-export type WikiPage = 'index' | 'controls' | 'moves' | 'fighting' | 'heat' | 'police' | 'pockets' | 'jobs' | 'gear' | 'dealing' | 'grow' | 'club' | 'barber' | 'tattoo' | 'cash' | 'travel';
+export type WikiPage = 'index' | 'controls' | 'moves' | 'fighting' | 'heat' | 'police' | 'pockets' | 'jobs' | 'gear' | 'dealing' | 'grow' | 'club' | 'barber' | 'tattoo' | 'cash' | 'travel' | 'time';
 
 export interface WikiDeps {
   device: () => Device;
@@ -42,6 +43,7 @@ const ARTICLES: { id: Exclude<WikiPage, 'index'>; title: string; blurb: string }
   { id: 'club', title: 'The Scrap Yard', blurb: 'The fight club under Hard Knocks: the card, the title and defending it.' },
   { id: 'barber', title: 'The barber', blurb: 'Peaky Barbers on the High Street: haircuts, beards and colour, and what they cost.' },
   { id: 'tattoo', title: 'Tattoos', blurb: 'Ink & Iron on Hollins Estate: designs, where they go, laser removal and re-inking.' },
+  { id: 'time', title: 'Time of day', blurb: 'The town’s clock: how fast a day goes, sleeping, rides, and the fight club’s nights.' },
   { id: 'travel', title: 'Getting about', blurb: 'Running there on foot, Duber cabs, and driving your own car.' },
   { id: 'cash', title: 'Money', blurb: 'Cash, the tin, your bank account and card, branches and cash machines.' },
   { id: 'gear', title: 'Clothes and jewellery', blurb: 'Tiers, what each kind of clothing does, outfit buffs, and jewellery’s XP bonus.' },
@@ -211,6 +213,25 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
     );
   }
 
+  if (page === 'time') {
+    const list = (items: string[]) => h('ul', {}, ...items.map((t) => h('li', { text: t })));
+    return article('Time of day', 'The town runs on its own clock, shown beside your money and on your phone. A new game starts at eight on a Monday morning.',
+      infobox('The day', [['Morning', '06:00–12:00'], ['Afternoon', '12:00–18:00'], ['Evening', '18:00–22:00'], ['Night', '22:00–06:00'], ['A day', '24 minutes of play']]),
+      sec('What moves it on'),
+      list([
+        'Playing: a minute on the clock for every second out there.',
+        `A night’s sleep in your own bed: you wake at 0${WAKE_HOUR}:00 the next morning. Sleep in the daytime and it’s eight hours.`,
+        'A lie down: an hour.',
+        `A cab, a drive or a lift home: about ${RIDE_MINUTES_A_MILE} minutes a mile.`,
+      ]),
+      sec('What reads it'),
+      list([
+        'The Scrap Yard’s nights: one fight a night, and a night runs from midday to midday, so a late one and the small hours after it are the same night.',
+        'More is coming: lighting, who’s about, and opening hours.',
+      ]),
+    );
+  }
+
   if (page === 'club') {
     const list = (items: string[]) => h('ul', {}, ...items.map((t) => h('li', { text: t })));
     return article('The Scrap Yard', 'An unlicensed fight club in the cellar under Hard Knocks, Canal Side Works. Once you’ve beaten Sully Kane he runs the card for you: one fight a night, for money, all the way up to the title.',
@@ -219,7 +240,7 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
       list([
         `Talk to Sully and take tonight’s fight. You pay a buy-in (${Math.round(BUY_IN * 100)}% of the purse) and win the purse if you put them down.`,
         'To the stoppage, one on one in the pit: no weapons, no crew. Go down and it’s over. Walk out of the pit and you lose.',
-        `One fight a night, win or lose (a night is about ${NIGHT_SECONDS / 60} minutes of play). Win and you take their place on the card.`,
+        `One fight a night, win or lose (a night runs midday to midday on the town’s clock; sleep through and it’s the next). Win and you take their place on the card.`,
       ]),
       sec('The title'),
       p(`Beat the number one contender and you get a shot at ${CHAMPION.name}. Win and you’re the champion: a £${CHAMPION.purse} purse and the Scrap Yard title belt, a one-of-a-kind belt (+8% damage, +40 max health, +20 poise) you can’t buy anywhere.`),

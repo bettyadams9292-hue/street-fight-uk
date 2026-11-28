@@ -64,7 +64,8 @@ import { LEVELS } from './world/levels';
 import type { Simulation as Sim } from './core/Simulation';
 import { mapScreen } from './ui/mapUI';
 import { profileScreen } from './ui/profileUI';
-import { cabStop, nextExit, type TravelOption } from './map/worldMap';
+import { cabMiles, cabStop, nextExit, type TravelOption } from './map/worldMap';
+import { clockOf, passMinutes, period, rideMinutes, shortClock, tickClock } from './world/clock';
 import type { ParkingSpot } from './property/parking';
 import { Phone } from './ui/phone/Phone';
 import { barScreen, sofaScreen, storyPauseMenu, tinScreen } from './ui/hub';
@@ -1236,6 +1237,7 @@ export class Game {
       {
         pocket: s.cash.pocket,
         bank: s.cash.bank,
+        clock: { text: shortClock(clockOf(this.progress!)), period: period(clockOf(this.progress!)) },
         level: s.level,
         xp: s.xp,
         xpNext: xpForNextLevel(s.level),
@@ -2395,6 +2397,7 @@ export class Game {
     const p = this.progress;
     if (!p) return;
     p.save.playTime += dt;
+    tickClock(p, dt);
     this.police.updateSentence();
     this.bizTimer += dt;
     if (this.bizTimer < 1) return;
@@ -2519,7 +2522,10 @@ export class Game {
       this.ui.replaceAll(null);
       this.phone.dismiss();
     }
+    // A ride home, a cab or a drive takes its time on the town's clock (world/clock.ts).
+    const ride = () => passMinutes(p, rideMinutes(opt.miles ?? cabMiles(w.level.id as AreaId, area, w.player.pos.x)));
     if (opt.kind === 'home') {
+      ride();
       this.ui.replaceAll(null);
       this.state = 'playing';
       if (p.save.property.riding) this.dismount();
@@ -2531,6 +2537,7 @@ export class Game {
         this.backToPlay();
         return this.hud.toast(opt.why ?? 'Can’t drive there', 'warn');
       }
+      ride();
       return this.driveTo(area, opt.park ?? null, opt.entry);
     }
     if (opt.kind !== 'cab' || !opt.entry) return this.backToPlay();
@@ -2539,6 +2546,7 @@ export class Game {
       return this.hud.toast(`The fare’s £${opt.cost}. You haven’t got it on you${p.save.bank ? ' or on your card' : ''}.`, 'warn');
     }
     if (p.save.destination === area) p.save.destination = null;
+    ride();
     this.ui.replaceAll(null);
     this.state = 'playing';
     // The bike stays parked where you got off it.

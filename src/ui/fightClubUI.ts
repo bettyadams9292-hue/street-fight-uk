@@ -7,7 +7,7 @@ import { panelScreen } from './hub';
 import type { Screen } from './UIManager';
 import type { Progress } from '../progress/Progress';
 import {
-  CHAMPION, DEFENCE_TRIPS, nightOf, NIGHT_SECONDS, LADDER, STRIP_TRIPS, buyInOf, canFight, clubTick, defencePurse, foughtTonight, nextBout, purseOf, standing, type Bout,
+  CHAMPION, DEFENCE_TRIPS, nightOf, untilNextNight, LADDER, STRIP_TRIPS, buyInOf, canFight, clubTick, defencePurse, foughtTonight, nextBout, purseOf, standing, type Bout,
 } from '../fightclub/club';
 
 const money = (n: number) => `£${n.toLocaleString('en-GB')}`;
@@ -41,7 +41,7 @@ export function clubScreen(p: Progress, close: () => void, fight: (b: Bout) => s
       const left = (c.due ?? 0) - nightOf(p);
       rows.push(h('p', { class: 'ph-empty', text: `No challenger yet. The next one’s ready in ${left} night${left === 1 ? '' : 's'}, for ${money(defencePurse(c.defences))}.` }));
     } else if (foughtTonight(p)) {
-      rows.push(h('p', { class: 'ph-empty', text: `You’ve had your fight tonight. The next night starts after about ${Math.ceil((NIGHT_SECONDS - (p.save.playTime % NIGHT_SECONDS)) / 60)} more minutes out there.` }));
+      rows.push(h('p', { class: 'ph-empty', text: `You’ve had your fight tonight. The next card’s in ${untilNextNight(p)}: a night turns over at midday, and a night’s sleep gets you there.` }));
     } else {
       const purse = purseOf(b);
       const buy = buyInOf(b);
@@ -75,7 +75,7 @@ export function clubScreen(p: Progress, close: () => void, fight: (b: Bout) => s
         h('small', { text: beaten ? 'Beaten' : `${money(f.purse)} purse` }),
       ));
     }
-    rows.push(h('p', { class: 'club-rules', text: `To the stoppage, one on one in the pit: no weapons, no crew. The doctor patches you up after. Hold the title and a challenger’s due every ${DEFENCE_TRIPS} nights (a night is about ${NIGHT_SECONDS / 60} minutes of play) (more money each time you keep it); leave them waiting ${STRIP_TRIPS} nights past that and you’re stripped.` }));
+    rows.push(h('p', { class: 'club-rules', text: `To the stoppage, one on one in the pit: no weapons, no crew. The doctor patches you up after. Hold the title and a challenger’s due every ${DEFENCE_TRIPS} nights (a night runs from midday to midday on the town’s clock) (more money each time you keep it); leave them waiting ${STRIP_TRIPS} nights past that and you’re stripped.` }));
     return rows;
   }, close);
 }

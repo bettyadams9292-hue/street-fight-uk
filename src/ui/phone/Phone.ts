@@ -10,6 +10,7 @@ import { BANKS, OTHER_BANK_FEE } from '../../money/atm';
 import { BANK_PITCH, BRANCH_OF, accountNumber, chooseBank, myBank } from '../../money/banking';
 import { h } from '../dom';
 import type { AreaId, Progress } from '../../progress/Progress';
+import { clockOf, dayName, dayOf, timeText } from '../../world/clock';
 import { cabStop, onMap, place, places, travelOptions, unlocked, type TravelOption } from '../../map/worldMap';
 import { CAB_FLAG, CAB_PER_MILE, moHint } from '../hub';
 import { LEVELS } from '../../world/levels';
@@ -172,7 +173,7 @@ export class Phone {
     requestAnimationFrame(() => requestAnimationFrame(() => this.openNow && this.el.classList.add('up')));
     this.d.sound('open');
     this.d.shown(true);
-    this.clockTimer = window.setInterval(() => this.tick(), 15000);
+    this.clockTimer = window.setInterval(() => this.tick(), 1000);
   }
 
   /** Put it away. `then` runs once it's down. */
@@ -311,8 +312,10 @@ export class Phone {
   }
 
   private tick(): void {
-    const t = new Date();
-    this.clock.textContent = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    // The town's clock, not the real one (world/clock.ts).
+    const p = this.d.progress();
+    const t = p ? timeText(clockOf(p)) : '';
+    if (this.clock.textContent !== t) this.clock.textContent = t;
   }
 
   private render(): void {
@@ -404,13 +407,13 @@ export class Phone {
 
   private homeScreen(): HTMLElement {
     const p = this.d.progress()!;
-    const t = new Date();
+    const c = clockOf(p);
     return h(
       'div',
       { class: 'ph-home' },
       h('div', { class: 'ph-lock' },
-        h('div', { class: 'ph-bigtime', text: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` }),
-        h('div', { class: 'ph-date', text: t.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+        h('div', { class: 'ph-bigtime', text: timeText(c) }),
+        h('div', { class: 'ph-date', text: `${dayName(c)}, day ${dayOf(c)}` }),
         h('div', { class: 'ph-widget' }, h('span', { text: 'On you' }), h('b', { text: money(p.save.cash.pocket) }), ...(p.save.bank ? [h('span', { text: 'Bank' }), h('b', { text: money(p.save.cash.bank) })] : [])),
       ),
       h('div', { class: 'ph-grid' },
