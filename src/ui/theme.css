@@ -1720,6 +1720,9 @@ body.phone-on .hud-buttons { opacity: 0.35; pointer-events: none; }
 .pm-act.primary small { color: rgba(255, 255, 255, 0.8); }
 .pm-act.primary.on { background: #ff453a; }
 .pm-act:disabled { color: #636366; background: #1c1c1e; cursor: default; }
+.pm-hours { margin: 0 0 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 69, 58, 0.1); color: #ffb3ab; font: 500 13px/1.35 -apple-system, var(--ui); }
+.pm-hours.on { background: rgba(48, 209, 88, 0.12); color: #9fe3b0; }
+.pm-hours b { font-weight: 700; }
 .pm-lock { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 69, 58, 0.12); color: #ff8a80; font: 500 13px/1.35 -apple-system, var(--ui); }
 .pm-blurb { margin: 0; color: #d1d1d6; font: 400 14px/1.45 -apple-system, var(--ui); }
 @media (max-height: 520px) and (orientation: landscape) {

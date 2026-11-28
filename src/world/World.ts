@@ -17,6 +17,7 @@ import { kerbFor } from '../city/street';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
 import { clockOf } from './clock';
 import { crowdShare } from './daylight';
+import { hoursText, shutText } from './hours';
 import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
@@ -287,7 +288,7 @@ interface BreakableState {
 }
 
 export type Interactable =
-  | { kind: 'exit'; x: number; z: number; label: string; exit: ExitDef; locked: boolean }
+  | { kind: 'exit'; x: number; z: number; label: string; exit: ExitDef; locked: boolean; /** Shut for the night (world/hours.ts): "Shut. Opens at 08:00". */ shut?: string | null }
   | { kind: 'lever'; x: number; z: number; label: string; lever: LeverDef; done: boolean }
   | { kind: 'station'; x: number; z: number; label: string; station: StationDef; closed: boolean }
   | { kind: 'item'; x: number; z: number; label: string; item: GroundItem }
@@ -2863,7 +2864,8 @@ export class World {
     for (const ex of this.level.exits) {
       if (ex.kind !== 'door') continue;
       // On the door you can see: the kit may draw it a little along from the exit's own spot.
-      options.push({ kind: 'exit', x: doorX(this.level, ex.x), z: ex.z, label: ex.label, exit: ex, locked: exitLocked(ex, this.progress) });
+      const shut = shutText(ex.to, clockOf(this.progress));
+      options.push({ kind: 'exit', x: doorX(this.level, ex.x), z: ex.z, label: ex.label, exit: ex, locked: !!shut || exitLocked(ex, this.progress), shut });
     }
     for (const l of this.level.levers ?? []) options.push({ kind: 'lever', x: l.x, z: l.z, label: l.label, lever: l, done: this.progress.has(l.sets) });
     for (const s of this.stations) {
@@ -3116,6 +3118,10 @@ export class World {
   private interact(it: Interactable): void {
     switch (it.kind) {
       case 'exit':
+        if (it.locked && it.shut && !exitLocked(it.exit, this.progress)) {
+          this.events.emit('area:locked', { text: `${it.shut}. Open ${hoursText(it.exit.to)}.` });
+          return;
+        }
         if (it.locked) {
           const shut = it.exit.shop && !this.progress.isShopOpen(it.exit.shop);
           this.events.emit('area:locked', { text: shut ? `Shutters down. Closed for ${this.progress.shop(it.exit.shop!).closedUntil - this.progress.save.trips} more trips after what happened.` : (it.exit.lockedText ?? 'Locked') });

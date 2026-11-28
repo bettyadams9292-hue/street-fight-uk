@@ -135,6 +135,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Saves.** `src/save/SaveStore.ts`: three slots (slot 1 is the old key `sfuk.save.v3`; `hg.save.slot` is the one in use), each with a backup of the last good save, a snapshot every 10 minutes and a checksum (`.sum`). A save that wouldn't load is refused (`lastError`, and `Game.saveGame` shows a notice at most once a minute); loading falls back save → backup → snapshot and says which (`from`). Export and import as a tagged, checksummed file (`exportSlot`, `parseImport`). `ui/savesUI.ts` is the Saves screen (main menu → Saves, Pause → Save). `tests/saves.test.ts`.
 
+**Time of day.** `src/world/clock.ts` (`save.clock`, game minutes from 08:00 Monday; `tickClock` in `Game.businessClock`, `sleepThrough` in `house.bed`, `passMinutes` for naps and rides), `world/daylight.ts` (daylight, lamps, windows, `crowdShare`), `world/hours.ts` (`HOURS`, `isOpenAt`, `shutText`). Business timers stay on `save.playTime`. `tests/clock.test.ts`, `daylight.test.ts`, `hours.test.ts`.
+
 **Heat.** `src/progress/heat.ts`: police, locals and gang heat per district, what raises it (`HEAT`), how fast it cools, and the thresholds. Raise it with `Progress.addHeatOf`, never by writing `save.heat`.
 
 **Loading and performance** (`src/performance/`, PR #98).
@@ -371,6 +373,8 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - #130: phone: the bank app shows bail money you owe a crew member; once Kerrigan's your contact he has a thread in Messages that opens the Heat app.
 - #131: Living World, Stage A ( `docs/LIVING_WORLD.md` has the audit and the checklist): side streets off the main road at junctions (see Side streets): Mill Lane and the Canal Towpath, each with stashes, things to search, an optional fight and a lock that matches the main road's; on the map and in the route finder; "New street" on discovery; a `junction` hint; `tests/streetGraph.test.ts`.
 - #132: Living World, Stage B: eight more side streets, ten in all, each its own place (Tanner Footpath, Terrace Walk, Gasworks Road, the Railway Arches, Chandler’s Lane, Cooper’s Yard, Neon Alley, Harrow Cut); sixteen of the twenty districts have a junction; the graph test checks every boss stage with every key and pass, and clean cuts in the frontage.
+- #134: Living World, Stage C step 1: the town's clock (`world/clock.ts`, `save.clock`): 08:00 Monday to start (old saves too), a minute a second of play (a day is 24 minutes), sleep to 07:00, a lie down an hour, rides about 3 minutes a mile; morning, afternoon, evening, night. On the HUD beside your money and on the phone. The fight club's nights read it (midday to midday; old saves' dates move across). The business clocks (grow, prep table, rent, gym recovery) and the cells stay on `save.playTime` (Leeko: keep the economy as it is). GraftWiki's Time of day, `clock` hint, `tests/clock.test.ts`.
+- #135: Stage C step 2: light and passers-by by the time of day (`world/daylight.ts`): grey daytime, golden hour, lamps and lit windows after dark (`LevelView.setDaylight`, `GameRenderer.applyDaylight`, `STREET_LIGHT` in the window shader, `PostFX.setDaylight`); night is the old Sodium Night; rooms untouched. Fewer passers-by late, more round the bars (`crowdShare`). `?shot=…&clock=HH:MM`. `tests/daylight.test.ts`.
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
@@ -380,7 +384,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 
 **What Leeko is working towards:** his "Living World Overhaul" brief, turning the long street into a connected British town (side streets, a day/night clock, routines, events, jobs and lifestyles). He chose to keep the long street as the main road and add side streets off it, and to ship it one stage per PR. `docs/LIVING_WORLD.md` is the plan and checklist: the audit of what the town holds, stages A to F, and what's done, partial or not started in each. Read it first.
 
-**Next up is Stage C, the living world.** Suggested order, each its own PR:
+**Stage C, the living world** (steps 1–3 done since: #134 the clock, #135 light by the time of day, opening hours; `docs/LIVING_WORLD.md` has the step table). Suggested order, each its own PR:
 1. **A clock.** There isn't one: the fight club's "night" is 600 s of play time (`fightclub/club.ts` `NIGHT_SECONDS`) and `save.trips` counts area changes. Add a game clock in the save (morning, afternoon, evening, night), moved on by play time, sleeping and travel, with old saves starting at morning. Then make the club's nights read it, so there's only one idea of a night.
 2. **Lighting and streets by time of day**: the look's sky and window lights (`render/look/`, `LevelView`), and fewer passers-by late (`world/civilians.ts`).
 3. **Opening hours**: per kind of place, shut doors with shutters down (`LevelView.rollerShutter` exists), and hours on the map's place card (`ui/phone/mapApp.ts`). Keep essentials open (home, police, the Metro).

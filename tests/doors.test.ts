@@ -4,6 +4,8 @@
  * shop has a back way home, nothing stands in front of a for-sale house's front door, and every door and arrival
  * spot can be stood at.
  */
+import { CLOCK_START } from '../src/world/clock';
+import { hoursOf } from '../src/world/hours';
 import assert from 'node:assert/strict';
 import { defaultAppearance } from '../src/character/Appearance';
 import { createCharacter, emptyAllocation } from '../src/character/Character';
@@ -134,7 +136,7 @@ test('every door can be stood at and every arrival spot is clear', () => {
   assert.deepEqual(bad, []);
 });
 
-test('standing at a door and pressing use takes you through it, to where it says', () => {
+test('standing at a door and pressing use takes you through it, to where it says (and not while it’s shut)', () => {
   const bad: string[] = [];
   const q = progress();
   for (const f of Object.keys(q.save.flags)) delete q.save.flags[f];
@@ -146,7 +148,10 @@ test('standing at a door and pressing use takes you through it, to where it says
   for (const id of AREAS) {
     // No fights (a door can't be used mid-fight), so every door can be tried.
     const lv = { ...resolveLevel(id as AreaId, q.save), encounters: [] };
-    for (const ex of lv.exits.filter((e) => e.kind === 'door' && !e.shop)) {
+    for (const ex of lv.exits.filter((e) => e.kind === 'door' && !e.shop)) for (const open of hoursOf(ex.to) ? [true, false] : [true]) {
+      // A place that keeps hours (world/hours.ts) is tried open (an hour after it opens) and shut (an hour after it shuts).
+      const h = hoursOf(ex.to);
+      q.save.clock = h ? ((open ? h[0] : h[1]) + 1) * 60 : CLOCK_START;
       const w = new World(lv, q, { entry: lv.entries[0].id, seed: 2 });
       let went: { to: string; entry: string } | null = null;
       w.events.on('area:exit', (e) => (went = { to: e.to, entry: e.entry }));
@@ -162,6 +167,10 @@ test('standing at a door and pressing use takes you through it, to where it says
         }
       }
       const g = went as { to: string; entry: string } | null;
+      if (!open) {
+        if (g) bad.push(`${id}: ${ex.id} went in while shut`);
+        continue;
+      }
       if (!g || g.to !== ex.to || g.entry !== ex.toEntry) bad.push(`${id}: ${ex.id} -> ${g ? `${g.to}:${g.entry}` : 'nothing'}`);
     }
   }

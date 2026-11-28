@@ -229,7 +229,7 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
         'The Scrap Yard’s nights: one fight a night, and a night runs from midday to midday, so a late one and the small hours after it are the same night.',
         'The light: grey British daylight, warm at sunrise and sunset, street lamps and lit windows after dark. Indoors stays as it is.',
         'Who’s about: busy by day, quieter in the evening, only a few late at night, except round the bars and clubs.',
-        'Opening hours are coming next.',
+        'Opening hours: shops 08:00–20:00, the jeweller and the barber 09:00–19:00, Arnold Shark and Wrongmove 09:00–18:00, Ink & Iron 11:00–22:00, the fight gyms 06:00–22:00, Weatherspoons 08:00 till midnight, The Grand Gamble midday till 06:00, and the Scrap Yard 20:00–04:00. A shut place has its shutter down and the map says when it opens. Cabs and drives won’t take you to one that’s shut. Home, the police station, the Metro and the streets never shut, and nobody throws you out at closing time.',
       ]),
     );
   }
