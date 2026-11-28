@@ -90,7 +90,7 @@ Systems that are already there and are reused, not rebuilt:
 | 3 | Opening hours: shutters down when shut, hours on the map card; home, police and the Metro always open | not started |
 | 4 | Events: a data-driven list with cooldowns | not started |
 
-Still to decide: the business clocks (the grow, the prep table, rent, gym recovery) and the cells still run on `save.playTime`, so sleeping through the night doesn't grow a crop. Moving them onto the clock changes the economy curve (`tools/economy/model.ts`), so it's left for Leeko.
+Decided (Leeko, 28 Nov): the business clocks (the grow, the prep table, rent, gym recovery) and the cells stay on `save.playTime`, so the economy doesn't change; sleeping through the night doesn't grow a crop.
 
 The full brief for C: a clock (morning, afternoon, evening, night) that drives lighting, opening hours (shutters, lit signs, hours on the map card), who's about, and police patterns. NPC schedules computed cheaply for unloaded streets. Recurring characters who remember you. A data-driven event system (street fights, shifts, markets, sales, broken-down vans) with cooldowns and no repeats on the same spot.
 
