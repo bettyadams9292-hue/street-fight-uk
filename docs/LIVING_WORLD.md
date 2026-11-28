@@ -86,7 +86,7 @@ Systems that are already there and are reused, not rebuilt:
 | Step | What | Status |
 |---|---|---|
 | 1 | The clock (`world/clock.ts`, `save.clock`): 08:00 Monday to start (old saves too); a minute of game time a second of play (a day is 24 minutes); sleep wakes you at 07:00 (eight hours in the daytime), a lie down is an hour, cabs, drives and lifts home about 3 minutes a mile; four parts of the day (morning 06–12, afternoon 12–18, evening 18–22, night 22–06). On the HUD beside your money and on the phone's status bar and lock screen. The fight club's nights read it (midday to midday); old saves' club dates move across. GraftWiki's Time of day, `clock` hint. `tests/clock.test.ts` | done |
-| 2 | Lighting and streets by the time of day: sky, street lamps, lit windows; fewer passers-by late | not started |
+| 2 | Lighting and streets by the time of day (`world/daylight.ts`): first light from 06:00, full day 07:30–17:00, dusk to 19:00, golden hour either side. Outdoors the sky and fog, each district's hemisphere, key and shadow lights (`LevelView.setDaylight`), the street lamps (`GameRenderer.applyDaylight`), the kit windows (`STREET_LIGHT` in the window shader: the odd room lit by day, sky in the glass) and the look (`PostFX.setDaylight`: a grey daytime sky in reflections, less of the night grade and glow) follow it; rooms keep their own light. Passers-by: as usual by day, three quarters in the evening, about a third at night, the Neon Mile and leisure streets busier (`crowdShare`). `?shot=…&clock=HH:MM`. `tests/daylight.test.ts` | done |
 | 3 | Opening hours: shutters down when shut, hours on the map card; home, police and the Metro always open | not started |
 | 4 | Events: a data-driven list with cooldowns | not started |
 

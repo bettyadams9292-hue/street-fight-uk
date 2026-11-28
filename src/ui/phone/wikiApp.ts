@@ -227,7 +227,9 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
       sec('What reads it'),
       list([
         'The Scrap Yard’s nights: one fight a night, and a night runs from midday to midday, so a late one and the small hours after it are the same night.',
-        'More is coming: lighting, who’s about, and opening hours.',
+        'The light: grey British daylight, warm at sunrise and sunset, street lamps and lit windows after dark. Indoors stays as it is.',
+        'Who’s about: busy by day, quieter in the evening, only a few late at night, except round the bars and clubs.',
+        'Opening hours are coming next.',
       ]),
     );
   }

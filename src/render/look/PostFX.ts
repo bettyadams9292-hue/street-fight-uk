@@ -99,6 +99,15 @@ const GradeShader = {
     }`,
 };
 
+/** What the street reflects by day: a soft, bright overcast sky. */
+const DAY_ENV: EnvSpec = {
+  sky: [0.5, 0.55, 0.62],
+  horizon: [0.62, 0.62, 0.6],
+  ground: [0.12, 0.11, 0.1],
+  panels: [{ pos: [0, 9, 0], size: [10, 10], color: [0.92, 0.94, 0.97], power: 1.2 }],
+  intensity: 0.8,
+};
+
 export class PostFX {
   private readonly composer: EffectComposer;
   private readonly renderPass: RenderPass;
@@ -107,6 +116,10 @@ export class PostFX {
   private readonly pmrem: THREE.PMREMGenerator;
   private envOut: THREE.Texture | null = null;
   private envIn: THREE.Texture | null = null;
+  /** A grey British daytime sky, baked the first time the sun's up (setDaylight). */
+  private envDay: THREE.Texture | null = null;
+  private interior = false;
+  private sun = 0;
   private readonly baseExposure: number;
 
   constructor(
@@ -157,11 +170,37 @@ export class PostFX {
 
   /** Reflect the street or a room. */
   setInterior(interior: boolean): void {
+    this.interior = interior;
     const spec = interior ? this.look.indoors : this.look.outdoors;
     if (interior) this.envIn ??= this.bake(spec);
     else this.envOut ??= this.bake(spec);
     this.scene.environment = interior ? this.envIn : this.envOut;
     this.scene.environmentIntensity = spec.intensity;
+    this.setDaylight(this.sun, 0, true);
+  }
+
+  /**
+   * The time of day outdoors (world/daylight.ts): by day the street reflects a grey sky instead of lamps, the
+   * look's teal-and-amber grade and the glow ease off, and exposure comes down a touch so daylight doesn't burn
+   * out. Rooms keep the night's settings.
+   */
+  setDaylight(sun: number, golden: number, force = false): void {
+    if (!force && Math.abs(sun - this.sun) < 0.004) return;
+    this.sun = sun;
+    const day = this.interior ? 0 : sun;
+    const g = this.look.grade;
+    this.renderer.toneMappingExposure = this.baseExposure * g.exposure * (1 - 0.2 * day);
+    this.grade.uniforms.uTintAmount.value = g.tintAmount * (1 - 0.55 * day) + 0.04 * golden * (1 - day);
+    this.bloom.strength = this.look.bloom.strength * (1 - 0.5 * day);
+    if (this.interior) return;
+    if (day > 0.5) {
+      this.envDay ??= this.bake(DAY_ENV);
+      this.scene.environment = this.envDay;
+      this.scene.environmentIntensity = DAY_ENV.intensity;
+    } else {
+      this.scene.environment = this.envOut;
+      this.scene.environmentIntensity = this.look.outdoors.intensity;
+    }
   }
 
   /** A tiny scene of sky, ground and glowing panels, blurred into a reflection map. */
@@ -215,6 +254,7 @@ export class PostFX {
     this.scene.environment = null;
     this.envOut?.dispose();
     this.envIn?.dispose();
+    this.envDay?.dispose();
     this.pmrem.dispose();
     this.composer.dispose();
   }
