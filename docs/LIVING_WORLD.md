@@ -21,7 +21,7 @@ This file is the audit, the plan and the checklist. Each line is marked **done**
 | Optional fights | 32 | `encounters` with `optional` |
 | Things to search | 117 | `containers` |
 | Jobs | 5 contacts, boards, chains, street jobs | `src/jobs/` |
-| Day and night | none: the club's "night" is a 600 s play-time count; there's no clock | `fightclub/club.ts` |
+| Day and night | the town's clock (Stage C step 1): `save.clock`, a minute a second of play, sleep to the morning, rides by the mile; the club's nights read it. Nothing else reads it yet | `world/clock.ts` |
 | Opening hours | none (shops shut only after a robbery) | `Progress.isShopOpen` |
 | NPC routines | passers-by, stair-goers and regulars; no schedules | `world/civilians.ts`, `World` |
 
@@ -81,7 +81,18 @@ Systems that are already there and are reused, not rebuilt:
 
 ## Stages still to come
 
-**C: the living world.** A clock (morning, afternoon, evening, night) that drives lighting, opening hours (shutters, lit signs, hours on the map card), who's about, and police patterns. NPC schedules computed cheaply for unloaded streets. Recurring characters who remember you. A data-driven event system (street fights, shifts, markets, sales, broken-down vans) with cooldowns and no repeats on the same spot.
+**C: the living world.** Step by step, each its own PR:
+
+| Step | What | Status |
+|---|---|---|
+| 1 | The clock (`world/clock.ts`, `save.clock`): 08:00 Monday to start (old saves too); a minute of game time a second of play (a day is 24 minutes); sleep wakes you at 07:00 (eight hours in the daytime), a lie down is an hour, cabs, drives and lifts home about 3 minutes a mile; four parts of the day (morning 06–12, afternoon 12–18, evening 18–22, night 22–06). On the HUD beside your money and on the phone's status bar and lock screen. The fight club's nights read it (midday to midday); old saves' club dates move across. GraftWiki's Time of day, `clock` hint. `tests/clock.test.ts` | done |
+| 2 | Lighting and streets by the time of day: sky, street lamps, lit windows; fewer passers-by late | not started |
+| 3 | Opening hours: shutters down when shut, hours on the map card; home, police and the Metro always open | not started |
+| 4 | Events: a data-driven list with cooldowns | not started |
+
+Still to decide: the business clocks (the grow, the prep table, rent, gym recovery) and the cells still run on `save.playTime`, so sleeping through the night doesn't grow a crop. Moving them onto the clock changes the economy curve (`tools/economy/model.ts`), so it's left for Leeko.
+
+The full brief for C: a clock (morning, afternoon, evening, night) that drives lighting, opening hours (shutters, lit signs, hours on the map card), who's about, and police patterns. NPC schedules computed cheaply for unloaded streets. Recurring characters who remember you. A data-driven event system (street fights, shifts, markets, sales, broken-down vans) with cooldowns and no repeats on the same spot.
 
 **D: activities and lifestyle.** Working shifts (warehouse, deliveries, door work) built on the jobs system. Pool, darts and fruit machines in the pubs. Business ownership on the property system, with running costs. Upstairs flats, rooftops and basements reached by stairs.
 

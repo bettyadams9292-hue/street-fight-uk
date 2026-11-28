@@ -1,4 +1,6 @@
 import { defaultMetro, sanitiseMetro, type MetroSave } from '../travel/metro';
+import { CLOCK_START, sanitiseClock } from '../world/clock';
+import { clubToClock } from '../fightclub/club';
 import { newClub, sanitiseClub, type ClubSave } from '../fightclub/club';
 import { sanitiseCharacter, finalAttributes, BACKGROUNDS, type PlayerCharacter } from '../character/Character';
 import { newDealing, sanitiseDealing, type DealingSave } from '../business/dealing';
@@ -172,6 +174,8 @@ export interface GameSave {
   basement: BasementSave;
   /** Seconds actually spent playing in the world: the business's clock. */
   playTime: number;
+  /** The town's clock: game minutes since midnight starting day 1, a Monday (world/clock.ts). */
+  clock: number;
   /** When (playTime) you last mugged someone in each district: a street that's just been worked gives up less. */
   muggings: Record<string, number[]>;
   /** Places you've been (the map shows the rest as "not visited yet"). */
@@ -250,6 +254,7 @@ export function newSave(character: PlayerCharacter): GameSave {
     companions: defaultCompanions(),
     basement: defaultBasement(),
     playTime: 0,
+    clock: CLOCK_START,
     muggings: {},
     visited: ['home', 'estate'],
     destination: null,
@@ -327,7 +332,7 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     hotbar: sanitiseHotbar(r.hotbar),
     jobs: sanitiseJobs(r.jobs, AREA_IDS),
     dealing: sanitiseDealing(r.dealing),
-    club: sanitiseClub(r.club),
+    club: r.clock === undefined ? clubToClock(sanitiseClub(r.club), r.playTime) : sanitiseClub(r.club),
     trips: num(r.trips, 0),
     shops: sanitiseShops(r.shops),
     pawn: { itemsSold: num(r.pawn?.itemsSold, 0), earned: num(r.pawn?.earned, 0) },
@@ -342,6 +347,7 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     styleTraining: sanitiseStyleTraining(r.styleTraining, learned, list(r.moves, MOVE_UNLOCK_IDS).includes('specials')),
     companions: sanitiseCompanions(r.companions),
     playTime: typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0,
+    clock: sanitiseClock(r.clock),
     muggings: sanitiseMuggings(r.muggings),
     basement: sanitiseBasement(r.basement, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
     visited: sanitiseVisited(r.visited, r.area, flags),

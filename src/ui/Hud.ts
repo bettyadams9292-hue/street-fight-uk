@@ -81,6 +81,8 @@ export class Hud {
   // Story mode.
   private story: HTMLElement;
   private money: HTMLElement;
+  /** The town's clock, beside the money (world/clock.ts). */
+  private clockText: HTMLElement;
   private levelText: HTMLElement;
   private xpFill: HTMLElement;
   private objective: HTMLElement;
@@ -154,6 +156,7 @@ export class Hud {
     this.subFill = h('div', { class: 'sub-fill' });
     this.subBar = h('div', { class: 'sub-bar' }, this.subFill);
     this.money = h('span', { class: 'money' });
+    this.clockText = h('span', { class: 'hud-clock' });
     this.levelText = h('span', { class: 'lvl' });
     this.xpFill = h('div', { class: 'xp-fill' });
     this.objective = h('div', { class: 'objective' });
@@ -169,7 +172,7 @@ export class Hud {
     this.story = h(
       'div',
       { class: 'story-info' },
-      h('div', { class: 'story-row' }, this.levelText, this.money, this.weaponText, h('span', { class: 'story-gap' }), this.needsChips),
+      h('div', { class: 'story-row' }, this.levelText, this.money, this.clockText, this.weaponText, h('span', { class: 'story-gap' }), this.needsChips),
       h('div', { class: 'xp-bar' }, this.xpFill),
       h('div', { class: 'status-strip' }, this.weaponChip, this.heatChip),
       this.objective,
@@ -409,7 +412,9 @@ export class Hud {
 
   updateStory(
     info: {
-      pocket: number; bank: number; level: number; xp: number; xpNext: number; objective: string; weapon: string | null;
+      pocket: number; bank: number; level: number;
+      /** The town's clock: "Mon 08:40", and the part of the day for its colour. */
+      clock?: { text: string; period: string }; xp: number; xpNext: number; objective: string; weapon: string | null;
       boss: { name: string; title: string; health: number; max: number } | null;
       /** Pocket slots used / available; weapon condition 0..1; police heat 0..100. */
       slots?: { used: number; cap: number }; condition?: number | null; heat?: number; police?: boolean;
@@ -446,6 +451,10 @@ export class Hud {
     this.heatChip.classList.toggle('hot', !!info.police || heat >= 60);
     const ht = info.police ? 'POLICE' : heat >= 60 ? `WANTED ${Math.round(heat)}` : `HEAT ${Math.round(heat)}`;
     if (this.heatChip.textContent !== ht) this.heatChip.textContent = ht;
+    if (info.clock) {
+      if (this.clockText.textContent !== info.clock.text) this.clockText.textContent = info.clock.text;
+      if (this.clockText.dataset.period !== info.clock.period) this.clockText.dataset.period = info.clock.period;
+    }
     const m = `\u00a3${info.pocket}`;
     if (this.money.textContent !== m) this.money.textContent = m;
     const l = `LVL ${info.level}`;

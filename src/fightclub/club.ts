@@ -4,8 +4,8 @@
  * Opens once you've beaten Sully Kane (`CLUB_FLAG`): the old champ tells you where the real money is.
  *
  * - **The ladder.** Six ranked fighters (`LADDER`), bottom to top. You fight the one above you: a buy-in on the
- *   way in (lost if you lose), the purse if you win, and you take their place. One fight a night (`NIGHT_SECONDS`
- *   of play), win or lose (`foughtTonight`).
+ *   way in (lost if you lose), the purse if you win, and you take their place. One fight a night on the town's
+ *   clock (`clubNight` in world/clock.ts: a night turns over at midday), win or lose (`foughtTonight`).
  * - **The title.** Beat the top contender and you get a shot at the champion (`CHAMPION`). Win it and you're the
  *   champ: a big purse and the belt (`BELT`), yours to keep, the only one in the game.
  * - **Defending it.** Every `DEFENCE_TRIPS` nights a challenger is ready (`challenger`), harder each time and keeping
@@ -19,21 +19,33 @@
 import type { ArchetypeId } from '../ai/archetypes';
 import type { Progress } from '../progress/Progress';
 import type { StyleId } from '../styles/StyleData';
+import { clockOf, clubNight, durationText, minutesToNextClubNight } from '../world/clock';
 
 export const CLUB_FLAG = 'boss_sully';
-/**
- * The club's clock: a night is this much play time (`save.playTime`, seconds actually played), not a trip, so
- * walking out and back in doesn't bring the next fight round.
- */
-export const NIGHT_SECONDS = 600;
 /** A defence is due this many nights after the last title fight. */
 export const DEFENCE_TRIPS = 3;
 /** Left waiting this many nights past the date, the challenger gets the belt by default. */
 export const STRIP_TRIPS = 6;
 
-/** Which night it is. */
+/** Which night it is, on the town's clock (world/clock.ts): walking out and back in doesn't bring the next fight round. */
 export function nightOf(p: Progress): number {
-  return Math.floor((p.save.playTime ?? 0) / NIGHT_SECONDS);
+  return clubNight(clockOf(p));
+}
+
+/** How long till the next night's card: "2 h 10 min". */
+export function untilNextNight(p: Progress): string {
+  return durationText(minutesToNextClubNight(clockOf(p)));
+}
+
+/**
+ * An old save from before the clock counted nights in 600 s of play. Its dates move onto the clock (which starts at
+ * night 0): the next fight is open, and a defence due in N nights is still due in N.
+ */
+export function clubToClock(c: ClubSave, playTime: unknown): ClubSave {
+  const old = Math.floor((typeof playTime === 'number' && Number.isFinite(playTime) && playTime > 0 ? playTime : 0) / 600);
+  c.lastTrip = -1;
+  if (c.due !== null) c.due = Math.max(0, c.due - old);
+  return c;
 }
 /** The buy-in, as a share of the purse. */
 export const BUY_IN = 0.2;
@@ -211,7 +223,7 @@ export function foughtTonight(p: Progress): boolean {
 
 /** Can you take this fight now? A reason if not. */
 export function canFight(p: Progress, b: Bout): { ok: true } | { ok: false; reason: string } {
-  if (foughtTonight(p)) return { ok: false, reason: `You’ve had your fight tonight. Come back in about ${Math.ceil((NIGHT_SECONDS - ((p.save.playTime ?? 0) % NIGHT_SECONDS)) / 60)} minutes.` };
+  if (foughtTonight(p)) return { ok: false, reason: `You’ve had your fight tonight. The next card’s in ${untilNextNight(p)} (a night turns over at midday).` };
   const buy = buyInOf(b);
   if (buy > 0 && !p.canAfford(buy, 'cash')) return { ok: false, reason: `The buy-in’s £${buy}. You haven’t got it.` };
   return { ok: true };

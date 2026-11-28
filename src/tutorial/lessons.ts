@@ -16,6 +16,7 @@ import type { Action } from './controls';
 import { ITEMS } from '../items/items';
 import { slotFor } from '../items/hotbar';
 import { PLATFORM_X0 } from '../world/metroLevels';
+import { clockOf, period } from '../world/clock';
 
 /** What the tutorial hears about, boiled down from the game's own events (TutorialManager's bridge). */
 export type TutEvent =
@@ -298,6 +299,8 @@ export const HINTS: readonly HintDef[] = [
   // Jobs (src/jobs): the Jobs guide covers contacts; these are the bits you meet on your own.
   { id: 'street-job', title: 'Someone needs a hand', category: 'Money and survival', text: 'A yellow ! over someone: they’ve got a one-off job for you.', why: 'Walk up and USE. They pay when it’s done, wherever that is.', keys: ['use'], when: { poll: (_p, w) => !!w.jobGiver && Math.abs(w.jobGiver.f.pos.x - w.player.pos.x) < 8 } },
   { id: 'job-failed', title: 'A job gone wrong', category: 'Money and survival', text: 'The job’s off. Too slow, or what you were carrying is gone.', why: 'It costs standing with whoever gave it. Their board has more work: just don’t make a habit of it.', when: { on: 'job', test: (e) => e.type === 'job' && e.stage === 'failed' } },
+  // The town's clock (world/clock.ts): the first evening.
+  { id: 'clock', title: 'Getting late', category: 'Money and survival', text: 'The clock by your money is the town’s time. It’s evening now: night comes in at ten.', why: 'A day is 24 minutes of play. A night’s sleep at home takes you to the morning; cabs and drives take their time too.', when: { poll: (p) => period(clockOf(p)) === 'evening' } },
   // Clothes and jewellery bonuses (items/gearBonus.ts): the first time something you wear gives a buff.
   { id: 'club', title: 'The Scrap Yard', category: 'Combat', text: 'Fights for money, one a night. Pay the buy-in, win the purse, climb the card.', why: 'Beat the top contender for a shot at the title and a belt you can’t get anywhere else. Then defend it every few nights for bigger purses.', keys: ['use'], when: { poll: (_p, w) => w.level.id === 'fight_club' && !w.clubBout && !w.fightOn } },
   { id: 'buffs', title: 'Dressed for it', category: 'Inventory', text: 'What you wear has stats: better labels, bigger bonuses. A whole fit, a matching set or jewellery adds a buff.', why: 'Jewellery makes you learn faster too: extra XP for every piece on. Your Me screen lists the lot.', keys: ['phone'], when: { poll: (p) => p.buffs().length > 0 } },

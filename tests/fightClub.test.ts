@@ -14,8 +14,11 @@ import { ITEMS } from '../src/items/items';
 import { unlocked } from '../src/map/worldMap';
 import {
   BELT, BUY_IN, CHAMPION, CLUB_FLAG, DEFENCE_TRIPS, LADDER, REMATCH_PURSE, STRIP_TRIPS, buyInOf, canFight, challenger, clubOpen, clubTick,
-  defencePurse, enterBout, NIGHT_SECONDS, nextBout, sanitiseClub, settleBout,
+  defencePurse, enterBout, nextBout, sanitiseClub, settleBout,
 } from '../src/fightclub/club';
+import { MINUTES_A_DAY, passMinutes } from '../src/world/clock';
+/** A night on the town's clock: a day goes by. */
+const nights = (p: Progress, n = 1) => passMinutes(p, MINUTES_A_DAY * n);
 
 let passed = 0;
 let failed = 0;
@@ -49,7 +52,7 @@ const fight = (p: Progress, won: boolean) => {
   const b = nextBout(p)!;
   assert(enterBout(p, b), `couldn’t enter ${b.who.name}`);
   const r = settleBout(p, b, won);
-  p.save.playTime += NIGHT_SECONDS;
+  nights(p);
   return { b, r };
 };
 
@@ -64,7 +67,7 @@ test('shut till Sully’s beaten: the door, the map and the card', () => {
   assert(LEVELS.fight_club.stations?.some((s) => s.id === 'fight_club'), 'Sully’s not running the card');
 });
 
-test('the ladder: buy-in in, purse out, up a rung, one fight a night (of play time, not a trip)', () => {
+test('the ladder: buy-in in, purse out, up a rung, one fight a night (on the town’s clock, not a trip)', () => {
   const p = open(1000);
   const b = nextBout(p)!;
   assert(b.kind === 'ladder' && b.who.id === LADDER[0].id, 'first fight isn’t the bottom of the card');
@@ -78,7 +81,7 @@ test('the ladder: buy-in in, purse out, up a rung, one fight a night (of play ti
   assert(r.won && r.purse === LADDER[0].purse && p.save.cash.pocket === 1000 - buyInOf(b) + LADDER[0].purse, 'purse not paid');
   assert(p.save.club.rank === 1 && nextBout(p)!.who.id === LADDER[1].id, 'didn’t move up');
   // Lose the next: buy-in gone, no purse, same rung.
-  p.save.playTime += NIGHT_SECONDS;
+  nights(p);
   const before = p.save.cash.pocket;
   const { b: b2, r: r2 } = fight(p, false);
   assert(!r2.won && r2.purse === 0 && p.save.cash.pocket === before - buyInOf(b2), 'a loss paid out');
@@ -100,12 +103,12 @@ test('the title: a shot after the top contender, the belt once, then defences ev
   assert(belt.rarity === 'legendary' && belt.unsellable && belt.wear?.slot === 'waist', 'the belt isn’t a one-of-a-kind wearable');
   // Between defences there's nothing on the card for you.
   assert(nextBout(p) === null, 'a defence straight away');
-  p.save.playTime += NIGHT_SECONDS * (DEFENCE_TRIPS - 1);
+  nights(p, (DEFENCE_TRIPS - 1));
   const d0 = nextBout(p)!;
   assert(d0.kind === 'defence' && buyInOf(d0) === 0, 'no defence when it’s due, or the champ pays to defend');
   const { r: r1 } = fight(p, true);
   assert(r1.purse === defencePurse(0) && p.save.club.defences === 1, 'first defence pay');
-  p.save.playTime += NIGHT_SECONDS * DEFENCE_TRIPS;
+  nights(p, DEFENCE_TRIPS);
   const { r: r2 } = fight(p, true);
   assert(r2.purse === defencePurse(1) && r2.purse > r1.purse, 'defences don’t pay more each time');
   assert(defencePurse(100) === defencePurse(1000), 'defence purse never tops out');
@@ -116,7 +119,7 @@ test('the title: a shot after the top contender, the belt once, then defences ev
 test('losing the title, the rematch, and no second belt', () => {
   const p = open(50000);
   for (let i = 0; i <= LADDER.length; i++) fight(p, true);
-  p.save.playTime += NIGHT_SECONDS * DEFENCE_TRIPS;
+  nights(p, DEFENCE_TRIPS);
   const { r } = fight(p, false);
   assert(r.lostTitle && !p.save.club.champion, 'kept the title after losing a defence');
   const re = nextBout(p)!;
@@ -130,9 +133,9 @@ test('losing the title, the rematch, and no second belt', () => {
 test('stripped for keeping a challenger waiting', () => {
   const p = open(50000);
   for (let i = 0; i <= LADDER.length; i++) fight(p, true);
-  p.save.playTime += NIGHT_SECONDS * (DEFENCE_TRIPS + STRIP_TRIPS - 2);
+  nights(p, (DEFENCE_TRIPS + STRIP_TRIPS - 2));
   assert(!clubTick(p).stripped && p.save.club.champion, 'stripped too soon');
-  p.save.playTime += NIGHT_SECONDS * 2;
+  nights(p, 2);
   assert(clubTick(p).stripped && !p.save.club.champion, 'not stripped');
   assert(nextBout(p)?.kind === 'title', 'no way to win it back');
 });
