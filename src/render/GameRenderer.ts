@@ -6,6 +6,9 @@ import { PerfStats } from '../performance/perfStats';
 import { humanSpecFor, humansOn } from './human/HumanRig';
 import { buildHumanLater, humanBuilt } from './human/HumanBuilder';
 import * as THREE from 'three';
+import { clockOf } from '../world/clock';
+import { daylight } from '../world/daylight';
+import { STREET_LIGHT } from './kit/PolyKit';
 import { themeProfile } from './themes';
 import type { Simulation } from '../core/Simulation';
 import { HitboxView } from '../debug/HitboxView';
@@ -42,6 +45,9 @@ const URGENT_SEAM_M = 20;
 const FINISH_SEAM_M = 4;
 
 const BG = 0x0a0c12;
+/** The sky by day (a bright British overcast) and at golden hour, for applyDaylight. */
+const DAY_SKY = new THREE.Color(0x9fadbb);
+const GOLDEN_SKY = new THREE.Color(0xc0907a);
 
 /** Owns the Three.js renderer and every view of the current simulation. */
 export class GameRenderer {
@@ -246,6 +252,9 @@ export class GameRenderer {
     this.scene.background = new THREE.Color(bg);
     this.scene.fog = prof.interior || (!prof.fog && !street) ? null : new THREE.FogExp2(bg, street ? 0.016 : prof.fog);
     this.interior = !!prof.interior;
+    // The sky the time of day starts from (applyDaylight); rooms and covered places keep their own.
+    this.nightSky = !prof.interior && !(prof.roofed && !street) ? new THREE.Color(bg) : null;
+    this.dayKey = -1;
     this.postfx?.setInterior(this.interior);
   }
 
@@ -255,6 +264,36 @@ export class GameRenderer {
   private near: { left: LevelView | null; right: LevelView | null } = { left: null, right: null };
   /** One fixed set of lamp lights shared by every district of the street (see LevelView.lampSpecs). */
   private lampPool: THREE.PointLight[] = [];
+  /** Outdoors, the sky colour at night (applyAtmosphere); null indoors, where the time of day doesn't show. */
+  private nightSky: THREE.Color | null = null;
+  /** How bright the street lamps are (world/daylight.ts): 1 at night. */
+  private lampLevel = 1;
+  private dayKey = -1;
+  private readonly skyNow = new THREE.Color();
+
+  /**
+   * The town's clock on the street (Living World, Stage C step 2): sky and fog, the district's lights and its
+   * neighbours', the street lamps, the kit windows and the look all follow the time of day. Cheap: it only touches
+   * anything when the daylight has moved, a step about every few seconds of play.
+   */
+  private applyDaylight(world: World): void {
+    const d = daylight(clockOf(world.progress));
+    // Each district keeps its own last value, so ones built next door since pick it up straight away.
+    for (const v of [this.levelView, this.near.left, this.near.right]) v?.setDaylight(d);
+    const key = Math.round(d.sun * 200) * 1e6 + Math.round(d.golden * 200) * 1e3 + Math.round(d.lamps * 200);
+    if (key === this.dayKey) return;
+    this.dayKey = key;
+    const outdoors = !!this.nightSky;
+    this.lampLevel = d.lamps;
+    STREET_LIGHT.rlNight.value = d.windows;
+    STREET_LIGHT.rlSun.value = d.sun;
+    STREET_LIGHT.rlLamps.value = d.lamps;
+    this.postfx?.setDaylight(outdoors ? d.sun : 0, outdoors ? d.golden : 0, true);
+    if (!this.nightSky) return;
+    this.skyNow.copy(this.nightSky).lerp(DAY_SKY, d.sun).lerp(GOLDEN_SKY, d.golden * 0.35 * (1 - d.sun * 0.5));
+    if (this.scene.background instanceof THREE.Color) this.scene.background.copy(this.skyNow);
+    if (this.scene.fog) this.scene.fog.color.copy(this.skyNow);
+  }
   private streamJob = 0;
   /** Districts still being built, and their background jobs. */
   private pendingDistricts = new Map<LevelView, JobHandle>();
@@ -437,7 +476,7 @@ export class GameRenderer {
       light.position.set(l.x, l.y, l.z);
       light.color.setHex(l.colour);
       light.distance = l.range;
-      light.intensity = l.intensity * Math.max(0, Math.min(1, (30 - l.d) / 8));
+      light.intensity = l.intensity * this.lampLevel * Math.max(0, Math.min(1, (30 - l.d) / 8));
     }
   }
 
@@ -659,6 +698,7 @@ export class GameRenderer {
           document.body.classList.toggle('home-on', lv.id === 'home');
           this.cameraRig.updateWorld(dt, focus, focus.target, this.sim.arena.bounds, this.sim.arena.lock, { left: !!this.near.left, right: !!this.near.right });
           this.levelView?.update(dt, time, this.world, this.cameraRig.focusX);
+          this.applyDaylight(this.world);
           this.updateLamps();
         } else if (focus) this.cameraRig.update(dt, focus, focus.target, this.sim.arena.bounds);
         else this.cameraRig.attract(time);

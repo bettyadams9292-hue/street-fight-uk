@@ -651,8 +651,16 @@ export function* buildKitStreetSteps(plan: StreetPlan, o: { night?: boolean } = 
  * brightness and colour of light (warm lamps, a cool screen's flicker of blue, some with the
  * curtains drawn), brighter at the top where the ceiling light is and falling off to the sill.
  */
+/**
+ * The time of day for every kit street's windows and lamp heads (world/daylight.ts), shared by all their
+ * materials: set once a frame by GameRenderer.applyDaylight. rlNight is the share of rooms lit (1 = the night's),
+ * rlSun the daylight in the glass, rlLamps how bright lamp heads and other lit panels are.
+ */
+export const STREET_LIGHT = { rlNight: { value: 1 }, rlSun: { value: 0 }, rlLamps: { value: 1 } };
+
 function roomLight(mat: THREE.MeshStandardMaterial): void {
-  mat.onBeforeCompile = (sh: { vertexShader: string; fragmentShader: string }) => {
+  mat.onBeforeCompile = (sh: { vertexShader: string; fragmentShader: string; uniforms: Record<string, { value: unknown }> }) => {
+    Object.assign(sh.uniforms, STREET_LIGHT);
     sh.vertexShader = sh.vertexShader
       .replace('void main() {', 'attribute vec4 rlWin;\nvarying vec3 rlWorld;\nvarying vec4 vWin;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\n  rlWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vWin = rlWin;');
@@ -661,6 +669,9 @@ function roomLight(mat: THREE.MeshStandardMaterial): void {
         'void main() {',
         `varying vec3 rlWorld;
 varying vec4 vWin;
+uniform float rlNight;
+uniform float rlSun;
+uniform float rlLamps;
 float rlHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 void main() {`,
       )
@@ -677,7 +688,8 @@ void main() {`,
     rlFrame = max(max(step(uv.x, bx), step(1.0 - bx, uv.x)), max(step(uv.y, by), step(1.0 - by, uv.y)));
     if (w > 1.1) rlFrame = max(rlFrame, step(abs(uv.x - 0.5), 0.03 / w));
     if (vWin.z > 0.5) rlFrame = max(rlFrame, step(abs(uv.y - 0.7), 0.025));
-    vec3 sky = mix(vec3(0.05, 0.065, 0.085), vec3(0.28, 0.33, 0.4), smoothstep(0.1, 1.0, uv.y + 0.15 * (uv.x - 0.5)));
+    float rlUp = smoothstep(0.1, 1.0, uv.y + 0.15 * (uv.x - 0.5));
+    vec3 sky = mix(mix(vec3(0.05, 0.065, 0.085), vec3(0.28, 0.33, 0.4), rlUp), mix(vec3(0.3, 0.34, 0.4), vec3(0.66, 0.72, 0.8), rlUp), rlSun);
     diffuseColor.rgb = mix(sky, vec3(0.82, 0.8, 0.76), rlFrame);
   }`,
       )
@@ -691,7 +703,8 @@ void main() {`,
     float r = vWin.z;
     float r2 = fract(r * 7.13);
     float r3 = fract(r * 13.7);
-    float on = step(0.32, r);
+    // At night two rooms in three are lit; by day only the odd one (rlNight).
+    float on = step(1.0 - 0.68 * rlNight, r);
     vec3 tint = r3 > 0.86 ? vec3(0.55, 0.72, 1.2) : (r3 < 0.3 ? vec3(1.1, 0.82, 0.58) : vec3(1.0));
     float lamp = exp(-((uv.x - 0.5) * (uv.x - 0.5) * 5.0 + (uv.y - 0.95) * (uv.y - 0.95) * 6.0));
     vec3 room = tint * (0.28 + 0.8 * lamp) * mix(0.45, 1.0, smoothstep(0.0, 0.8, uv.y));
@@ -713,11 +726,11 @@ void main() {`,
     float fy = fract(rlWorld.y / 1.7);
     float bright = h < 0.18 ? 0.12 : mix(0.35, 1.0, h2);
     vec3 tint = h2 > 0.82 ? vec3(0.55, 0.7, 1.15) : (h2 < 0.25 ? vec3(1.1, 0.85, 0.6) : vec3(1.0));
-    totalEmissiveRadiance *= tint * bright * (0.55 + 0.6 * fy);
+    totalEmissiveRadiance *= tint * bright * (0.55 + 0.6 * fy) * mix(0.25, 1.0, rlLamps);
   }`,
       );
   };
-  mat.customProgramCacheKey = () => 'room-light-3';
+  mat.customProgramCacheKey = () => 'room-light-4';
 }
 
 function signBoard(s: Sign): THREE.Mesh {

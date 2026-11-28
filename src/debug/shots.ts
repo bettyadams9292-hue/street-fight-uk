@@ -57,6 +57,9 @@ function story(game: Game, g: Internals, area: AreaId, entry: string, frames = 1
   g.progress = new Progress(newSave(hero(g)));
   // &calm=1: the area's fights already done, so a picture can be taken anywhere along it without a fight's lock.
   if (new URLSearchParams(location.search).get('calm')) for (const e of LEVELS[area].encounters) g.progress.save.flags[`cleared:${area}:${e.id}`] = true;
+  // &clock=HH:MM: the town's clock (world/clock.ts), to see the street at that time of day.
+  const hhmm = /^(\d{1,2}):(\d{2})$/.exec(new URLSearchParams(location.search).get('clock') ?? '');
+  if (hhmm) g.progress.save.clock = Number(hhmm[1]) * 60 + Number(hhmm[2]);
   g.enterArea(area, entry);
   game.advance(frames);
 }

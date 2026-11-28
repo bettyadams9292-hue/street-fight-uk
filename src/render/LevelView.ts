@@ -7,6 +7,7 @@ import { glassLettering } from './brandArt';
 import { bankOf } from '../money/atm';
 import { advanceWork, DISTRICT_BUILD_BUDGET_MS } from '../performance/FrameBudget';
 import * as THREE from 'three';
+import type { Daylight } from '../world/daylight';
 import { drawDesign } from './skinPainter';
 import { TATTOO_DESIGNS } from '../character/Appearance';
 import { biscuitTin } from './props/biscuitTin';
@@ -87,6 +88,16 @@ const STREET_THEMES: Theme[] = ['estate', 'high_street', 'city', 'residential', 
 /** How tall each searchable thing stands (m), for the sparkle over it. */
 const CONTAINER_TOP: Partial<Record<ContainerDef['kind'], number>> = { bin: 1.05, skip: 0.95, car: 1.4, drawers: 0.9, cupboard: 1.9, wardrobe: 2.0, crate: 0.7, locker: 1.85, bag: 0.4, dumpster: 1.3, till: 1.1 };
 
+// Daylight colours for setDaylight (the night's are the rig's own).
+const DAY_SKY = new THREE.Color(0xc9d3de);
+const DAY_GROUND = new THREE.Color(0x5a554c);
+const GOLD_SKY = new THREE.Color(0xf0b890);
+const NIGHT_FRONT = new THREE.Color(0xffd2a8);
+const DAY_FRONT = new THREE.Color(0xfff6ea);
+const GOLD_FRONT = new THREE.Color(0xffb070);
+const NIGHT_SUN = new THREE.Color(0x9fb0e0);
+const DAY_SUN = new THREE.Color(0xfff2e0);
+
 export class LevelView {
   readonly group = new THREE.Group();
   readonly shadowLights: THREE.DirectionalLight[] = [];
@@ -113,6 +124,11 @@ export class LevelView {
   private exitSigns: { exit: ExitDef; mat: THREE.MeshStandardMaterial; text: THREE.Mesh; locked: boolean | null }[] = [];
   private marker = new UseMarker();
   private flicker: { light: THREE.PointLight; base: number }[] = [];
+  /** Outdoors, the time of day (world/daylight.ts, set by GameRenderer): the rig's lights and their night values. */
+  private dayRig: { hemi: THREE.HemisphereLight; front: THREE.DirectionalLight; spill: THREE.PointLight | null; hemiI: number; frontI: number; sunI: number; sky: THREE.Color; ground: THREE.Color } | null = null;
+  private lampScale = 1;
+  /** The last daylight set, so nothing is touched when it hasn't moved. */
+  private dayKey = -1;
   private sun: THREE.DirectionalLight;
   private water: THREE.Mesh | null = null;
   /** Phase 3 street pass (`?street=classic` turns it off). */
@@ -4538,8 +4554,10 @@ export class LevelView {
     const indoor = !this.street && (prof.interior || prof.roofed);
     // The kit's colours are painted for plain daylight; at night they need a little more sky to read.
     const rig = this.lightRig;
-    rig.add(new THREE.HemisphereLight(indoor ? 0x8a8070 : this.street ? 0x6f7a9c : 0x55607e, this.street ? 0x2a2420 : 0x14100c, indoor ? 1.1 : this.street ? 1.25 : 0.9));
+    const hemi = new THREE.HemisphereLight(indoor ? 0x8a8070 : this.street ? 0x6f7a9c : 0x55607e, this.street ? 0x2a2420 : 0x14100c, indoor ? 1.1 : this.street ? 1.25 : 0.9);
+    rig.add(hemi);
     const front = new THREE.DirectionalLight(0xffd2a8, indoor ? 0.6 : this.street ? 0.9 : 0.75);
+    if (!indoor && !prof.interior) this.dayRig = { hemi, front, spill: null, hemiI: hemi.intensity, frontI: front.intensity, sunI: this.sun.intensity, sky: hemi.color.clone(), ground: hemi.groundColor.clone() };
     front.position.set(2, 3, 12);
     rig.add(front);
     // Shadow-casting light that follows the camera along the street.
@@ -4593,10 +4611,32 @@ export class LevelView {
       const spill = new THREE.PointLight(0xffb070, 8, 18, 1.6);
       spill.position.set((this.level.bounds.minX + this.level.bounds.maxX) / 2, 3, 9);
       g.add(spill);
+      if (this.dayRig) this.dayRig.spill = spill;
     }
   }
 
   // ---- per frame -------------------------------------------------------------------------
+
+  /**
+   * The time of day outdoors (world/daylight.ts): by day a bright, cool-grey British sky and a white key light, the
+   * lamps out; golden hour warms it; at night the lights as they were built. Rooms aren't touched.
+   */
+  setDaylight(d: Daylight): void {
+    const r = this.dayRig;
+    if (!r) return;
+    const key = Math.round(d.sun * 200) * 1000 + Math.round(d.golden * 200) + Math.round(d.lamps * 200) * 1e6;
+    if (key === this.dayKey) return;
+    this.dayKey = key;
+    r.hemi.intensity = r.hemiI * (1 + 0.55 * d.sun);
+    r.hemi.color.copy(r.sky).lerp(DAY_SKY, d.sun * 0.85).lerp(GOLD_SKY, d.golden * 0.35);
+    r.hemi.groundColor.copy(r.ground).lerp(DAY_GROUND, d.sun * 0.8);
+    r.front.intensity = r.frontI * (1 + 0.5 * d.sun);
+    r.front.color.copy(NIGHT_FRONT).lerp(DAY_FRONT, d.sun).lerp(GOLD_FRONT, d.golden * 0.6);
+    this.sun.intensity = r.sunI * (1 + 1.6 * d.sun);
+    this.sun.color.copy(NIGHT_SUN).lerp(DAY_SUN, d.sun).lerp(GOLD_FRONT, d.golden * 0.5);
+    this.lampScale = 0.08 + 0.92 * d.lamps;
+    if (r.spill) r.spill.intensity = 8 * this.lampScale;
+  }
 
   update(dt: number, time: number, world: World, camX: number): void {
     for (const sp of this.spinners) sp.rotation.y = time * 0.25;
@@ -4626,7 +4666,7 @@ export class LevelView {
     for (const [i, f] of this.flicker.entries()) {
       if (themeProfile(this.level.theme).interior) continue;
       const n = Math.sin(time * 13.1 + i * 7) * Math.sin(time * 3.7 + i);
-      f.light.intensity = f.base * (n > 0.985 ? 0.45 : 1);
+      f.light.intensity = f.base * this.lampScale * (n > 0.985 ? 0.45 : 1);
     }
 
     this.syncDynamic(world, time);

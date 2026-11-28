@@ -15,6 +15,8 @@ import { FighterAI } from '../ai/FighterAI';
 import { npc } from '../characters/npcs';
 import { kerbFor } from '../city/street';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
+import { clockOf } from './clock';
+import { crowdShare } from './daylight';
 import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
@@ -971,8 +973,10 @@ export class World {
   private civCap = 0;
 
   private setUpCivilians(): void {
-    const cap = CIVILIAN_DENSITY[this.level.id as AreaId] ?? 0;
-    if (!cap) return;
+    const usual = CIVILIAN_DENSITY[this.level.id as AreaId] ?? 0;
+    if (!usual) return;
+    // Fewer about late on, more where the bars are (world/daylight.ts).
+    const cap = Math.max(1, Math.round(usual * crowdShare(clockOf(this.progress), this.level.id)));
     this.civCap = cap;
     const b = this.arena.bounds;
     // On streets with a road, people keep to the pavement behind the kerb.
