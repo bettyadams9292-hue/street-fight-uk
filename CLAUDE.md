@@ -371,6 +371,7 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - #130: phone: the bank app shows bail money you owe a crew member; once Kerrigan's your contact he has a thread in Messages that opens the Heat app.
 - #131: Living World, Stage A ( `docs/LIVING_WORLD.md` has the audit and the checklist): side streets off the main road at junctions (see Side streets): Mill Lane and the Canal Towpath, each with stashes, things to search, an optional fight and a lock that matches the main road's; on the map and in the route finder; "New street" on discovery; a `junction` hint; `tests/streetGraph.test.ts`.
 - #132: Living World, Stage B: eight more side streets, ten in all, each its own place (Tanner Footpath, Terrace Walk, Gasworks Road, the Railway Arches, Chandler’s Lane, Cooper’s Yard, Neon Alley, Harrow Cut); sixteen of the twenty districts have a junction; the graph test checks every boss stage with every key and pass, and clean cuts in the frontage.
+- Crew solid in a fight (to merge): you and a crew mate were never pushed apart (`Simulation.separate` skipped your side), so in a fight he stood inside you and you could walk through him at his man (57% of a scrap overlapping). In a fight you're now round bodies, the crew mate giving way; out of one he still steps round you. Close to you on the same side of a man, he takes the other depth lane (`fightCmd` in `companions/brain.ts`). `tests/crewSpacing.test.ts`.
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
