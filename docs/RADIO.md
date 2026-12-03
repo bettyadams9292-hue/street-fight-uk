@@ -48,14 +48,19 @@ A song with an intro or outro of its own: add clips with `track: '<id>'` in `cli
 
 1. Write the line in `src/radio/clips.ts`: `V('<kind>', '<id>', 'words')` for Kilowatt, `AD('<id>', 'Brand', 'script', when?)` for an advert. Give it a `when` if it should only air once something's true in the game.
 2. Run `npx tsx tools/radio/scripts.ts` to rebuild the recording script, `docs/radio/SCRIPTS.md`.
+   Record it in Kilowatt's voice (see Recording).
 3. Record it to the path listed there (`public/audio/radio/presenter/<id>.mp3` or `public/audio/radio/ads/<id>.mp3`).
 4. Run `python3 tools/radio/scan.py`. It's on air from then on; nothing else to change.
 
 Adverts are for made-up businesses only (the game's own brands), never real ones.
 
-## Still to record
+## Recording
 
-All 60 of Kilowatt's lines and all 14 adverts: the full script, file by file, is `docs/radio/SCRIPTS.md`. No voice service was available to make them, and the station doesn't fake them: until they're recorded it plays Leeko's songs with the two instrumental stings (`tools/radio/sting.py`). The asset sheet has a Radio area for these and for the models.
+All 60 of Kilowatt's lines and all 14 adverts are recorded (3 Dec 2026). His voice is an original design made in Leeko's ElevenLabs account from Leeko's brief (East London MLE, naturally deep and husky, laid back, pirate-radio, not any real person): voice **Kilowatt**, id `nV6NdNKyR0e5kdnexCyI`, read with the `eleven_v4` model. He reads the adverts too.
+
+They were recorded in batches, several lines a take with a pause between (`tools/radio/kilowatt_takes.json` lists each take's lines in order), and cut into one file per clip by `python3 tools/radio/split_takes.py <folder of downloaded takes>` (cut at the longest pauses, trimmed, -16 LUFS, 44.1 kHz mono mp3). To redo a line: record it on its own in ElevenLabs with the same voice and model, save it over `public/audio/radio/<presenter|ads>/<id>.mp3`, and run `tools/radio/scan.py`.
+
+Licence: the lines were made on ElevenLabs' free plan, which (as far as we know) doesn't cover commercial use. Fine while the game is a personal project; before selling it, re-record on a paid plan.
 
 ## Later
 
