@@ -90,12 +90,23 @@ test('segments run back to back, and no song comes round again until every song 
   for (let i = 1; i < songs.length; i++) assert(songs[i] !== songs[i - 1], 'same song twice running');
 });
 
-test('stings and idents between songs; no adverts or presenter clips until they are recorded', () => {
+test('Kilowatt and the adverts are on air: idents, links and ad breaks every 3–5 songs, all recorded', () => {
   const b = new Broadcast(3);
-  b.at(2 * 3600);
+  b.at(3 * 3600);
   const clips = b.segments.filter((s) => s.kind === 'clip');
-  assert(clips.length > 0, 'the station has its stings');
-  for (const s of clips) assert(CLIP[s.id].kind === 'sting' || recorded(CLIP[s.id]), s.id);
+  for (const s of clips) assert(recorded(CLIP[s.id]), s.id);
+  const kinds = new Set(clips.map((s) => CLIP[s.id].kind));
+  for (const k of ['ident', 'ad', 'ad_in', 'ad_out']) assert(kinds.has(k as never), `no ${k} in three hours`);
+  assert(clips.some((s) => s.slot === 'talk'), 'talk slots');
+  // Ad breaks come round every few songs, never longer than two adverts.
+  let songs = 0, run = 0;
+  for (const s of b.segments) {
+    if (s.kind === 'song') (songs++, (run = 0));
+    else if (CLIP[s.id].kind === 'ad') ((songs = 0), run++);
+    assert(songs <= 6, 'ad break overdue');
+    assert(run <= 2, 'three adverts in a row');
+  }
+  assert(toRecord().length === 0, `${toRecord().length} still to record`);
 });
 
 test('a file that won’t load is left out from then on, and the broadcast carries on', () => {
@@ -114,8 +125,16 @@ test('news slots only carry what fits your game (no spoilers) and each once', ()
   const early = { has: () => false, hour: 14, here: 'Hollins', seen: (d: string) => d === 'Hollins' };
   for (const c of CLIPS) if (c.kind === 'world') assert(!c.when?.(early), `${c.id} would air before its boss`);
   for (const c of CLIPS) if (c.kind === 'late') assert(!c.when?.(early), `${c.id} isn't for the afternoon`);
-  // Nothing recorded yet: the slot keeps its own clip.
-  assert(liveClip(seg, early, new Set(), 0.1) === 'x', 'no recordings, no substitution');
+  // Whatever a talk slot is swapped for fits your game; once said, it isn't said again; only talk slots.
+  const said = new Set<string>();
+  for (let roll = 0; roll < 1; roll += 0.01) {
+    const id = liveClip(seg, early, said, roll);
+    if (id === 'x') continue;
+    assert(CLIP[id].when?.(early), `${id} doesn't fit`);
+    said.add(id);
+  }
+  assert(said.size > 0 && [...said].every((id) => CLIP[id].kind === 'district' && id === 'dist_hollins'), `only Hollins, seen: ${[...said]}`);
+  assert(liveClip(seg, early, said, 0.1) === 'x', 'said once');
   assert(liveClip({ ...seg, slot: undefined }, early, new Set(), 0.1) === 'x', 'only talk slots');
 });
 

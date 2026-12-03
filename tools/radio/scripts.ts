@@ -11,7 +11,7 @@ import { TRACK } from '../../src/radio/library';
 const ORDER: [ClipKind, string][] = [
   ['ident', 'Station idents (Kilowatt)'], ['intro', 'Into a song'], ['outro', 'Out of a song'], ['chat', 'Chat'], ['humour', 'Humour'],
   ['ad_in', 'Into an ad break'], ['ad_out', 'Back from an ad break'], ['late', 'Late night only (22:00–05:00)'],
-  ['district', 'About a district (only once you’ve been there)'], ['world', 'World announcements (only once it’s happened in your game)'], ['ad', 'Adverts (ad voice)'],
+  ['district', 'About a district (only once you’ve been there)'], ['world', 'World announcements (only once it’s happened in your game)'], ['ad', 'Adverts'],
 ];
 
 const lines: string[] = [
@@ -19,7 +19,7 @@ const lines: string[] = [
   '',
   'Made by `npx tsx tools/radio/scripts.ts` from `src/radio/clips.ts`: edit the words there, not here.',
   '',
-  'Presenter: **Kilowatt** (Kaleb Mensah), fictional. British underground radio: relaxed, sure of himself, local slang, never shouting, never American radio voice. Adverts: a second fictional **ad voice**, produced with the business’s own jingle and the sound effects in brackets. Words in brackets are production notes, not read out.',
+  'Presenter: **Kilowatt** (Kaleb Mensah), fictional. British underground radio: relaxed, sure of himself, local slang, never shouting, never American radio voice. Kilowatt reads the adverts too. Recorded in ElevenLabs (voice “Kilowatt”, `nV6NdNKyR0e5kdnexCyI`, model eleven_v4); see docs/RADIO.md, Recording. Words in brackets are production notes, not read out.',
   '',
   'Deliver: mp3 (or WAV to convert), mono or stereo, 44.1 or 48 kHz, no music under presenter links (the station mixes them), at the exact path given. Then run `python3 tools/radio/scan.py`.',
   '',

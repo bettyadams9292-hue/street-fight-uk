@@ -6,8 +6,9 @@
  * (`npx tsx tools/radio/scripts.ts` prints it).
  *
  * The presenter is Kilowatt (Kaleb Mensah): a fictional voice, British underground radio host, easy and sure of
- * himself, local slang, never shouting, never American radio. Ads are voiced by a second, fictional "ad voice" and
- * produced with their own bed (the business's jingle) and sound effects.
+ * himself, local slang, never shouting, never American radio. His voice is an original ElevenLabs design (voice
+ * "Kilowatt", id nV6NdNKyR0e5kdnexCyI, Leeko's account), and he reads the adverts too, as a pirate station would;
+ * the brackets in an advert are production notes, not read out. docs/RADIO.md (Recording) has how they were made.
  *
  * Announcements carry `when`: what has to be true in your game for them to be said, so the radio never mentions a
  * place you haven't been or a boss you haven't beaten (`RadioWorld`).
