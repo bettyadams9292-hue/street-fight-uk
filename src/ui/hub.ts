@@ -17,7 +17,6 @@ import { ITEMS } from '../items/items';
 import type { StyleId } from '../styles/StyleData';
 import { LEVELS, DISTRICT_ORDER } from '../world/levels';
 import { cycleRow, menuButton } from './controls';
-import { screenLogo } from './screens';
 import { h } from './dom';
 import { firstTitle, titleArt, slugify } from './titles';
 import { icon } from './icons';
@@ -368,25 +367,76 @@ export function tinScreen(progress: Progress, close: () => void, changed: () => 
 
 // ---- story menus --------------------------------------------------------------------------
 
-export function storyPauseMenu(actions: { resume: () => void; inventory: () => void; map: () => void; character: () => void; home: (() => void) | null; homeWhy: string; save: () => void; settings: () => void; controls: () => void; moves: () => void; tutorials: () => void; quit: () => void }): Screen {
+/** Where you are and how you're doing, beside the pause menu. */
+export interface PauseStatus {
+  place: string;
+  district: string;
+  clock: string;
+  cash: number;
+  level: number;
+  /** Share of the way to the next level, 0–1. */
+  xp: number;
+  health: number;
+  maxHealth: number;
+  objective: string;
+}
+
+/**
+ * The pause menu: the main menu's lettering over the game, quiet until chosen (one item "on" at a time, moved by
+ * pointer, keys and pad alike), and beside it a card of where you are: the street and district, the clock, the cash
+ * on you, your level and health, and what you're doing. Upright phones put the card on top and the list under it.
+ */
+export function storyPauseMenu(actions: { resume: () => void; inventory: () => void; map: () => void; character: () => void; home: (() => void) | null; homeWhy: string; save: () => void; settings: () => void; controls: () => void; moves: () => void; tutorials: () => void; quit: () => void }, status?: PauseStatus): Screen {
+  const item = (label: string, go: () => void, sub: string, cls = '') =>
+    h('button', { class: `menu-btn nav-item ${cls}`, 'data-nav': true, onclick: () => go() },
+      h('span', { class: 'nav-label', text: label }),
+      h('span', { class: 'nav-sub', text: sub }),
+    );
+  const list = h(
+    'nav',
+    { class: 'menu-list nav-list', 'aria-label': 'Pause menu' },
+    item('Resume', actions.resume, 'Back to the street', 'primary'),
+    item('Moves', actions.moves, 'Every move and combo you know'),
+    item('Tutorials', actions.tutorials, 'Every lesson, and replays'),
+    item('Save', actions.save, 'Three slots, and backups'),
+    item('Settings', actions.settings, 'Sound, picture, difficulty'),
+    item('Controls', actions.controls, 'Every button, on every pad'),
+    item('Save and quit', actions.quit, 'To the main menu', 'quiet'),
+  );
+  list.addEventListener('pointerover', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.nav-item');
+    if (!b || b.classList.contains('focused')) return;
+    for (const x of list.querySelectorAll('.nav-item.focused')) x.classList.remove('focused');
+    b.classList.add('focused');
+    b.focus({ preventScroll: true });
+  });
+  Array.from(list.children).forEach((c, i) => (c as HTMLElement).style.setProperty('--i', String(i)));
+  list.firstElementChild?.classList.add('focused');
+  const card = status
+    ? h('aside', { class: 'pz-status', 'aria-label': 'Where you are' },
+        h('div', { class: 'pz-kicker', text: status.place.toLowerCase().includes(status.district.toLowerCase()) ? 'Where you are' : status.district }),
+        h('div', { class: 'pz-place', text: status.place }),
+        h('div', { class: 'pz-row' },
+          h('span', { class: 'pz-chip', text: status.clock }),
+          h('span', { class: 'pz-chip cash', text: `£${status.cash.toLocaleString('en-GB')}` }),
+        ),
+        h('div', { class: 'pz-stat' },
+          h('span', { class: 'pz-k', text: `Level ${status.level}` }),
+          h('span', { class: 'pz-bar xp' }, h('i', { style: `width:${Math.round(Math.max(0, Math.min(1, status.xp)) * 100)}%` })),
+        ),
+        h('div', { class: 'pz-stat' },
+          h('span', { class: 'pz-k', text: `Health ${Math.round(status.health)}/${Math.round(status.maxHealth)}` }),
+          h('span', { class: 'pz-bar hp' }, h('i', { style: `width:${Math.round((status.health / Math.max(1, status.maxHealth)) * 100)}%` })),
+        ),
+        status.objective ? h('div', { class: 'pz-obj' }, h('span', { class: 'pz-k', text: 'Now' }), h('p', { text: status.objective })) : null,
+      )
+    : null;
   const el = h(
     'div',
-    { class: 'screen pause-menu' },
-    screenLogo(),
-    h('h2', {}, titleArt('Paused', 'pause')),
-    h(
-      'nav',
-      { class: 'menu-list' },
-      menuButton('Resume', actions.resume, undefined, 'primary', 'play', 'Esc', 'resume'),
-      // Map, bag, crew and getting home are on the phone now (P).
-      menuButton('Moves', actions.moves, 'Every move and combo you know', '', undefined, undefined, 'moves'),
-      menuButton('Tutorials', actions.tutorials, 'Every lesson, and replays', '', undefined, undefined, 'tutorials'),
-      h('div', { class: 'menu-gap' }),
-      menuButton('Save', actions.save, undefined, '', 'save', undefined, 'save'),
-      menuButton('Settings', actions.settings, undefined, '', 'settings', undefined, 'settings'),
-      menuButton('Controls', actions.controls, undefined, '', 'controls', undefined, 'controls'),
-      menuButton('Save and quit', actions.quit, undefined, '', 'quit', undefined, 'exit'),
-    ),
+    { class: 'screen pause-menu hg-pause' },
+    h('div', { class: 'hgp-shade', 'aria-hidden': 'true' }),
+    h('div', { class: 'hgp-main' }, h('div', { class: 'hgp-title', role: 'heading', 'aria-level': '2', text: 'Paused' }), list),
+    card,
   );
   return {
     el,
