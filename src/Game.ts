@@ -1,6 +1,7 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
+import { dartsScreen, poolScreen } from './ui/pubGamesUI';
 import { interp } from './render/interp';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
@@ -1879,7 +1880,14 @@ export class Game {
         screen = growShopScreen(p, close, saved, station?.tab ?? 'tents');
         break;
       case 'casino_slots':
+      case 'pub_fruit':
         screen = slotsScreen(p, close, saved);
+        break;
+      case 'pub_darts':
+        screen = dartsScreen(p, close, saved);
+        break;
+      case 'pub_pool':
+        screen = poolScreen(p, close, saved);
         break;
       case 'casino_roulette':
         screen = rouletteScreen(p, close, saved);
