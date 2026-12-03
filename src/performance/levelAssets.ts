@@ -99,3 +99,14 @@ export function recordLevel(id: string, build: () => void): void {
   recorder.used.clear();
   recorded.set(id, deps);
 }
+
+/** Every piece of each model set that some level draws (the trickle after start-up loads only these). */
+export function usedSetPieces(): Map<string, string[]> {
+  const out = new Map<string, Set<string>>();
+  for (const lv of Object.values(LEVEL_MODELS)) for (const [set, ids] of Object.entries(lv)) {
+    let s = out.get(set);
+    if (!s) out.set(set, (s = new Set()));
+    for (const id of ids) s.add(id);
+  }
+  return new Map([...out].map(([k, v]) => [k, [...v]]));
+}

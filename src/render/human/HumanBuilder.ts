@@ -450,7 +450,7 @@ export async function preloadAllHumans(): Promise<boolean> {
  * the first load isn't 12 MB of every outfit in the game, most of which nobody's wearing yet. The rest follow a
  * while later, one at a time, at the lowest priority, so shops and the creator rarely wait on one.
  */
-export async function preloadHumanBase(restAfterMs = 30000): Promise<boolean> {
+export async function preloadHumanBase(): Promise<boolean> {
   const a = await loadHumanAssets();
   if (!a) return false;
   await loadProxy('eyes');
@@ -460,30 +460,10 @@ export async function preloadHumanBase(restAfterMs = 30000): Promise<boolean> {
   if (eyes?.normal) tex.add(eyes.normal);
   await Promise.all([...tex].map((t) => loadTexture(t, !t.endsWith('_n.webp')).catch(() => null)));
   allReady = true;
-  setTimeout(() => {
-    void (async () => {
-      for (const id of Object.keys(a.catalogue)) {
-        if (proxyReady.has(id)) continue;
-        await preloadItem(id).catch(() => null);
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      for (const k of a.skins) {
-        for (const t of [k.diffuse, k.normal]) if (t && !textures.has(t)) await loadTexture(t, !t.endsWith('_n.webp')).catch(() => null);
-        await new Promise((r) => setTimeout(r, 250));
-      }
-    })();
-  }, restAfterMs);
+  // Nothing else in the background: every outfit, hairstyle and skin loads when someone first wears it
+  // (preloadHuman). It used to download the whole wardrobe from 30 s in (about 12 MB, most of it worn by nobody
+  // you meet), decoding as it came: hitches on phones for nothing.
   return true;
-}
-
-/** One item, its mesh and its textures. */
-async function preloadItem(id: string): Promise<void> {
-  const a = await loadHumanAssets();
-  if (!a) return;
-  await loadProxy(id);
-  const m = a.catalogue[id]?.material;
-  const tex = [m?.diffuse, m?.normal].filter((t): t is string => !!t);
-  await Promise.all(tex.map((t) => loadTexture(t, !t.endsWith('_n.webp')).catch(() => null)));
 }
 
 /** Everything this person wears is in: building them now leaves nothing off. */
