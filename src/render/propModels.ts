@@ -139,6 +139,50 @@ function furniture(g: THREE.Group, def: FurnitureDef, c: string, W: number, D: n
       B(g, 0.12, 0.02, 0.01, -0.06, 0.25, D / 2 + 0.012, mat('#c8c8c8', 0.3, 0.8), false);
       legs(W - 0.1, D - 0.06, 0.04, dark);
       break;
+    case 'radio': {
+      // A micro hi-fi on a low black ash stand: the unit in the middle (display, buttons, the volume knob, a CD
+      // slot), a speaker either side with its grille and cone showing through, CaliLabs FM on the fascia.
+      const body = mat(c, 0.45, 0.25);
+      const ash = mat('#141416', 0.7);
+      const grille = mat('#0b0b0d', 0.95);
+      const trim = mat('#8a8e94', 0.35, 0.8);
+      const sh = 0.34; // stand height
+      B(g, W, 0.03, D, 0, sh, 0, ash);
+      B(g, W - 0.04, 0.02, D - 0.04, 0, 0.06, 0, ash, false);
+      for (const dx of [-W / 2 + 0.03, W / 2 - 0.03]) for (const dz of [-D / 2 + 0.03, D / 2 - 0.03]) B(g, 0.03, sh, 0.03, dx, sh / 2, dz, ash);
+      const y = sh + 0.015;
+      // The unit.
+      const uw = 0.26, uh = 0.13, ud = 0.22;
+      B(g, uw, uh, ud, 0, y + uh / 2, 0, body);
+      B(g, uw - 0.02, 0.004, ud - 0.02, 0, y + uh + 0.002, 0, trim, false);
+      const disp = typeof document === 'undefined' ? null : new THREE.CanvasTexture((() => {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 64;
+        const x = cv.getContext('2d')!;
+        x.fillStyle = '#060607'; x.fillRect(0, 0, 256, 64);
+        x.fillStyle = '#ff2a32'; x.font = 'bold 30px monospace'; x.textAlign = 'center'; x.fillText('98.4 FM', 128, 30);
+        x.fillStyle = '#c81620'; x.font = 'bold 15px sans-serif'; x.fillText('CALILABS FM', 128, 54);
+        return cv;
+      })());
+      if (disp) disp.colorSpace = THREE.SRGBColorSpace;
+      B(g, 0.17, 0.045, 0.004, 0, y + uh * 0.66, ud / 2 + 0.002, disp ? new THREE.MeshStandardMaterial({ map: disp, emissive: 0xffffff, emissiveMap: disp, emissiveIntensity: 0.7, roughness: 0.3 }) : mat('#200406', 0.3, 0, { emissive: 0xff2a32, emissiveIntensity: 0.4 }), false);
+      B(g, 0.15, 0.006, 0.004, 0, y + uh * 0.38, ud / 2 + 0.002, mat('#050506', 0.4), false); // CD slot
+      for (let i = 0; i < 5; i++) B(g, 0.014, 0.008, 0.006, -0.06 + i * 0.022, y + uh * 0.18, ud / 2 + 0.003, trim, false);
+      const knob = C(g, 0.018, 0.02, 0.016, 0.1, y + uh * 0.25, ud / 2 + 0.008, trim, 16, false);
+      knob.rotation.x = Math.PI / 2;
+      // The speakers.
+      const sw = (W - uw) / 2 - 0.03, shh = 0.22, sd = 0.2;
+      for (const side of [-1, 1]) {
+        const sx = side * (uw / 2 + 0.015 + sw / 2);
+        B(g, sw, shh, sd, sx, y + shh / 2, 0, body);
+        B(g, sw - 0.02, shh - 0.02, 0.004, sx, y + shh / 2, sd / 2 + 0.002, grille, false);
+        for (const [cy, r] of [[0.07, 0.042], [0.165, 0.018]] as const) {
+          const cone = C(g, r, r * 0.75, 0.006, sx, y + cy, sd / 2 + 0.006, mat('#1d1d21', 0.6), 18, false);
+          cone.rotation.x = Math.PI / 2;
+        }
+      }
+      break;
+    }
     case 'tv_43': {
       B(g, W, 0.48, D, 0, 0.24, 0, mat('#2a2a2a', 0.6));
       B(g, 0.08, 0.2, 0.06, 0, 0.58, 0, dark);

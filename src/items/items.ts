@@ -26,10 +26,10 @@ export const RARITY_COLOURS: Record<Rarity, string> = { common: '#b8b8b0', uncom
 export const RARITY_LABELS: Record<Rarity, string> = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
 
 /** Where worn things go. One item per slot. */
-export type WearSlot = 'top' | 'bottoms' | 'shoes' | 'head' | 'face' | 'neck' | 'wrist' | 'bracelet' | 'ears' | 'hands' | 'finger' | 'waist' | 'mouth' | 'back';
-export const WEAR_SLOTS: WearSlot[] = ['back', 'top', 'bottoms', 'shoes', 'head', 'face', 'neck', 'wrist', 'bracelet', 'ears', 'hands', 'finger', 'waist', 'mouth'];
+export type WearSlot = 'top' | 'bottoms' | 'shoes' | 'head' | 'face' | 'neck' | 'wrist' | 'bracelet' | 'ears' | 'earbuds' | 'hands' | 'finger' | 'waist' | 'mouth' | 'back';
+export const WEAR_SLOTS: WearSlot[] = ['back', 'top', 'bottoms', 'shoes', 'head', 'face', 'neck', 'wrist', 'bracelet', 'ears', 'earbuds', 'hands', 'finger', 'waist', 'mouth'];
 export const WEAR_SLOT_LABELS: Record<WearSlot, string> = {
-  top: 'Top', bottoms: 'Bottoms', shoes: 'Footwear', head: 'Head', face: 'Face', neck: 'Neck', wrist: 'Wrist', bracelet: 'Bracelet', ears: 'Ears', hands: 'Hands', finger: 'Ring', waist: 'Belt', mouth: 'Gumshield', back: 'Bag',
+  top: 'Top', bottoms: 'Bottoms', shoes: 'Footwear', head: 'Head', face: 'Face', neck: 'Neck', wrist: 'Wrist', bracelet: 'Bracelet', ears: 'Ears', earbuds: 'Earbuds', hands: 'Hands', finger: 'Ring', waist: 'Belt', mouth: 'Gumshield', back: 'Bag',
 };
 
 export interface ItemStat {
@@ -67,7 +67,7 @@ export type IconKind =
   | 'weapon' | 'top' | 'bottoms' | 'shoes' | 'cap' | 'beanie' | 'bucket_hat' | 'flat_cap' | 'glasses' | 'sunglasses' | 'snood' | 'chain' | 'watch' | 'smartwatch' | 'ring'
   | 'earring' | 'bracelet' | 'belt' | 'wraps' | 'gumshield' | 'headguard' | 'food' | 'drink' | 'medkit' | 'phone' | 'tablet'
   | 'headphones' | 'console' | 'handheld' | 'camera' | 'coin' | 'cash' | 'wallet_hw' | 'handbag' | 'trainers' | 'shirt_signed'
-  | 'programme' | 'antique' | 'vinyl' | 'key' | 'document' | 'scrap' | 'bag' | 'card' | 'football' | 'grocery' | 'plate';
+  | 'programme' | 'antique' | 'vinyl' | 'key' | 'document' | 'scrap' | 'bag' | 'card' | 'football' | 'grocery' | 'plate' | 'earbuds';
 
 export interface ItemDef {
   id: string;
@@ -354,6 +354,9 @@ val('phone_flagship', 'Flagship smartphone', 'phone', 'rare', 380, '#2a2d33', 'T
 val('phone_cheap', 'Budget smartphone', 'phone', 'common', 35, '#3a3d44', 'Cracked screen. Still turns on.', 3);
 val('tablet', 'Tablet', 'tablet', 'uncommon', 160, '#c9ccd2', 'Ten-inch tablet with a case.');
 val('headphones', 'Wireless headphones', 'headphones', 'uncommon', 120, '#1b1d22', 'Noise-cancelling over-ears.');
+// CaliPods (radio/, controllers/RadioController.ts): wireless earbuds in their case. Worn in the Earbuds slot, they
+// let you listen to CaliLabs FM and your music on your phone; carried, they're just something worth a few quid.
+add({ id: 'calipods', name: 'CaliPods', text: 'Wireless earbuds in a charging case. Wear them to listen to CaliLabs FM and your music on your phone.', category: 'accessory', rarity: 'uncommon', value: 129, icon: 'earbuds', colour: '#f2f0ec', wear: { slot: 'earbuds', colour: '#f2f0ec' } });
 val('console', 'Games console', 'console', 'rare', 280, '#1b1d22', 'Current-gen console, no box.');
 val('handheld', 'Handheld console', 'handheld', 'uncommon', 150, '#d81e1e', 'Switch-sized handheld with a cartridge in.');
 val('smartwatch', 'Smartwatch', 'smartwatch', 'uncommon', 110, '#2a2d33', 'Fitness-tracking smartwatch.');

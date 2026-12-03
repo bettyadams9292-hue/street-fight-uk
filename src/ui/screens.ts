@@ -85,6 +85,9 @@ export function settingsScreen(store: SettingsStore, ui: UIManager): Screen {
         sliderRow('Effects volume', s.effectsVolume, (v) => store.update({ effectsVolume: v }), { art: 'effects-volume' }),
         sliderRow('Ambience volume', s.ambienceVolume, (v) => store.update({ ambienceVolume: v }), { art: 'ambience-volume' }),
         sliderRow('Music volume', s.musicVolume, (v) => store.update({ musicVolume: v }), { art: 'music-volume' }),
+        // CaliLabs FM (controllers/RadioController.ts): the earbuds and radios at home; presenters and adverts on top.
+        sliderRow('Radio and music volume', s.radioVolume ?? 0.8, (v) => store.update({ radioVolume: v })),
+        sliderRow('Presenters and adverts', s.voiceVolume ?? 0.9, (v) => store.update({ voiceVolume: v })),
         h('h3', {}, titleArt('Display', 'display')),
         cycleRow<Quality>('Graphics quality', [
           { value: 'low', label: 'Low', art: 'low' },

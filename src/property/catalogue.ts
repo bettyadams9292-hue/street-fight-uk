@@ -73,6 +73,8 @@ export const FURNITURE_LIST: FurnitureDef[] = [
   F({ id: 'coffee_table', name: 'Oak coffee table', cat: 'living', price: 95, size: [0.55, 0.38], mount: 'floor', colours: WOOD, blurb: 'Low, solid, with a shelf for the remotes.' }),
   F({ id: 'tv_unit', name: 'Media unit', cat: 'living', price: 140, size: [0.8, 0.28], mount: 'floor', colours: WOOD, blurb: 'Long low unit with cable tidy and two cupboards.' }),
   F({ id: 'tv_43', name: '43" TV on stand', cat: 'living', price: 260, size: [0.55, 0.2], mount: 'floor', colours: ['#1a1a1a', '#c8c8c8'], blurb: 'A decent telly on its own little stand.' }),
+  // CaliLabs FM at home (controllers/RadioController.ts): a micro hi-fi on its own low stand. Heard from where it stands.
+  F({ id: 'radio', name: 'CaliLabs micro hi-fi', cat: 'living', price: 85, size: [0.4, 0.2], mount: 'floor', colours: ['#1c1c1f', '#3a3a3e'], blurb: 'Two speakers, a proper display and a volume knob that clicks. CaliLabs FM pre-set, or your own music.' }),
   F({ id: 'tv_65', name: '65" wall TV', cat: 'living', price: 640, size: [0.75, 0.05], mount: 'wall', wallY: 1.45, colours: ['#1a1a1a'], blurb: 'Wall-mounted, edge to edge. The football will never look better.' }),
   F({ id: 'bookcase', name: 'Tall bookcase', cat: 'living', price: 120, size: [0.45, 0.18], mount: 'floor', tall: true, colours: WOOD, blurb: 'Five shelves of books you’ll get round to reading.' }),
   F({ id: 'shelf_low', name: 'Low shelving', cat: 'living', price: 75, size: [0.6, 0.2], mount: 'floor', colours: WOOD, blurb: 'Cube shelving with baskets.' }),

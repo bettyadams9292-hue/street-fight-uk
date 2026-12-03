@@ -19,6 +19,8 @@ import { CAB_FLAG, CAB_PER_MILE, moHint } from '../hub';
 import { LEVELS } from '../../world/levels';
 import { embedPortraitRules, markNarrow } from './embedCss';
 import { mapApp } from './mapApp';
+import { radioApp, type RadioAppState } from './radioApp';
+import type { RadioController } from '../../controllers/RadioController';
 import { GANG_GRUDGE, GANG_HUNT, HEAT_KINDS, heatWord, KNOWN_FACE_HEAT, type HeatKind } from '../../progress/heat';
 import { ARREST_HEAT } from '../../world/robbery';
 import { coolPrice, gearBackPrice } from '../../progress/cops';
@@ -75,9 +77,11 @@ export interface PhoneDeps {
   /** The phone opened or closed: stop and start play (`launching`: an app opens full screen next). */
   shown(open: boolean, launching?: boolean): void;
   sound(kind: 'open' | 'close' | 'tap'): void;
+  /** CaliLabs FM (controllers/RadioController.ts). */
+  radio(): RadioController;
 }
 
-export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'wiki' | 'firms';
+export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'wiki' | 'firms' | 'radio';
 
 interface AppDef {
   id: string;
@@ -92,6 +96,8 @@ interface AppDef {
 
 /** A centred bar for your name: right of centre for good, left for bad. */
 const repBar = (v: number): string => (v >= 0 ? `left:50%;width:${v / 2}%` : `left:${50 + v / 2}%;width:${-v / 2}%;background:#e8333a`);
+/** CaliPods in the CaliStore. */
+export const CALIPODS_PRICE = 129;
 const ICON = (f: string) => `/icons/hg/${f}.webp`;
 
 /** The control nearest `from` in a direction, by where they are on screen (ties to the one most in line). */
@@ -328,6 +334,7 @@ export class Phone {
     this.picked = null;
     if (this.app === 'map') return this.renderMap();
     if (this.app === 'wiki') return this.renderWiki();
+    if (this.app === 'radio') return this.renderRadio();
     const view = this.app === 'home' ? this.homeScreen() : this.appScreen(this.app);
     this.screen.replaceChildren(view);
     this.screen.dataset.app = this.app;
@@ -367,6 +374,29 @@ export class Phone {
     if (body) body.scrollTop = keepScroll ? y : 0;
   }
 
+  /** CaliLabs FM: its own tabs under the phone's bar, live lines that tick while it's open. */
+  private radioState: RadioAppState = { tab: 'live' };
+  private renderRadio(): void {
+    const body = this.screen.querySelector('.rd-pane') as HTMLElement | null;
+    const y = body?.scrollTop ?? 0;
+    const view = h(
+      'div',
+      { class: 'ph-appview view-radio' },
+      h('div', { class: 'ph-bar' },
+        h('button', { class: 'ph-back', 'aria-label': 'Back', onclick: () => this.go('home') }, h('img', { src: ICON('arrow_left'), alt: '' })),
+        h('b', { text: 'CaliLabs FM' }),
+      ),
+      h('div', { class: 'ph-body rd-body' }, radioApp(this.d.radio(), this.radioState, () => {
+        this.d.sound('tap');
+        this.renderRadio();
+      }, () => this.d.saved())),
+    );
+    this.screen.replaceChildren(view);
+    this.screen.dataset.app = 'radio';
+    const again = this.screen.querySelector('.rd-pane') as HTMLElement | null;
+    if (again && body) again.scrollTop = y;
+  }
+
   /** Maps: full-bleed, its own sheet and buttons; a small back button over the map. */
   private renderMap(): void {
     const p = this.d.progress();
@@ -398,6 +428,7 @@ export class Phone {
       { id: 'crew', name: 'Crew', icon: 'crew', open: () => this.launch(() => this.d.openMe('crew'), 'Crew') },
       { id: 'me', name: 'Me', icon: 'fist', open: () => this.launch(() => this.d.openMe('character'), 'Me') },
       { id: 'house', name: 'Home', icon: 'house', open: () => this.go('house') },
+      { id: 'radio', name: 'CaliLabs FM', icon: 'calilabs_fm', open: () => ((this.d.radio().notice = ''), this.go('radio')) },
       { id: 'wiki', name: 'GraftWiki', icon: 'info', open: () => ((this.wikiPage = 'index'), this.go('wiki')) },
       { id: 'settings', name: 'Settings', icon: 'gear', open: () => this.launch(() => this.d.openSettings(), 'Settings') },
       // The store, with a dot until there's a bank on the phone.
@@ -438,7 +469,7 @@ export class Phone {
   // ---- apps --------------------------------------------------------------------------------------
 
   private appScreen(app: AppId): HTMLElement {
-    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', wiki: 'GraftWiki', firms: 'Business' };
+    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', wiki: 'GraftWiki', firms: 'Business', radio: 'CaliLabs FM' };
     const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : app === 'firms' ? this.firms() : this.house();
     return h(
       'div',
@@ -623,8 +654,31 @@ export class Phone {
         h('ul', { class: 'ph-perks' }, ...pitch.perks.map((t) => h('li', { text: t }))),
       ));
     }
+    // CaliLabs' own kit: the earbuds the radio app plays through, delivered (pockets, or the stash if they're full).
+    const owned = p.owns('calipods');
+    out.push(h('div', { class: 'ph-store-head' }, h('b', { text: 'CaliLabs accessories' }), h('span', { text: 'Made for your phone.' })));
+    out.push(h('div', { class: 'ph-storeapp' },
+      h('span', { class: 'ph-appicon logo', style: 'background:#141416' }, h('img', { src: ICON('calilabs_fm'), alt: '', draggable: 'false' })),
+      h('div', { class: 'ph-what' }, h('b', { text: `CaliPods · £${CALIPODS_PRICE}` }), h('span', { text: owned ? 'You’ve got a pair. Wear them (Earbuds slot) to listen.' : 'Wireless earbuds. CaliLabs FM and your music, wherever you go.' })),
+      h('button', { class: 'ph-btn get', disabled: owned, onclick: () => {
+        if (!p.pay(CALIPODS_PRICE)) {
+          this.storeSaid = `£${CALIPODS_PRICE}: not enough on you or in your account.`;
+          return this.render();
+        }
+        const over = p.giveItem('calipods');
+        if (over) p.stashNew(over.id, over.qty);
+        this.storeSaid = over ? 'Delivered to your stash at home (pockets full).' : 'In your pockets. Wear them from Pockets & bag.';
+        this.d.saved();
+        this.d.sound('tap');
+        this.render();
+      } }, owned ? 'Owned' : 'Buy'),
+    ));
+    if (this.storeSaid) out.push(h('p', { class: 'ph-small ph-said', text: this.storeSaid }));
     return out;
   }
+
+  /** What the last CaliStore purchase said. */
+  private storeSaid = '';
 
   private bank(): HTMLElement[] {
     const p = this.d.progress()!;

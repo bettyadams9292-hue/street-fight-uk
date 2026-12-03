@@ -217,6 +217,15 @@ for (const d of DEVICES) {
       await expect(page.locator('.wk-link').first()).toBeVisible();
       await backHome(page, d.input);
 
+      // ---- CaliLabs FM: no earbuds says so in the app; the library lists the songs ----
+      await press(page, d.input, '.app-radio');
+      await expect.poll(() => app(page)).toBe('radio');
+      await press(page, d.input, '.rd-chip.primary');
+      await expect(page.locator('.rd-notice')).toBeVisible();
+      await press(page, d.input, '.rd-tab >> nth=1');
+      await expect(page.locator('.rd-row').first()).toBeVisible();
+      await backHome(page, d.input);
+
       // ---- GraftWiki: an article and back ----
       await press(page, d.input, '.app-wiki');
       await expect.poll(() => app(page)).toBe('wiki');

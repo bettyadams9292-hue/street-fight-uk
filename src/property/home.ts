@@ -147,6 +147,11 @@ export function furnitureStations(prop: PropertySave): StationDef[] {
     else if (f.id === 'dining_table' || f.id === 'island') add('dining', `${def.name.toUpperCase()}|Sit and eat`, 0.3);
     else if (f.id === 'tv_43' || f.id === 'tv_65') add('tv', 'TV|Watch telly', 0.35);
     else if (f.id === 'bath_cabinet') add('bath_cabinet', 'CABINET|Freshen up');
+    else if (f.id === 'radio') {
+      // Every radio is its own (its own station, power, volume and what it's playing): one station each.
+      const p = front(0.3);
+      out.push({ id: 'radio', x: p.x, z: f.at.z >= FRONT_FLOOR_Z ? p.z : Math.min(0.5, p.z), label: 'RADIO|CaliLabs FM', tab: f.uid });
+    }
   }
   return out;
 }

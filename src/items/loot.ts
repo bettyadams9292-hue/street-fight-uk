@@ -34,11 +34,11 @@ export const LOOT: Record<string, LootTable> = {
     e('phone_cheap', 8), e('watch_cheap', 6), e('chain_cheap', 5), e('can_of_pop', 6), e('sausage_roll', 5), e('lighter', 3), e('coin_rare', 1), e('bus_pass', 2),
   ]),
   street_mid: T([6, 18], 0.9, 1, 55, [
-    e('phone_cheap', 8), e('watch_cheap', 5), e('watch_silver', 3), e('chain_silver', 2), e('bracelet_silver', 3), e('headphones', 2), e('energy_drink', 6),
+    e('phone_cheap', 8), e('watch_cheap', 5), e('watch_silver', 3), e('chain_silver', 2), e('bracelet_silver', 3), e('headphones', 2), e('calipods', 2), e('energy_drink', 6),
     e('kebab', 4), e('cash_bundle', 1), e('ring_gold', 1), e('plasters', 4),
   ]),
   fighter: T([10, 25], 0.9, 1, 50, [
-    e('phone_flagship', 2), e('watch_silver', 4), e('smartwatch', 3), e('headphones', 3), e('chain_silver', 3), e('protein_bar', 8), e('energy_drink', 8),
+    e('phone_flagship', 2), e('watch_silver', 4), e('smartwatch', 3), e('headphones', 3), e('calipods', 3), e('chain_silver', 3), e('protein_bar', 8), e('energy_drink', 8),
     e('mouthguard', 1), e('ring_gold', 2), e('first_aid', 2), e('leather_strip', 3), e('steel_bar', 2),
   ]),
   enforcer: T([20, 45], 1, 2, 45, [
@@ -57,10 +57,10 @@ export const LOOT: Record<string, LootTable> = {
     e('scrap_metal', 10, [1, 4]), e('steel_bar', 3), e('bolts', 4, [1, 3]), e('spring_steel', 1), e('w_plank', 5), e('w_metal_bar', 3), e('w_pipe', 3), e('w_brick', 6), e('w_tv', 2), e('w_monitor', 2), e('candlestick', 1), e('lighter', 2),
   ]),
   car: T([2, 15], 0.7, 1, 40, [
-    e('phone_cheap', 6), e('sunglasses', 5), e('headphones', 3), e('w_torch', 4), e('w_crowbar', 2), e('w_wrench', 2), e('duct_tape', 3), e('bolts', 3), e('leather_strip', 1), e('can_of_pop', 5), e('cash_bundle', 1), e('smartwatch', 1),
+    e('phone_cheap', 6), e('sunglasses', 5), e('headphones', 3), e('calipods', 2), e('w_torch', 4), e('w_crowbar', 2), e('w_wrench', 2), e('duct_tape', 3), e('bolts', 3), e('leather_strip', 1), e('can_of_pop', 5), e('cash_bundle', 1), e('smartwatch', 1),
   ]),
   drawers: T([5, 20], 0.7, 1, 35, [
-    e('watch_cheap', 6), e('ring_gold', 3), e('earring_silver', 3), e('bracelet_silver', 3), e('coin_silver', 4, [1, 3]), e('old_fiver', 1), e('pocket_watch', 1), e('plasters', 5),
+    e('watch_cheap', 6), e('ring_gold', 3), e('earring_silver', 3), e('bracelet_silver', 3), e('coin_silver', 4, [1, 3]), e('old_fiver', 1), e('pocket_watch', 1), e('calipods', 1), e('plasters', 5),
   ]),
   cupboard: T([0, 5], 0.3, 1, 35, [
     e('chips', 3), e('meal_deal', 3), e('flask_tea', 4), e('w_frying_pan', 3), e('w_knife', 2), e('first_aid', 2), e('w_mop', 3), e('w_broom', 3),

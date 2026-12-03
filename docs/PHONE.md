@@ -58,6 +58,7 @@ Nothing about the phone's look, sizes, icons, wallpaper, animations or sounds ch
 | CaliStore | `Phone.store` | own screen | the two bank apps, Get / Switch / Open (money/banking.ts) | none | new |
 | Jobs | `Phone.jobs` | own screen | objective, Mo's hint, the route's Map button opens Maps | none | passes |
 | Heat | `Phone.heat` | own screen | districts' bars, "How heat works" opens GraftWiki's article | none | passes |
+| CaliLabs FM | `radioApp.ts` | own screen | Live, Library, Favourites, Now Playing; without CaliPods it says so in the app; seek only on your own music | none | new |
 | Crew | `profileUI.ts` (hosted) | game screen | one column, nothing past the phone's sides | big-screen layout | **fixed** |
 | Me | `profileUI.ts` (hosted) | game screen | one column, portrait, stats | big-screen layout | **fixed** |
 | Home | `Phone.house` | own screen | Edit home in your house | none | passes |

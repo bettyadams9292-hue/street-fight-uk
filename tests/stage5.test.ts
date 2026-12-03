@@ -92,7 +92,7 @@ test('every weapon has sane stats, an item, and breaks into something real', () 
 test('every item has a name, a description, a value, a stack size and a valid slot', () => {
   for (const d of ITEM_LIST) {
     assert(d.name && d.text && d.value >= 0 && d.stack >= 1, `${d.id} basics`);
-    if (d.wear) assert(['top', 'bottoms', 'shoes', 'head', 'face', 'neck', 'wrist', 'ears', 'hands', 'finger', 'waist', 'mouth', 'back', 'bracelet'].includes(d.wear.slot), `${d.id} slot`);
+    if (d.wear) assert(['top', 'bottoms', 'shoes', 'head', 'face', 'neck', 'wrist', 'ears', 'hands', 'finger', 'waist', 'mouth', 'back', 'bracelet', 'earbuds'].includes(d.wear.slot), `${d.id} slot`);
     if (d.questFlag) assert(pawnOffer(d, {}) === 0, `${d.id} quest item is sellable`);
   }
 });
