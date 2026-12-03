@@ -3302,3 +3302,67 @@ body.roam .tc2 .tc-use { bottom: calc(var(--safe-b) + 44px + var(--tc-unit, 1) *
   .hg-pause .menu-list .nav-item, .hg-pause .pz-status, .hg-pause .hgp-title { animation: none; }
   .hg-pause .nav-item, .hg-pause .nav-item::before, .hg-pause .nav-item .nav-label, .hg-pause .nav-item .nav-sub { transition: none; }
 }
+
+/* ----------------------------------------------------------------------------
+   UI pass 2: shop and venue panels (panelScreen in ui/hub.ts and everything built on it).
+   - The close button is a clean glass ×, not the painted red-and-white icon.
+   - The wallet is a chip, money in green.
+   - Rows of things to buy are compact cards; on wide screens they sit two (or three) to a row.
+   - Phones on their side: a slim header (logo, the kind of place beside it, wallet, ×) and no Back bar (× and the
+     pad's B do it), so the list gets the height.
+   ---------------------------------------------------------------------------- */
+.screen.panel-screen .hub-head .icon-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; box-shadow: none !important; }
+.screen.panel-screen .hub-head .icon-btn > * { display: none !important; }
+.screen.panel-screen .hub-head .icon-btn::before, .screen.panel-screen .hub-head .icon-btn::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; border-radius: 1px; background: currentColor; color: var(--vn-ink, #f2f2f6);
+}
+.screen.panel-screen .hub-head .icon-btn::before { transform: translate(-50%, -50%) rotate(45deg); }
+.screen.panel-screen .hub-head .icon-btn::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.screen.panel-screen .hub-head .icon-btn:hover, .screen.panel-screen .hub-head .icon-btn:focus-visible { background: rgba(255, 255, 255, 0.16) !important; }
+.screen.panel-screen .hub-head .wallet {
+  padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #a7e6a7 !important; font: 600 13px/1.2 var(--ui2) !important; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center !important; max-width: none !important;
+}
+.screen.panel-screen .hub-head { align-items: center; gap: 12px; }
+.screen.panel-screen .hub-head h2 { margin-right: auto; }
+
+/* Things to buy: compact cards, the price button tidy at the right. */
+.screen.hub-screen .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; }
+.screen.hub-screen .panel > :not(.shop-row) { grid-column: 1 / -1; }
+.screen.hub-screen .panel > .shop-row { margin: 0 !important; padding: 10px 12px !important; border-radius: 12px; min-height: 0; height: auto !important; max-height: none !important; overflow: visible; }
+.screen.hub-screen .shop-row .what b { font: 600 15px/1.25 var(--ui2); }
+.screen.hub-screen .shop-row .what span { font: 400 13px/1.35 var(--ui2); opacity: 0.8; }
+.screen.hub-screen .shop-row .menu-btn { min-height: 36px; padding: 6px 14px; font: 700 14px/1 var(--ui2); font-variant-numeric: tabular-nums; }
+.screen.hub-screen .panel > p { margin: 0 0 4px; font: 400 14px/1.45 var(--ui2); opacity: 0.88; }
+.screen.hub-screen .panel > .quote { font-style: italic; }
+
+/* Phones on their side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.panel-screen.hub-screen { padding: calc(6px + var(--safe-t)) calc(10px + var(--safe-r)) calc(6px + var(--safe-b)) calc(10px + var(--safe-l)) !important; justify-content: flex-start !important; }
+  .screen.panel-screen.hub-screen > .hub-head { padding: 6px 12px !important; min-height: 0; flex-wrap: nowrap !important; }
+  .screen.panel-screen.hub-screen > .hub-head .wallet { order: 0 !important; flex-basis: auto !important; }
+  .screen.panel-screen.hub-screen > .hub-head h2 { display: flex !important; align-items: center; gap: 12px; margin: 0 auto 0 0 !important; }
+  .screen.vn-themed.vn-logo.panel-screen > .hub-head h2::before { height: 30px !important; width: calc(30px * var(--vn-logo-ar, 4)) !important; margin: 0 !important; }
+  .screen.vn-themed.vn-logo-swap.vn-kicked.panel-screen > .hub-head h2::after { align-self: center; }
+  .screen.panel-screen.hub-screen > .panel-actions { display: none !important; }
+  .screen.panel-screen.hub-screen > .panel { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; padding: 10px 12px !important; border-radius: 0 0 14px 14px; }
+  .screen.hub-screen .panel > .shop-row { padding: 8px 12px !important; }
+}
+/* Upright phones: the Back bar stays (it's where the thumb is), slimmer; the wallet a small chip under the logo. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .screen.panel-screen.hub-screen > .hub-head .wallet { flex: 0 0 auto !important; padding: 4px 10px; font-size: 12px !important; }
+  .screen.panel-screen.hub-screen > .hub-head { flex-wrap: wrap; row-gap: 6px; padding-bottom: 10px !important; }
+  .screen.panel-screen.hub-screen > .hub-head .icon-btn { order: 4; }
+  .screen.panel-screen.hub-screen > .panel-actions { padding: 8px 12px calc(8px + var(--safe-b)) !important; }
+  .screen.panel-screen.hub-screen > .panel-actions .menu-btn { width: 100%; min-height: 46px; }
+}
+/* Clothes shops (the studio screen, .shop-screen): the same wallet chip, and a slim header on its side. */
+.screen.shop-screen .shop-head .wallet {
+  padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #a7e6a7 !important; font: 600 13px/1.2 var(--ui2) !important; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: center;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.shop-screen .shop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .screen.shop-screen .shop-head h2 { display: flex !important; align-items: center; gap: 12px; margin: 0 !important; }
+  .screen.vn-themed.vn-logo.shop-screen .shop-head h2::before { height: 28px !important; width: calc(28px * var(--vn-logo-ar, 4)) !important; margin: 0 !important; }
+}
