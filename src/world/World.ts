@@ -84,6 +84,8 @@ const INTERACT_RANGE = 1.35;
 export const TURN_PUSH = 12;
 /** Energy a second while you sit on a bench (needs are 0–100). */
 export const SEAT_REST = 0.35;
+/** What someone sat at a table does, a while at a time (World.updateNpcLife). */
+const SIT_LIFE = ['sit_drink', 'sit_talk', 'sit', 'sit_phone', 'sit_drink', 'sit_arms', 'sit_back'] as const;
 const CASH_RANGE = 0.75;
 const ENEMY_CLEAR_FRAMES = 150;
 const DEFEAT_DELAY = 150;
@@ -1337,6 +1339,14 @@ export class World {
   startChallenge(station: StationDef, def: CompanionDef): boolean {
     const f = this.npcs.get(station);
     if (!f || this.duel || this.activeEncounter) return false;
+    // Up off their seat and out onto the floor first.
+    if (f.anchored) {
+      f.anchored = false;
+      f.activity = null;
+      f.pos.z = station.z;
+      this.arena.clamp(f.pos);
+    }
+    f.ambientPose = null;
     f.team = 'enemy';
     // A proper scrap: tougher than an ordinary regular.
     f.stats.addModifier({ id: 'challenger', source: 'challenge', flat: 'maxHealth', add: 40 });
@@ -1678,7 +1688,7 @@ export class World {
       const list = opts.companions ?? (opts.companion ? [opts.companion] : []);
       // Just hired: up from their seat (where you hired them), not out of thin air beside you.
       const seat = opts.justHired ? seats.find((st) => st.tab === opts.justHired) : undefined;
-      const seatSpot = seat ? { x: seat.x, z: seat.z + (seat.npc?.dz ?? -0.9) } : undefined;
+      const seatSpot = seat ? { x: seat.x + (seat.npc?.dx ?? 0), z: seat.z + (seat.npc?.dz ?? -0.9) } : undefined;
       list.forEach((d, i) => this.spawnCrew(d, 'beside', i, d.id === opts.justHired ? seatSpot : undefined));
       // No room in your crew: they finish their drink and head home, out of the door.
       if (seat && seatSpot && opts.justHired && !list.some((d) => d.id === opts.justHired)) {
@@ -2057,6 +2067,7 @@ export class World {
     this.updateCompanion();
     this.updateInjuries();
     this.updateCivilians();
+    this.updateNpcLife();
     this.updateEvent();
     this.updateDuel();
     this.checkEdgeExits(cmd);
@@ -2733,11 +2744,16 @@ export class World {
       team: 'neutral',
       attributes: defaultAttributes(7),
       style: getStyle('street'),
-      x: s.x,
+      x: s.x + (n.dx ?? 0),
       z: s.z + (n.dz ?? -0.9),
       appearance: look,
     });
-    f.facing = 1;
+    f.facing = n.facing ?? 1;
+    // Sat on a chair (anchored there, so nothing pushes them off it), or stood chatting (see updateNpcLife).
+    if (n.pose === 'sit') {
+      f.anchored = true;
+      f.activity = 'sit';
+    } else if (n.pose === 'talk') f.ambientPose = 'talk';
     // Behind a counter, in a corner, or sat waiting to be hired: background people, on the lighter body every
     // passer-by uses. The pub's ten fighters for hire on full bodies were 450k of its 830k triangles a frame; hired,
     // they're built in full from the next place you go.
@@ -2747,6 +2763,49 @@ export class World {
     brain.mode = 'stand';
     this.brains.set(f, brain);
     this.npcs.set(s, f);
+  }
+
+  /**
+   * People sat or stood about a room (the Firm in the pub) live a little: whoever's sat shifts between a drink, a
+   * word across the table, their phone, arms folded and leaning back; a pair stood together take turns talking.
+   * Each changes on their own clock (seeded by who they are), so the room never moves as one.
+   */
+  private updateNpcLife(): void {
+    const frame = this.sim.frame;
+    if (frame % 30 !== 0) return;
+    this.releaseHired();
+    let i = 0;
+    for (const [s, f] of this.npcs) {
+      const n = s.npc;
+      i++;
+      if (!n?.pose || f.team !== 'neutral' || f.isKO || this.duel?.f === f) continue;
+      const beat = Math.floor((frame / SIM_HZ + (n.seed % 13)) / (7 + (n.seed % 5)));
+      if (n.pose === 'sit' && f.anchored) f.activity = SIT_LIFE[(beat + n.seed) % SIT_LIFE.length];
+      // Stood in pairs: one talks while the other listens, turn and turn about.
+      else if (n.pose === 'talk') f.ambientPose = (Math.floor(frame / SIM_HZ / 6) + i) % 2 === 0 ? 'talk' : null;
+    }
+  }
+
+  /**
+   * Someone you've hired is on your side now, not sat waiting for hire: if the room wasn't rebuilt after the deal
+   * (the screen closed some other way), their seat empties here, and they come with you if there's room in your crew,
+   * or head home if not. Never left in the pub as one of the Firm.
+   */
+  private releaseHired(): void {
+    const hired = this.progress.save.companions.recruited;
+    for (const [s, f] of [...this.npcs]) {
+      if (s.id !== 'recruit' || !s.tab || !hired.includes(s.tab) || this.duel?.f === f) continue;
+      const def = COMPANIONS[s.tab];
+      this.npcs.delete(s);
+      const at = this.stations.indexOf(s);
+      if (at >= 0) this.stations.splice(at, 1);
+      this.brains.delete(f);
+      this.sim.remove(f);
+      if (!def || this.crew.some((m) => m.def.id === def.id)) continue;
+      const spot = { x: f.pos.x, z: f.pos.z };
+      if (this.progress.save.companions.following.includes(def.id)) this.spawnCrew(def, 'beside', this.crew.length, spot);
+      else this.headHome(def, spot);
+    }
   }
 
   private lastEnemySay = -9999;
@@ -2849,6 +2908,9 @@ export class World {
   /** Hired with no room in your crew: they get up and walk out of the door, home, and are gone. */
   private headHome(def: CompanionDef, from: { x: number; z: number }): void {
     const door = this.level.exits.find((e) => e.kind === 'door') ?? this.level.exits[0];
+    // Up from the table and out onto the walkway first, or they'd walk into the furniture on the way to the door.
+    const lane = this.freeSpot(from.x, Math.min(from.z, 0.3));
+    from = lane;
     const f = companionFighter(this.progress, def, this.nextId++, from.x, from.z);
     f.team = 'neutral';
     const doorX = door ? door.x : this.arena.bounds.minX;

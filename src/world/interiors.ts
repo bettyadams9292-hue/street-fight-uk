@@ -16,6 +16,23 @@ import { D, addDecor } from './roomDecor';
 
 const ROOM = { minZ: -1.6, maxZ: 1.4 };
 
+/** Where the Firm's fighters for hire are in the pub, and how (see the pub's stations). Chairs are the pub's own (FRONT). */
+const FIRM_SPOTS: { x: number; z: number; dx: number; dz: number; pose: 'sit' | 'talk'; facing: 1 | -1 }[] = [
+  // Sat on the pub's own chairs (FRONT), facing across the table; you stand just in front of them, clear of it.
+  { x: 20.6, z: 4.75, dx: 0.15, dz: -0.95, pose: 'sit', facing: 1 },
+  { x: 22.4, z: 4.75, dx: -0.15, dz: -0.95, pose: 'sit', facing: -1 },
+  // Stood in front of the poseur table, not in it (its top reaches z 2.73), clear of its stools.
+  { x: 23.4, z: 3.75, dx: 0, dz: -0.6, pose: 'talk', facing: 1 },
+  { x: 24.2, z: 3.75, dx: 0, dz: -0.6, pose: 'talk', facing: -1 },
+  { x: 25.1, z: 5.5, dx: 0.15, dz: -0.9, pose: 'sit', facing: 1 },
+  { x: 26.9, z: 5.5, dx: -0.15, dz: -0.9, pose: 'sit', facing: -1 },
+  // On the open floor between the tables.
+  { x: 27.7, z: 3.7, dx: 0, dz: -0.6, pose: 'talk', facing: 1 },
+  { x: 28.7, z: 3.7, dx: 0, dz: -0.6, pose: 'talk', facing: -1 },
+  { x: 29.6, z: 4.15, dx: 0.15, dz: -0.95, pose: 'sit', facing: 1 },
+  { x: 31.4, z: 4.15, dx: -0.15, dz: -0.95, pose: 'sit', facing: -1 },
+];
+
 /** A catalogue furniture piece as dressing (wall pieces go at z -2.0 with their wallY). */
 const F = (item: string, x: number, z: number, extra: Partial<PropDef> = {}): PropDef => ({ kind: 'furniture', item, x, z, size: FURNITURE[item].size, colour: extra.colour ?? FURNITURE[item].colours[0], solid: FURNITURE[item].mount === 'floor', wallY: FURNITURE[item].wallY, ...extra });
 
@@ -251,10 +268,16 @@ const pub: LevelDef = {
     { id: 'pub_darts', x: 15.9, z: -0.6, label: 'Play darts (for a stake)' },
     // Terry Walsh, the fixer, against the wall by the door: jobs (src/jobs).
     contactStation('terry', 3.5, -0.6, -0.95),
-    ...COMPANION_LIST.map((c, i) => ({
-      id: 'recruit' as const, x: 22.9 + i * 1.3, z: -0.25, label: `${c.name}, ${c.role.toLowerCase()}`, tab: c.id,
-      npc: { name: c.nickname, seed: c.seed, body: c.body, top: c.look.top ?? 'tshirt', topColour: c.look.topColour, dz: -0.95 },
-    })),
+    // The Firm: fighters for hire out on the floor like anyone having a drink, not lined up against the wall. Six sat
+    // across the tables from each other, two stood at the poseur table, two leaning on a table by the window, each
+    // pair talking. You talk to them from in front (the station point); they're at dx, dz from it.
+    ...COMPANION_LIST.map((c, i) => {
+      const at = FIRM_SPOTS[i % FIRM_SPOTS.length];
+      return {
+        id: 'recruit' as const, x: at.x, z: at.z, label: `${c.name}, ${c.role.toLowerCase()}`, tab: c.id,
+        npc: { name: c.nickname, seed: c.seed, body: c.body, top: c.look.top ?? 'tshirt', topColour: c.look.topColour, dx: at.dx, dz: at.dz, pose: at.pose, facing: at.facing },
+      };
+    }),
   ],
   pickups: [
     { id: 'cue', kind: 'item', item: 'w_pool_cue', x: 12.4, z: -0.6 },

@@ -77,7 +77,7 @@ test('hired with the crew full: they walk out of the door and are gone', () => {
   const s = seat('paddy');
   const w = new World(pub, p, { entry: 'door', seed: 3, civilians: false, at: { x: s.x, z: s.z }, companions: [COMPANIONS.shaz], justHired: 'paddy' });
   assert(!seatsIn(w).includes('paddy'), 'no Paddy station');
-  const leaver = w.sim.fighters.find((f) => f.team === 'neutral' && Math.abs(f.pos.x - s.x) < 1.2 && !w.crew.some((m) => m.f === f) && !w.npcs.has(seat('shaz')));
+  const leaver = w.sim.fighters.find((f) => f.team === 'neutral' && Math.abs(f.pos.x - s.x) < 1.2 && !w.crew.some((m) => m.f === f) && ![...w.npcs.values()].includes(f));
   assert(leaver, 'Paddy gets up from his seat');
   const x0 = leaver.pos.x;
   const door = pub.exits[0].x;
