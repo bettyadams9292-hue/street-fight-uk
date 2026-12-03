@@ -5,6 +5,7 @@
  * what to do, why it matters, what to press, what to light up on screen, and what real event or state
  * completes it. Hints are one-off cards the first time you meet something, later on.
  */
+import { firmsOpen } from '../business/firms';
 import type { LessonMode } from '../ai/TutorialBrain';
 import type { Fighter } from '../fighter/Fighter';
 import type { InputSource } from '../input/InputManager';
@@ -301,6 +302,8 @@ export const HINTS: readonly HintDef[] = [
   { id: 'job-failed', title: 'A job gone wrong', category: 'Money and survival', text: 'The job’s off. Too slow, or what you were carrying is gone.', why: 'It costs standing with whoever gave it. Their board has more work: just don’t make a habit of it.', when: { on: 'job', test: (e) => e.type === 'job' && e.stage === 'failed' } },
   // The town's clock (world/clock.ts): the first evening.
   { id: 'clock', title: 'Getting late', category: 'Money and survival', text: 'The clock by your money is the town’s time. It’s evening now: night comes in at ten.', why: 'A day is 24 minutes of play. A night’s sleep at home takes you to the morning; cabs and drives take their time too.', when: { poll: (p) => period(clockOf(p)) === 'evening' } },
+  // Businesses you own (business/firms.ts): once leases are on offer.
+  { id: 'firms', title: 'Your own business', category: 'Money and survival', text: 'A launderette, a chippy and more are up for lease. The phone’s Business app lists them; buy one in its own district.', why: 'A manager runs it while you play. Empty the till in person: it only holds 45 minutes of takings, and the costs leave your bank either way.', keys: ['phone'], when: { poll: (p) => firmsOpen(p) && !!p.save.bank && !p.save.firms?.owned.length } },
   // Clothes and jewellery bonuses (items/gearBonus.ts): the first time something you wear gives a buff.
   { id: 'club', title: 'The Scrap Yard', category: 'Combat', text: 'Fights for money, one a night. Pay the buy-in, win the purse, climb the card.', why: 'Beat the top contender for a shot at the title and a belt you can’t get anywhere else. Then defend it every few nights for bigger purses.', keys: ['use'], when: { poll: (_p, w) => w.level.id === 'fight_club' && !w.clubBout && !w.fightOn } },
   { id: 'buffs', title: 'Dressed for it', category: 'Inventory', text: 'What you wear has stats: better labels, bigger bonuses. A whole fit, a matching set or jewellery adds a buff.', why: 'Jewellery makes you learn faster too: extra XP for every piece on. Your Me screen lists the lot.', keys: ['phone'], when: { poll: (p) => p.buffs().length > 0 } },

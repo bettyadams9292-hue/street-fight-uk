@@ -143,6 +143,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Pub games.** `src/activities/pubGames.ts`, `ui/pubGamesUI.ts`: at Weatherspoons, darts (three visits of three, stop the marker on the board: bull, treble 20…) and pool (stop the power in the green; seven and the black, they shoot when you miss) against a regular for their stake (Old Pete £5, Shaun £10, Big Deb £20, steadier the more is on it), winner takes both, each once a game day (`save.events.played`); the fruit machine plays the casino's slots. Stations `pub_darts`, `pub_pool`, `pub_fruit`. `tests/pubGames.test.ts`.
 
+**Businesses.** `src/business/firms.ts` (Living World D): five leases, one a district (`FIRMS`: Suds Up Launderette on Hollins £18k, The Codfather on the High Street £35k, Sparkle Hand Car Wash in the Industrial Quarter £28k, Glow Up Tanning in the City Centre £45k, Booze Express on Kingsway £70k), on offer after Sully (`FIRMS_FLAG`), bought from the bank in its own district (`buyRefusal`). On play time (`save.playTime`, `settleFirms`, run on each arrival by `Game.firmNews` and when the app opens): takings into the till up to `TILL_MINUTES` (45) of trading, running costs (rent and rates, wages by staff `STAFF`) out of the bank; what the bank can't cover is arrears, cleared first from the next till you empty, and past `ARREARS_HOURS` of costs the lease is gone. Empty the till in person anywhere in the district (`collectTill`, to your pocket); a big till in a rough district is robbed now and then (`robChance`, halved by `CCTV_PRICE` cameras); sell back at `RESALE`. About 13 h to pay back at normal staff, like rent. The phone's Business app (`Phone.firms`); finance kind `business`; `firms` hint. `tests/firms.test.ts`.
+
 **Heat.** `src/progress/heat.ts`: police, locals and gang heat per district, what raises it (`HEAT`), how fast it cools, and the thresholds. Raise it with `Progress.addHeatOf`, never by writing `save.heat`.
 
 **Loading and performance** (`src/performance/`, PR #98).
@@ -402,7 +404,8 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - Ground behind the street (to merge): the gaps between buildings had no floor, so their ground was the sky's colour; `LevelView.backdrop` now lays plain ground from the building line back past the backdrop, just under street level, left open over subway stairwells.
 - #153: UI pass 7: clothes shops on a phone held sideways put the rails and the piece you've picked side by side on the left 61%, each scrolling, so the try-on set shows on the right (the grid had covered it, the details off the bottom). The fight result and game-over cards were checked at both sizes and left as they are.
 - #154: street events: Living World C4, six events (see Street events).
-- Pub games (to merge): Living World D, first step: darts, pool and the fruit machine at Weatherspoons (see Pub games).
+- #155: pub games: Living World D, first step: darts, pool and the fruit machine at Weatherspoons (see Pub games).
+- #156: ground behind the street (see the earlier entry).
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
@@ -428,6 +431,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 **Useful while working:** `?shot=area&id=<area>&x=<metres>&calm=1` (a picture anywhere along a street, its fights done); `window.__perf.report()` on localhost or `?perf`; `npx tsx tools/assets/levelDeps.ts` after changing what a level draws; `npx tsx tools/economy/model.ts` after changing a price. Adding a side street is one entry in `SIDE_STREETS` plus its id in `CORE_AREA_IDS`, its build in `DISTRICTS` (`city/street.ts`) and its line in the map's `BLURB` and `TINTS`; `tests/streetGraph.test.ts` tells you if the junction spot is wrong.
 
 - #157: pussying out and passers-by: running off passes through anyone in the way (`Fighter.ghost`, skipped by `Simulation.separate`) and everyone after you joins the scramble for the cash (anyone within 12 m or targeting you), anyone of theirs holding one of your crew lets go; nothing to USE while you're running off, grappling or someone's on you. Passers-by inside a fight's stretch of street (you, everyone in it, your crew, plus 2.4 m) get out to the nearer end (`CivilianBrain.clearOf`, through the bodies) instead of standing between fighters. `tests/bailPeds.test.ts`.
+- #159: businesses you own (see Businesses): five leases, a till you empty in person, running costs from the bank, staff, CCTV, robberies, arrears and losing the lease; the phone's Business app (after Sully), news on arrival, `firms` hint, model lines in `tools/economy/model.ts`. `tests/firms.test.ts`.
 - #158: shifts (`activities/shifts.ts`, rows in `ui/shiftsUI.ts` on each place's own screen): bar work at Weatherspoons (Ray, 08–24, £9 an hour), van runs at Sofa So Good (Gary, 08–20, £12), door work at The Grand Gamble (Tony, 20–04, £15, a 30% chance in four hours of trouble: +£25 and 40 XP). 2, 4 or 6 hours; the clock moves on, energy and hunger drop, cash in hand; 8 hours a game day in all (kept in `save.events.played`). `tests/shifts.test.ts`.
 ## Open questions and next steps
 

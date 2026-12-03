@@ -34,6 +34,7 @@ import { currentFatigue } from '../training/gym';
 import { applyJewellery, clearJewelForSlot, defaultJewellery, sanitiseJewellery, type JewellerySave } from '../items/jewelleryBox';
 import { defaultFinance, sanitiseFinance, type FinanceSave } from './finance';
 import { defaultPortfolio, sanitisePortfolio, type PortfolioSave } from '../realty/portfolio';
+import { defaultFirms, sanitiseFirms, type FirmsSave } from '../business/firms';
 import { newJobs, sanitiseJobs, type JobsSave } from '../jobs/save';
 import {
   GEAR_IDS,
@@ -195,6 +196,8 @@ export interface GameSave {
   jewellery: JewellerySave;
   /** Houses, flats, apartments and mansions you own, and their tenants. */
   portfolio: PortfolioSave;
+  /** Businesses you hold the lease on (business/firms.ts). */
+  firms?: FirmsSave;
   /** The record of big money in and out (jewellery, property, rent). */
   finance: FinanceSave;
   /** Boss rewards that didn't fit in your pockets: they wait on the ground where they fell until you take them. */
@@ -267,6 +270,7 @@ export function newSave(character: PlayerCharacter): GameSave {
     pantry: { fridge: [], cupboard: [] },
     jewellery: defaultJewellery(),
     portfolio: defaultPortfolio(),
+    firms: defaultFirms(),
     finance: defaultFinance(),
     bossLoot: [],
     savedAt: new Date().toISOString(),
@@ -362,6 +366,7 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     pantry: { fridge: [], cupboard: [] },
     jewellery: sanitiseJewellery(r.jewellery),
     portfolio: sanitisePortfolio(r.portfolio, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
+    firms: sanitiseFirms(r.firms, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
     finance: sanitiseFinance(r.finance),
     bossLoot: [],
     savedAt: typeof r.savedAt === 'string' ? r.savedAt : base.savedAt,

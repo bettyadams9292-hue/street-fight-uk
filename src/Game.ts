@@ -1,4 +1,5 @@
 import { decorate, venueFor } from './ui/venueTheme';
+import { FIRMS, gbp, newsText, ownedFirms, settleFirms } from './business/firms';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
 import { dartsScreen, poolScreen } from './ui/pubGamesUI';
@@ -1144,6 +1145,7 @@ export class Game {
     this.updateTouchVisibility();
     if (area !== from || !opts.at) this.hud.showBanner(level.district, level.name);
     this.dealingNews(area);
+    this.firmNews();
     this.clubNews();
     // Something happening on this street (world/events.ts).
     if (world.eventText) this.hud.notify(world.eventText, world.event === 'scrap' || world.event === 'plain_clothes' ? 'warn' : 'info');
@@ -3175,6 +3177,24 @@ export class Game {
       },
     ));
     this.updateTouchVisibility();
+  }
+
+  private firmToldIn = '';
+  /** Your businesses, brought up to now on each arrival: robberies, a full till, arrears, a lease lost. */
+  private firmNews(): void {
+    const p = this.progress;
+    if (!p || !ownedFirms(p).length) return;
+    const news = settleFirms(p);
+    for (const n of news) {
+      const t = newsText(n);
+      this.hud.remember(t, n.kind === 'full' ? 'item' : 'warn');
+      if (n.kind !== 'full') this.hud.toast(t, 'warn');
+    }
+    // In one of your businesses' districts with takings waiting: say so once.
+    const here = ownedFirms(p).find((h) => FIRMS[h.id].district === p.here && h.till >= 50);
+    if (here && this.firmToldIn !== p.here) this.hud.toast(`${FIRMS[here.id].name}: ${gbp(here.till)} in the till. Empty it from the phone’s Business app.`, 'item');
+    this.firmToldIn = here ? p.here : '';
+    if (news.length) this.saveGame();
   }
 
   private dealingNews(area: string): void {
