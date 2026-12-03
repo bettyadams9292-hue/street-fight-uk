@@ -47,6 +47,8 @@ import { TutorialBrain, type LessonMode } from '../ai/TutorialBrain';
 import type { ItemStack } from '../items/Inventory';
 import { ITEMS, weaponItemId } from '../items/items';
 import { hash01 } from '../realty/catalogue';
+import { isJunction, JUNCTION_GAP } from './sideStreets';
+import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, folkKind, GIFT_STREET_HEAT, resistShift, ROUGH_LINES, STROLL } from './streetFolk';
 import { competition, dealerIn, rivalIn, takeCorner, taxOffer, type Dealer } from '../business/streetDealers';
 import { DRUG_DEFS, DRUGS, dealingOpen, dealsOnYou, recordSale, SALE_HEAT, streetPrice, takeFromPockets, undercoverChance, type Drug } from '../business/dealing';
 import { stripAreaOf } from '../jobs/jobs';
@@ -75,6 +77,10 @@ import {
 
 export const PLAYER_ID = 1;
 const INTERACT_RANGE = 1.35;
+/** Steps of pushing up into a junction's mouth before you turn in (about a fifth of a second). */
+export const TURN_PUSH = 12;
+/** Energy a second while you sit on a bench (needs are 0–100). */
+export const SEAT_REST = 0.35;
 const CASH_RANGE = 0.75;
 const ENEMY_CLEAR_FRAMES = 150;
 const DEFEAT_DELAY = 150;
@@ -146,6 +152,9 @@ export interface WorldEvents {
   'deal:sold': { drug: Drug; qty: number; price: number; undercover: boolean };
   /** USE on a street dealer (business/streetDealers.ts): Game shows what you can do. */
   'dealer:talk': { name: string; district: string };
+  'seat:sat': Record<string, never>;
+  'addict:ask': { name: string };
+  'folk:helped': { item: string; qty: number };
   /** You've put the street dealer down: his stash is on the floor and the corner's yours. */
   'dealer:down': { name: string; district: string };
   'duel:start': { kind: 'spar' | 'challenge' | 'club'; name: string };
@@ -294,6 +303,8 @@ export type Interactable =
   | { kind: 'item'; x: number; z: number; label: string; item: GroundItem }
   | { kind: 'container'; x: number; z: number; label: string; container: ContainerDef; empty: boolean }
   | { kind: 'mug'; x: number; z: number; label: string; target: Fighter }
+  | { kind: 'seat'; x: number; z: number; label: string; up: boolean }
+  | { kind: 'addict'; x: number; z: number; label: string; target: Fighter }
   /** The passer-by with a job, or the person at the far end of yours (the debtor, the recipient, the buyer). */
   | { kind: 'job'; x: number; z: number; label: string; f: Fighter; role: 'giver' | 'target' }
   | { kind: 'dealer'; x: number; z: number; label: string; f: Fighter }
@@ -1048,9 +1059,13 @@ export class World {
     const look: CharacterAppearance = npc(this.level.id, seed % NPC_POOL).appearance;
     const f = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z, appearance: look });
     f.background = true;
-    f.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: 0.42 + r.next() * 0.3 });
+    // Who they are (streetFolk.ts), from their own seed so it never shifts anyone else's walk.
+    const kind = !this.progress.save.tutorial.essentialDone ? 'ordinary' : folkKind(this.level.district, hash01(`folk:${seed}`));
+    const [lo, hi] = STROLL[kind];
+    f.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: lo + r.next() * (hi - lo) });
     this.sim.add(f);
     const brain = new CivilianBrain(f, this.arena, r, this.civLanes, 'walk', () => this.sim.fighters, this.civMaxZ);
+    brain.kind = kind;
     if (spot) brain.claim(spot, spot.taken, this.sim.frame);
     else brain.dir = x < p.pos.x ? 1 : -1;
     if (this.activeEncounter) brain.react(p.pos.x, this.sim.frame);
@@ -1215,6 +1230,8 @@ export class World {
   private removeCivilian(i: number): void {
     const c = this.civilians[i];
     c.brain.release();
+    this.addicts.delete(c.f);
+    if (this.addictTalking === c.f) this.addictTalking = null;
     this.sim.remove(c.f);
     this.brains.delete(c.f);
     this.civilians.splice(i, 1);
@@ -1235,6 +1252,7 @@ export class World {
       if (calm) c.brain.calm(frame);
       if (known && calm && frame % 15 === c.f.id % 15 && c.brain.temper !== 'steady' && c.brain.activity !== 'flee' && Math.abs(c.f.pos.x - p.pos.x) < 2.4 && Math.abs(c.f.pos.z - p.pos.z) < 1.6) c.brain.react(p.pos.x, frame);
       c.f.ambientPose = c.brain.pose;
+      this.folk(c, frame, calm);
       // Walkers passing a free hotspot sometimes stop there.
       if (c.brain.activity === 'walk' && frame % 20 === c.f.id % 20) {
         const h = this.hotspots.find((s) => s.taken < s.slots && Math.abs(s.x - c.f.pos.x) < 0.6);
@@ -1948,7 +1966,26 @@ export class World {
     // you and nothing grabs. In a fight (sparring too) nothing is used: GRAB grabs, or, with nobody in reach, picks up
     // a weapon or item lying at your feet. (LB on a pad sends both; which one counts follows the same rule.)
     const fighting = this.fightOn || !!this.duel;
-    if (fighting) {
+    // Sat on a bench: any move, hit, or USE again gets you up; till then you stay put and rest.
+    if (this.sitting) {
+      const pr = cmd.pressed;
+      const go = fighting || p.isKO || p.state === 'hitstun' || p.state === 'knockdown' || Math.abs(cmd.moveX) > 0.3 || Math.abs(cmd.moveZ) > 0.3 || cmd.use || pr.lp || pr.hp || pr.lk || pr.hk || pr.jump || pr.dodge;
+      if (go) {
+        this.standUp();
+        cmd = { ...cmd, use: false };
+      } else {
+        const s = this.sitting;
+        p.pos.x = s.x;
+        p.pos.z = s.z;
+        const n = this.progress.save.needs;
+        n.energy = Math.min(100, n.energy + SEAT_REST / SIM_HZ);
+        cmd = emptyCommand();
+        this.interactable = { kind: 'seat', x: s.x, z: s.z, label: 'Get up', up: true };
+      }
+    }
+    if (this.sitting) {
+      // (held above)
+    } else if (fighting) {
       this.interactable = null;
       cmd = { ...cmd, use: false };
       if (cmd.pressed.grab && p.isFree && !p.isKO && this.searching <= 0 && !this.enemyInGrabRange()) {
@@ -2887,6 +2924,7 @@ export class World {
       options.push({ kind: 'item', x: it.x, z: it.z, label: `Pick up ${d.name.toLowerCase()}${it.stack.qty > 1 ? ` ×${it.stack.qty}` : ''}`, item: it });
     }
     for (const c of this.level.containers ?? []) options.push({ kind: 'container', x: c.x, z: c.z, label: c.label, container: c, empty: this.isSearched(c) });
+    for (const st of this.seats()) options.push({ kind: 'seat', x: st.x, z: st.z, label: 'Sit down', up: false });
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const o of options) {
@@ -2894,17 +2932,187 @@ export class World {
       const range = o.kind === 'item' ? 0.95 : INTERACT_RANGE;
       // A door is drawn on the wall behind its exit spot: anywhere in front of it, from the wall out to the spot, counts.
       const ox = o.kind === 'exit' ? Math.max(o.x - 0.55, Math.min(o.x + 0.55, p.pos.x)) : o.x;
-      const oz = o.kind === 'exit' ? Math.max(this.arena.bounds.minZ, Math.min(o.z, p.pos.z)) : o.z;
+      // A bench is used from its front edge (its seat is inside the bench).
+      const oz = o.kind === 'exit' ? Math.max(this.arena.bounds.minZ, Math.min(o.z, p.pos.z)) : o.kind === 'seat' ? o.z + 0.35 : o.z;
       let d = Math.hypot(ox - p.pos.x, (oz - p.pos.z) * 1.2);
       if (o.kind === 'container' && o.empty) d += 0.4; // prefer something useful
       if (o.kind === 'job') d -= 0.25; // the person you came to see, over a door behind them
+      if (o.kind === 'seat') d += 0.3; // a bench is never in the way of a door or a stash
       if (d > range || d >= bestD) continue;
       // No using things through walls.
       if (d > 0.05 && this.arena.lineBlocked(p.pos.x, p.pos.z, ox, oz)) continue;
       best = o;
       bestD = d;
     }
-    return best ?? this.findPunter() ?? this.findMuggable();
+    return best ?? this.findAddict() ?? this.findPunter() ?? this.findMuggable();
+  }
+
+  // ---- who's who on the street (world/streetFolk.ts) ---------------------------------------------------------
+
+  /** Addicts after you: when they started, when they next ask. */
+  private addicts = new Map<Fighter, { since: number; nextAsk: number }>();
+  /** Spoken to, answered or given up: they leave you be now. */
+  private folkDone = new WeakSet<Fighter>();
+  private helpedThisTrip = false;
+  /** Its own dice, so the street folk never shift loot or a fight. */
+  private folkRng = new Rng(4242);
+  /** The addict you're talking to (Game's screen answers through addictGive / addictSell / addictRefuse). */
+  addictTalking: Fighter | null = null;
+
+  private folkSay(f: Fighter, lines: readonly string[]): void {
+    this.events.emit('enemy:say', { fighter: f, text: lines[Math.floor(this.folkRng.next() * lines.length) % lines.length], kind: 'taunt' });
+  }
+
+  /** What each kind does with you about (only while things are calm and you're on foot). */
+  private folk(c: { f: Fighter; brain: CivilianBrain }, frame: number, calm: boolean): void {
+    const k = c.brain.kind;
+    if (k === 'ordinary') return;
+    const p = this.player;
+    const busy = !calm || !!this.duel || this.locked || this.progress.save.property.riding || c.brain.activity === 'flee' || this.mugged.has(c.f) || c.f.isKO;
+    if (busy) {
+      if (c.brain.seek) this.addictLeaves(c, null);
+      return;
+    }
+    const dx = Math.abs(c.f.pos.x - p.pos.x);
+    const dz = Math.abs(c.f.pos.z - p.pos.z);
+    if (k === 'addict') {
+      if (this.folkDone.has(c.f) || this.addictTalking === c.f) return;
+      const st = this.addicts.get(c.f);
+      if (!st) {
+        if (dx < ADDICT_NOTICE && frame % 30 === c.f.id % 30) {
+          this.addicts.set(c.f, { since: frame, nextAsk: frame + 40 });
+          c.brain.seek = p;
+        }
+        return;
+      }
+      if (frame >= st.nextAsk && dx < 2.4) {
+        this.folkSay(c.f, ADDICT_ASKS);
+        st.nextAsk = frame + ADDICT_ASK_EVERY * SIM_HZ;
+      }
+      if (frame - st.since > ADDICT_GIVE_UP * SIM_HZ || dx > 14) this.addictLeaves(c, ADDICT_GAVE_UP);
+      return;
+    }
+    if (this.folkDone.has(c.f) || dx > 1.4 || dz > 1.0) return;
+    this.folkDone.add(c.f);
+    if (k === 'rough') {
+      if (this.folkRng.next() < 0.6) this.folkSay(c.f, ROUGH_LINES);
+      return;
+    }
+    // Decent: a nod, and if you're in a bad way, plasters (once a trip).
+    if (p.vitals.health < p.vitals.maxHealth * 0.4 && !this.helpedThisTrip && this.progress.giveItem('plasters', 2)) {
+      this.helpedThisTrip = true;
+      this.folkSay(c.f, DECENT_HELP);
+      this.events.emit('folk:helped', { item: 'Plasters', qty: 2 });
+    } else if (this.folkRng.next() < 0.4) this.folkSay(c.f, DECENT_LINES);
+  }
+
+  /** An addict gives up on you (or you've answered): a line, and off the other way. */
+  private addictLeaves(c: { f: Fighter; brain: CivilianBrain }, lines: readonly string[] | null): void {
+    this.addicts.delete(c.f);
+    this.folkDone.add(c.f);
+    c.brain.seek = null;
+    if (this.addictTalking === c.f) this.addictTalking = null;
+    if (lines) this.folkSay(c.f, lines);
+    c.brain.dir = c.f.pos.x < this.player.pos.x ? -1 : 1;
+  }
+
+  /** An addict who's come up to you, close enough to answer. */
+  private findAddict(): Interactable | null {
+    const p = this.player;
+    if (this.inFight || this.duel || this.locked || this.progress.save.property.riding) return null;
+    for (const [f] of this.addicts) {
+      if (f.isKO || Math.hypot(f.pos.x - p.pos.x, (f.pos.z - p.pos.z) * 1.2) > 1.5) continue;
+      const him = f.appearance.body === 'female' ? 'her' : 'him';
+      return { kind: 'addict', x: f.pos.x, z: f.pos.z, label: `Talk to ${him}: after money or gear`, target: f };
+    }
+    return null;
+  }
+
+  /** Deals you could sell an addict now, and what they'd pay for one (a share of the street price). */
+  addictOffer(): { drug: Drug; price: number } | null {
+    if (!dealingOpen(this.progress)) return null;
+    const have = dealsOnYou(this.progress);
+    const drug = (['weed', 'pills', 'coke'] as Drug[]).find((d) => have[d] > 0);
+    if (!drug) return null;
+    const each = streetPrice(this.progress, drug, this.level.district, this.east(), competition(this.progress, this.level.district));
+    return { drug, price: Math.max(1, Math.round(each * ADDICT_PRICE_SHARE)) };
+  }
+
+  private talking(): { f: Fighter; brain: CivilianBrain } | null {
+    const f = this.addictTalking;
+    return (f && this.civilians.find((c) => c.f === f)) || null;
+  }
+
+  /** A few quid: they're grateful, and the street thinks a little better of you. */
+  addictGive(amount: number): boolean {
+    const c = this.talking();
+    if (!c || !this.progress.pay(amount, 'cash')) return false;
+    this.progress.addHeatOf({ street: GIFT_STREET_HEAT }, this.level.district);
+    this.addictLeaves(c, ADDICT_THANKS);
+    return true;
+  }
+
+  /** Sell them a deal, cheap: still a sale (heat, a record, maybe plain clothes). */
+  addictSell(): boolean {
+    const c = this.talking();
+    const o = this.addictOffer();
+    if (!c || !o) return false;
+    this.sellTo({ kind: 'deal', x: c.f.pos.x, z: c.f.pos.z, label: '', target: c.f, drug: o.drug, qty: 1, price: o.price });
+    this.addictLeaves(c, ADDICT_SCORED);
+    return true;
+  }
+
+  addictRefuse(): void {
+    const c = this.talking();
+    if (c) this.addictLeaves(c, ADDICT_SPURNED);
+  }
+
+  // ---- seats (benches on the street, in the Metro, in waiting rooms) ------------------------------------------
+
+  /** Where you're sat, if you are. */
+  sitting: { x: number; z: number } | null = null;
+
+  /** Benches you could sit on now: not at home (the house has its own seats), and not one somebody's on. */
+  private seats(): { x: number; z: number }[] {
+    if (this.level.id === 'home' || this.homeLife || this.progress.save.property.riding) return [];
+    const out: { x: number; z: number }[] = [];
+    for (const pr of this.level.props) {
+      if (pr.kind !== 'bench' || pr.turned) continue;
+      const x = pr.x;
+      const z = pr.z + 0.15;
+      if (this.sim.fighters.some((o) => o !== this.player && !o.isKO && Math.abs(o.pos.x - x) < 0.45 && Math.abs(o.pos.z - z) < 0.4)) continue;
+      out.push({ x, z });
+    }
+    return out;
+  }
+
+  private sitDown(x: number, z: number): void {
+    const p = this.player;
+    this.sitting = { x, z };
+    p.pos.x = x;
+    p.pos.z = z;
+    p.anchored = true;
+    p.activity = 'sit';
+    p.yawOverride = 0;
+    // Passers-by leave it to you.
+    const h = this.hotspots.find((s) => s.kind === 'sit' && Math.abs(s.x - x) < 0.3 && Math.abs(s.z - z) < 0.3);
+    if (h) h.taken = h.slots + 1;
+    this.events.emit('seat:sat', {});
+  }
+
+  standUp(): void {
+    const s = this.sitting;
+    if (!s) return;
+    const p = this.player;
+    this.sitting = null;
+    p.anchored = false;
+    p.activity = null;
+    p.yawOverride = null;
+    // A step off the front of the bench.
+    p.pos.z = s.z + 0.4;
+    this.arena.clamp(p.pos);
+    const h = this.hotspots.find((x) => x.kind === 'sit' && Math.abs(x.x - s.x) < 0.3 && Math.abs(x.z - s.z) < 0.3);
+    if (h) h.taken = 0;
   }
 
   // ---- dealing (business/dealing.ts) ---------------------------------------------------------------------------
@@ -3051,11 +3259,16 @@ export class World {
     const a = target.appearance;
     const male = a.body !== 'female';
     const streak = this.progress.mugStreak(this.level.district);
-    const { items, cash } = mugHaul(() => rng.next(), a, streak);
+    let { items, cash } = mugHaul(() => rng.next(), a, streak);
+    // An addict's got nothing worth having.
+    if (c.brain.kind === 'addict') {
+      items = [];
+      cash = Math.min(cash, ADDICT_WALLET_MAX);
+    }
     this.progress.noteMugging(this.level.district);
     // What they're seen wearing makes them likelier to fight, whatever they'd actually hand over.
     const worth = valuablesOf(a).reduce((t, id) => t + (ITEMS[id]?.value ?? 0), 0) + cash;
-    const resisted = rng.next() < mugResistChance(c.brain.temper, male, worth, this.progress.save.level);
+    const resisted = rng.next() < Math.max(0.05, Math.min(0.9, mugResistChance(c.brain.temper, male, worth, this.progress.save.level) + resistShift(c.brain.kind)));
     this.mugged.add(target);
     // Who saw it (before they scatter): each one is someone who'll describe you.
     const witnesses = this.civilians.filter((o) => o !== c && !o.f.isKO && Math.abs(o.f.pos.x - target.pos.x) < 9);
@@ -3151,6 +3364,14 @@ export class World {
         return;
       case 'mug':
         this.mug(it.target);
+        return;
+      case 'seat':
+        if (!it.up) this.sitDown(it.x, it.z);
+        return;
+      case 'addict':
+        this.addictTalking = it.target;
+        it.target.facing = this.player.pos.x < it.target.pos.x ? -1 : 1;
+        this.events.emit('addict:ask', { name: it.target.appearance.body === 'female' ? 'her' : 'him' });
         return;
       case 'job':
         this.talkJob(it.f, it.role);
@@ -3394,6 +3615,7 @@ export class World {
     else if (p.pos.x >= b.maxX - 0.05 && cmd.moveX > 0.5) pushing = 'right';
     if (!pushing) {
       this.edgePush = 0;
+      this.turnIn(cmd);
       return;
     }
     const ex = this.level.exits.find((e) => e.kind === 'edge' && e.side === pushing);
@@ -3402,6 +3624,30 @@ export class World {
     if (ex.seam && !exitLocked(ex, this.progress)) return this.requestExit(ex);
     this.edgePush++;
     if (this.edgePush < 12) return;
+    if (exitLocked(ex, this.progress)) {
+      if (this.sim.frame - this.lockedMsgAt > 2 * SIM_HZ) {
+        this.lockedMsgAt = this.sim.frame;
+        this.events.emit('area:locked', { text: lockedMessage(ex, this.progress, this.level.id) });
+      }
+      return;
+    }
+    this.requestExit(ex);
+  }
+
+  /**
+   * Walk up into a junction's gap and you turn into the side street, the way you'd walk round a corner: no stopping
+   * to press USE. A short push against the back of the pavement in the mouth, so brushing past doesn't take you in.
+   */
+  private turnPush = 0;
+  private turnIn(cmd: CommandFrame): void {
+    const p = this.player;
+    const b = this.arena.bounds;
+    const ex = cmd.moveZ < -0.5 && p.pos.z <= b.minZ + 0.12 ? this.level.exits.find((e) => isJunction(e) && Math.abs(p.pos.x - e.x) < JUNCTION_GAP - 0.5) : undefined;
+    if (!ex) {
+      this.turnPush = 0;
+      return;
+    }
+    if (++this.turnPush < TURN_PUSH) return;
     if (exitLocked(ex, this.progress)) {
       if (this.sim.frame - this.lockedMsgAt > 2 * SIM_HZ) {
         this.lockedMsgAt = this.sim.frame;

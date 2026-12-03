@@ -6,7 +6,7 @@ import { loadCharacterModels } from './render/characterModels';
 import { loadCityKit } from './render/city/CityKit';
 import { loadProps } from './render/props/PropLibrary';
 import { loadPickups } from './render/props/pickups';
-import { preloadAllHumans } from './render/human/HumanBuilder';
+import { preloadAllHumans, preloadHumanBase } from './render/human/HumanBuilder';
 import { loadAraMocap } from './render/anim/araPose';
 import { loadRokoko } from './render/anim/rokoko';
 import { loadGym } from './render/props/GymLibrary';
@@ -18,6 +18,9 @@ import { loadProperty } from './render/props/PropertyLibrary';
 import { loadDoors } from './render/props/DoorLibrary';
 import { loadFlooring } from './render/street/Flooring';
 import { loadKenney } from './render/props/KenneyLibrary';
+import { SETS } from './render/props/modelSet';
+import { usedSetPieces } from './performance/levelAssets';
+import { PRIORITY } from './performance/requests';
 import { loadPolyKit } from './render/kit/PolyKit';
 import { loadTextureFiles } from './render/textureFiles';
 
@@ -86,7 +89,8 @@ const begin = async (): Promise<void> => {
     // The city kit (about 3 MB): without it streets keep their built-in frontages.
     () => query.get('city') === 'classic' ? Promise.resolve(null) : loadCityKit(),
     () => loadProps(),
-    () => query.get('humans') === 'off' ? Promise.resolve(false) : preloadAllHumans(),
+    // The body, eyes and skins; each outfit loads when someone first wears it (HumanBuilder.preloadHumanBase).
+    () => query.get('humans') === 'off' ? Promise.resolve(false) : shot && !query.has('lazy') ? preloadAllHumans() : preloadHumanBase(),
     () => loadAraMocap(),
     () => loadRokoko(),
     () => import('./render/anim/ual').then((u) => u.loadUal()),
@@ -110,7 +114,23 @@ const begin = async (): Promise<void> => {
     () => loadProperty(),
   ];
   const { ready, progress } = loadAssetQueue(loaders, loaders.length);
-  const everything = loadAssetQueue(sets, sets.length).ready;
+  // Each location loads the models it uses before it's built, and the doors' and neighbours' next
+  // (Game.prepareAround), so the rest of every set is only a head start. It used to start straight away, all seven
+  // sets at once, and its unpacking landed in the first minutes of play as hitches. Now it waits until play has
+  // been going a while, then takes one set at a time with a breather between.
+  const later = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  // Only pieces some street or room actually draws: a set's other pieces (bought furniture, grow kit, the parts of
+  // your own home) are listed when you get there (levelAssets.recordLevel) and load then. Loading every piece of
+  // every set used to fetch models nobody would see on this run.
+  const used = usedSetPieces();
+  // Your own car can be left on any street (property/parking.ts), so the cars all come in (under 1 MB).
+  const cars = SETS.get('vehicles');
+  if (cars) used.set('vehicles', [...cars.ids]);
+  const trickle: AssetTask[] = [...used].map(([name, ids], i) => async () => {
+    await later(i === 0 ? 0 : 4000);
+    await SETS.get(name)?.prepare(ids, PRIORITY.background);
+  });
+  const everything = shot ? loadAssetQueue(sets, sets.length).ready : ready.then(() => later(20000)).then(() => loadAssetQueue(trickle, 1).ready);
   if (shot) {
     // The visual tests wait for however long it takes, so their pictures don't depend on the network.
     if (bootText) bootText.textContent = 'Loading';

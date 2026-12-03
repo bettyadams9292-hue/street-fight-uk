@@ -1,6 +1,10 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
+import { addictScreen } from './ui/folkUI';
+import { interp } from './render/interp';
 import { PoliceController } from './controllers/PoliceController';
+import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
+import { humanSpecFor, humansOn } from './render/human/HumanRig';
 import { isSideStreet } from './world/sideStreets';
 import { safeResume } from './progress/resume';
 import { suppliesBody } from './home/supplies';
@@ -68,7 +72,7 @@ import { cabMiles, cabStop, nextExit, type TravelOption } from './map/worldMap';
 import { clockOf, passMinutes, period, rideMinutes, shortClock, tickClock } from './world/clock';
 import type { ParkingSpot } from './property/parking';
 import { Phone } from './ui/phone/Phone';
-import { barScreen, sofaScreen, storyPauseMenu, tinScreen } from './ui/hub';
+import { barScreen, sofaScreen, storyPauseMenu, tinScreen, type PauseStatus } from './ui/hub';
 import { outcomeScreen, type OutcomeRow } from './ui/outcome';
 import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
@@ -648,6 +652,25 @@ export class Game {
     this.hud.notify('TRAINING GROUND', 'big');
   }
 
+  /** What the pause menu's card shows. */
+  private pauseStatus(): PauseStatus | undefined {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w) return undefined;
+    const s = p.save;
+    return {
+      place: w.level.name,
+      district: w.level.district,
+      clock: shortClock(clockOf(p)),
+      cash: s.cash.pocket,
+      level: s.level,
+      xp: s.xp / Math.max(1, xpForNextLevel(s.level)),
+      health: w.player.vitals.health,
+      maxHealth: w.player.vitals.maxHealth,
+      objective: this.hud.objectiveText(),
+    };
+  }
+
   private pause(): void {
     if (this.state !== 'playing') return;
     this.state = 'paused';
@@ -681,7 +704,7 @@ export class Game {
             this.saveGame();
             this.showMainMenu();
           },
-        }),
+        }, this.pauseStatus()),
       );
       this.pauseShown = true;
       this.tutorial.feed({ type: 'pause', open: true });
@@ -957,7 +980,7 @@ export class Game {
       const p = this.progress;
       recordLevel(area, () => new LevelView(resolveLevel(area, p.save), p).dispose());
     }
-    if (levelReady(area)) {
+    if (levelReady(area) && this.ownLookLoaded()) {
       this.enterAreaNow(area, entry, opts);
       then?.();
       return;
@@ -981,7 +1004,24 @@ export class Game {
       this.enterAreaNow(area, entry, opts);
       then?.();
     };
-    void prepareLevel(area, PRIORITY.now).then(go);
+    // Your own clothes too (clothes load when first worn): you never turn up half-dressed.
+    void Promise.all([prepareLevel(area, PRIORITY.now), this.loadOwnLook()]).then(go);
+  }
+
+  /** The spec of your own look, for the MakeHuman builder (null with the older models). */
+  private ownSpec(): HumanSpec | null {
+    const a = this.progress?.save.character.appearance;
+    return a && humansOn() ? humanSpecFor(a, false) : null;
+  }
+
+  private ownLookLoaded(): boolean {
+    const s = this.ownSpec();
+    return !s || humanSpecLoaded(s);
+  }
+
+  private loadOwnLook(): Promise<void> {
+    const s = this.ownSpec();
+    return s ? preloadHuman(s).catch(() => undefined) : Promise.resolve();
   }
 
   /** Bumped when a held arrival goes ahead (or another replaces it), so each one happens once. */
@@ -1108,8 +1148,11 @@ export class Game {
     const firstVisit = !p.save.visited.includes(area);
     if (firstVisit) {
       p.save.visited.push(area);
-      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
-      if (doors.length) this.hud.toast(`On this street: ${doors.map((e) => LEVELS[e.to].name).join(', ')}. M for the map.`, 'item');
+      // Houses for sale all open into the one viewing level, which is named after whichever house was last
+      // shown: leave them out (they're on the map as listings), and name each place once.
+      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && e.to !== 'property' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
+      const names = [...new Set(doors.map((e) => LEVELS[e.to].name))];
+      if (names.length) this.hud.toast(`On this street: ${names.join(', ')}. M for the map.`, 'item');
       // A side street found: it goes on the map, and it's another way between the two streets it joins.
       if (isSideStreet(area)) this.hud.notify(`New street: ${level.name}. Another way through, on your map now.`, 'info');
     }
@@ -1502,6 +1545,8 @@ export class Game {
       ev.on('job:offer', ({ job, name }) => this.jobOffer(job, name)),
       // A street dealer (business/streetDealers.ts): buy off him, tax him or run him off.
       ev.on('dealer:talk', ({ district }) => this.streetDealer(district)),
+      ev.on('addict:ask', ({ name }) => this.addictAsk(name)),
+      ev.on('folk:helped', ({ item, qty }) => this.hud.toast(`A passer-by gave you ${qty} ${item.toLowerCase()}.`, 'item')),
       ev.on('dealer:down', ({ name, district }) => {
         this.hud.toast(`${name}’s down. His stash is on the floor, and ${district} is your corner now.`, 'cash');
         this.saveGame();
@@ -1845,7 +1890,7 @@ export class Game {
         break;
       case 'jeweller_case':
       case 'jeweller_counter':
-        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' ? 'box' : station?.tab ?? 'ring', p.shop('jeweller').priceMult);
+        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.shop('jeweller').priceMult);
         break;
       case 'agent_desk':
       case 'agent_window':
@@ -3205,6 +3250,29 @@ export class Game {
   }
 
   /** USE on a street dealer: the screen, and the World's side of what you pick. */
+  /** Someone after money or gear (world/streetFolk.ts). */
+  private addictAsk(him: string): void {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w) return;
+    this.state = 'paused';
+    this.touch.release();
+    this.input.flush();
+    this.updateTouchVisibility();
+    const close = (refused = true) => {
+      if (refused) w.addictRefuse();
+      this.ui.replaceAll(null);
+      this.resume();
+    };
+    this.ui.replaceAll(addictScreen(p, him, w.addictOffer(), (a) => {
+      if (a === 'refuse') return close();
+      if (a === 'sell') w.addictSell();
+      else if (w.addictGive(a.give)) this.audio.coins();
+      close(false);
+      this.saveGame();
+    }, () => close()));
+  }
+
   private streetDealer(district: string): void {
     const p = this.progress;
     const w = this.world;
@@ -3374,7 +3442,8 @@ export class Game {
     if (s.quality === 'low') void loadCharacterModels();
     this.renderer.setLighting(s.lighting);
     this.renderer.hitboxes.visible = s.showHitboxes;
-    this.hud.setFpsVisible(s.showFps);
+    // No frame-rate counter in the game (Leeko's rule): the old setting is ignored.
+    this.hud.setFpsVisible(false);
     this.updateTouchVisibility();
   }
 
@@ -3480,8 +3549,11 @@ export class Game {
     const mode = this.settings.get().touchControls;
     if (mode === 'on') return true;
     if (mode === 'off') return false;
-    return window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
+    // Asked every frame (the tutorial's key names): the media query is made once and read, not built each time.
+    this.coarse ??= window.matchMedia?.('(pointer: coarse)') ?? null;
+    return !!this.coarse?.matches || 'ontouchstart' in window;
   }
+  private coarse: MediaQueryList | null | undefined;
 
   private updateTouchVisibility(): void {
     // Paused, in a panel or placing furniture: nothing to use, so no USE plate or button over it.
@@ -3812,6 +3884,7 @@ export class Game {
         steps++;
       }
       if (steps === MAX_STEPS_PER_FRAME) this.accumulator = 0;
+      interp.alpha = Math.min(1, this.accumulator / DT);
       if (this.pending && this.time >= this.pending.at && this.state === 'playing') {
         const show = this.pending.show;
         this.pending = null;
@@ -3820,6 +3893,7 @@ export class Game {
     } else if (this.state === 'studio') {
       this.input.flush();
       this.stepStudio(dt);
+      interp.alpha = 1;
     } else {
       this.input.flush();
     }

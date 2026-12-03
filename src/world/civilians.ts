@@ -3,6 +3,7 @@ import type { Fighter } from '../fighter/Fighter';
 import type { Arena } from './Arena';
 import type { Rng } from '../core/Rng';
 import type { AreaId } from '../progress/Progress';
+import type { FolkKind } from './streetFolk';
 
 /**
  * Ambient pedestrians. Neutral fighters (they can't be hit and nobody
@@ -23,6 +24,10 @@ export const CIVILIAN_DENSITY: Partial<Record<AreaId, number>> = {
   metro_tanner_road: 6, metro_high_street: 8, metro_market_square: 9, metro_canal_docks: 5, metro_riverside: 8, metro_neon_mile: 7, metro_deep_line: 4,
   estate: 5, high_street: 9, city: 9, subway: 4, residential: 6, leisure: 6, stadium: 6, market: 7, mall: 8, precinct: 7, nightlife: 8,
   ind_estate: 4, docks: 2, car_park: 2, underground: 5, alleys: 2, industrial: 3,
+  // Side streets (world/sideStreets.ts): quieter than the main road, but never dead. Neon Alley and Cooper's Yard
+  // are cut-throughs people use; the towpath and Harrow Cut barely anyone.
+  mill_lane: 3, canal_towpath: 2, tanner_footpath: 3, terrace_walk: 4, gasworks_road: 2, railway_arches: 3, chandlers_lane: 2,
+  coopers_yard: 4, neon_alley: 5, harrow_cut: 2,
 };
 
 /** Spawn and despawn distances from the player (m). The camera shows about ±9 m. */
@@ -66,6 +71,10 @@ export class CivilianBrain {
   /** Where to stand at the spot (offset for pairs and groups). */
   standAt: { x: number; z: number; face: 1 | -1 } | null = null;
   readonly temper: Temper;
+  /** Who they are (world/streetFolk.ts): set by the World when they're made. */
+  kind: FolkKind = 'ordinary';
+  /** Someone they're walking up to (an addict after money or gear): they come to arm's length and stand facing them. */
+  seek: Fighter | null = null;
   /** How much room they like around them (m). */
   readonly space: number;
   /** How long they'll stand blocked before giving up and turning back (frames). */
@@ -238,6 +247,24 @@ export class CivilianBrain {
         if (Math.abs(dz) > 0.1) cmd.moveZ = Math.sign(dz) * 0.5;
       }
       this.track(cmd, frame);
+      return cmd;
+    }
+
+    if (this.seek && this.activity !== 'flee') {
+      const t = this.seek;
+      const dx = t.pos.x - me.pos.x;
+      const dz = t.pos.z - me.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (this.standAt) this.release();
+      me.facing = dx >= 0 ? 1 : -1;
+      if (d > 1.05) {
+        // Straight at them, but round anything in the way.
+        cmd.moveX = Math.abs(dx) > 0.3 ? Math.sign(dx) : dx / 0.3;
+        cmd.moveZ = Math.abs(dz) > 0.15 ? Math.sign(dz) * 0.8 : 0;
+        this.dir = dx >= 0 ? 1 : -1;
+        this.avoidScenery(cmd, frame);
+        this.track(cmd, frame);
+      }
       return cmd;
     }
 

@@ -99,10 +99,6 @@ export function settingsScreen(store: SettingsStore, ui: UIManager): Screen {
           { value: true, label: 'On' },
           { value: false, label: 'Off' },
         ], s.screenShake, (v) => store.update({ screenShake: v }), 'screen-shake'),
-        cycleRow<boolean>('Frame rate counter', [
-          { value: false, label: 'Off' },
-          { value: true, label: 'On' },
-        ], s.showFps, (v) => store.update({ showFps: v }), 'frame-rate-counter'),
         h('h3', {}, titleArt('Controls', 'controls')),
         cycleRow<TouchMode>('Touch controls', [
           { value: 'auto', label: 'Automatic' },

@@ -303,19 +303,33 @@ export function buildMetroStation(id: StationId, back: number): MetroView {
     box(2.16, 1.46, 0.04, x + 2.2, 0.94 - 0.05, FAR_Z + 0.05, flat('#22262c', 0.5));
     plane(2.0, 1.32, x + 2.2, 0.89, FAR_Z + 0.08, new THREE.MeshStandardMaterial({ map: posterTexture(ad++), roughness: 0.6 }));
   }
-  // Tunnel mouths at both ends of the platform: a dark ring in the end wall over the track.
+  // Tunnel mouths at both ends of the platform, sized for the train: a horseshoe as wide as the trackbed (the
+  // train is 2.6 m wide and stands 2.78 m above the platform, 3.9 m above the rails), with the dark of the tunnel
+  // inside and a concrete ring round it. It was a 2.7 m circle the train could never have come out of.
+  const halfW = (EDGE_Z - FAR_Z) / 2 - 0.08;
+  const spring = 2.4;
+  const horseshoe = (inset: number): THREE.Shape => {
+    const w = halfW - inset;
+    const sh = new THREE.Shape();
+    sh.moveTo(-w, PIT_Y);
+    sh.lineTo(w, PIT_Y);
+    sh.lineTo(w, spring);
+    sh.absarc(0, spring, w, 0, Math.PI, false);
+    sh.lineTo(-w, PIT_Y);
+    return sh;
+  };
   for (const [x, dir] of [[PLATFORM_X0 - 1.6, 1], [METRO_LENGTH, -1]] as const) {
     const wall = lib('Tiles011', 4, 6, tile, 0.6);
     const wallW = EDGE_Z - FAR_Z;
     box(0.3, VAULT_TOP - PIT_Y + 1, wallW, x, (VAULT_TOP + PIT_Y) / 2, (EDGE_Z + FAR_Z) / 2, wall);
-    const mouth = new THREE.Mesh(new THREE.CircleGeometry(1.35, 32), flat('#020203', 1));
-    mouth.position.set(x + 0.16 * dir, PIT_Y + 1.3, trackZ);
+    const ring = new THREE.Mesh(new THREE.ShapeGeometry(horseshoe(0), 32), flat('#6a6862', 0.7, 0.3));
+    ring.position.set(x + 0.155 * dir, 0, trackZ);
+    ring.rotation.y = (Math.PI / 2) * dir;
+    group.add(ring);
+    const mouth = new THREE.Mesh(new THREE.ShapeGeometry(horseshoe(0.14), 32), flat('#020203', 1));
+    mouth.position.set(x + 0.16 * dir, 0, trackZ);
     mouth.rotation.y = (Math.PI / 2) * dir;
     group.add(mouth);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.07, 8, 32), flat('#6a6862', 0.7, 0.3));
-    rim.position.copy(mouth.position);
-    rim.rotation.y = mouth.rotation.y;
-    group.add(rim);
   }
 
   // ---- ticket hall and passage ------------------------------------------------------------------------------------

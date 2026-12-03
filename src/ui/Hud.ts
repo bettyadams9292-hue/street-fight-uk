@@ -665,7 +665,7 @@ export class Hud {
         continue;
       }
       const act = b.f.activity ?? '';
-      const pt = project(b.f.pos.x, b.f.pos.y + (act === 'lie' ? 1.0 : act.startsWith('sit') || act === 'eat' ? 1.55 : 2.05), b.f.pos.z);
+      const pt = project(b.f.drawPos.x, b.f.drawPos.y + (act === 'lie' ? 1.0 : act.startsWith('sit') || act === 'eat' ? 1.55 : 2.05), b.f.drawPos.z);
       if (!pt) {
         b.el.style.display = 'none';
         continue;
@@ -690,7 +690,7 @@ export class Hud {
     }
     this.jobMarks.forEach((m, i) => {
       const it = list[i];
-      const pt = it ? project(it.f.pos.x, it.f.pos.y + 2.3, it.f.pos.z) : null;
+      const pt = it ? project(it.f.drawPos.x, it.f.drawPos.y + 2.3, it.f.drawPos.z) : null;
       if (!it || !pt) {
         m.style.display = 'none';
         return;

@@ -400,7 +400,7 @@ export function inventoryScreen(progress: Progress, ui: UIManager, actions: Inve
           },
         },
           h('img', { src: st ? itemIconUrl(st.id, st.colour) : hotbarEmptyIcon(HOTBAR_EMPTY_ICON[slot]), alt: '', draggable: 'false' }),
-          h('span', { class: 'slot-label', text: `${i + 1} · ${HOTBAR_LABELS[slot]}` }),
+          h('span', { class: 'slot-label', text: `${i + 1} · ${slot === 'food' ? 'Food' : HOTBAR_LABELS[slot]}` }),
           v.count > 1 ? h('span', { class: 'hb-n', text: `×${v.count}` }) : null,
         );
       })),

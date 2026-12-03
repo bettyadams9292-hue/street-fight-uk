@@ -4,6 +4,8 @@ import { approvedAt } from './props/approvedFit';
 import type { CharacterAppearance } from '../character/Appearance';
 import type { Fighter } from '../fighter/Fighter';
 import { buildCharacterRig, type Rig } from './CharacterRig';
+import { humanSpecLoaded, preloadHuman } from './human/HumanBuilder';
+import { humanSpecFor, humansOn } from './human/HumanRig';
 import { buildWeaponMesh, disposeGroup } from './weaponMesh';
 import { gymPiece, gymReady, loadGym } from './props/GymLibrary';
 import { FighterAnimator, type Traits } from './anim/animator';
@@ -157,6 +159,7 @@ export class FighterView {
   constructor(public fighter: Fighter, appearance: CharacterAppearance = fighter.appearance) {
     this.root = new THREE.Group();
     this.rig = buildCharacterRig(appearance, !!fighter.background);
+    this.completeLater(appearance);
     this.root.add(this.rig.root);
     this.animator = new FighterAnimator(fighter, this.rig.metrics, traitsOf(fighter, appearance), appearance.height ?? 1);
     this.animator.onStep = () => this.onStep?.();
@@ -171,10 +174,27 @@ export class FighterView {
     this.root.remove(this.rig.root);
     this.rig.dispose();
     this.rig = buildCharacterRig(appearance, !!this.fighter.background);
+    this.completeLater(appearance);
     this.root.add(this.rig.root);
     this.animator.setMetrics(this.rig.metrics, traitsOf(this.fighter, appearance), appearance.height ?? 1);
     this.poseElapsed = 0;
     this.update(1 / 60, 0);
+  }
+
+  private disposed = false;
+  private look: CharacterAppearance | null = null;
+
+  /**
+   * Built before something they're wearing had loaded (clothes load when first worn: HumanBuilder.preloadHumanBase):
+   * load it, then build them again with it on. Usually only you in a shop or the creator, trying something new on.
+   */
+  private completeLater(appearance: CharacterAppearance): void {
+    this.look = appearance;
+    const spec = humansOn() ? humanSpecFor(appearance, !!this.fighter.background) : null;
+    if (!spec || humanSpecLoaded(spec)) return;
+    void preloadHuman(spec).then(() => {
+      if (!this.disposed && this.look === appearance && humanSpecLoaded(spec)) this.setAppearance(appearance);
+    });
   }
 
   /** Brief white flash when hit. */
@@ -192,7 +212,7 @@ export class FighterView {
    */
   update(dt: number, time: number, tier: 0 | 1 | 2 = 0): void {
     const f = this.fighter;
-    this.root.position.set(f.pos.x, f.pos.y, f.pos.z);
+    this.root.position.set(f.drawPos.x, f.drawPos.y, f.drawPos.z);
     this.poseElapsed += dt;
     const hidden = tier === 2 && !this.mount && !f.grapple && this.flashTime <= 0;
     // Only distant, non-combat idle characters qualify. Keep root motion at full rate.
@@ -379,6 +399,7 @@ export class FighterView {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.dropGear();
     if (this.weaponMesh) disposeGroup(this.weaponMesh);
     this.root.remove(this.rig.root);

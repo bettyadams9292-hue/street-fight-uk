@@ -39,6 +39,13 @@ export class Simulation {
   step(commands: Map<number, CommandFrame>): void {
     this.frame++;
     for (const f of this.fighters) {
+      if (f.prevPos) {
+        f.prevPos.x = f.pos.x;
+        f.prevPos.y = f.pos.y;
+        f.prevPos.z = f.pos.z;
+      } else f.prevPos = { x: f.pos.x, y: f.pos.y, z: f.pos.z };
+    }
+    for (const f of this.fighters) {
       const pt = f.preferredTarget;
       f.target = pt && !pt.isKO && pt.team !== f.team && pt.team !== 'neutral' && f.team !== 'neutral' && this.fighters.includes(pt) ? pt : this.nearestOpponent(f);
     }
@@ -82,7 +89,25 @@ export class Simulation {
         if (a.grapple?.partner === b) continue;
         if (a.anchored || b.anchored) continue;
         // You and your crew never shove each other about: they step round you instead. Crew mates keep apart.
-        if (a.team === 'player' && b.team === 'player' && !(a.crew && b.crew)) continue;
+        // In a fight, though, you're both solid: a crew mate never stands inside you or swings from inside you.
+        // Round bodies, the crew mate giving way, so you can't walk through him to get at his man either.
+        if (a.team === 'player' && b.team === 'player' && !(a.crew && b.crew)) {
+          if (!a.target && !b.target) continue;
+          const ex = b.pos.x - a.pos.x;
+          const ez = b.pos.z - a.pos.z;
+          const d = Math.hypot(ex, ez);
+          const gap = PUSH_DISTANCE - d;
+          if (gap <= 0) continue;
+          const nx = d > 1e-4 ? ex / d : a.id < b.id ? 1 : -1;
+          const nz = d > 1e-4 ? ez / d : 0;
+          const wa = a.crew ? 0.85 : 0.15;
+          const push = Math.min(gap, 0.12);
+          a.pos.x -= nx * push * wa;
+          a.pos.z -= nz * push * wa;
+          b.pos.x += nx * push * (1 - wa);
+          b.pos.z += nz * push * (1 - wa);
+          continue;
+        }
         if (Math.abs(a.pos.y - b.pos.y) > 1.0) continue;
         // A passer-by and anyone else: round bodies, pushed apart along the line between them (so nobody walks
         // through anybody at an angle). The passer-by gives way; you and fighters are barely moved.

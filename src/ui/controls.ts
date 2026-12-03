@@ -60,8 +60,9 @@ export function sliderRow(
 }
 
 /** A setting's name: its title graphic if it has one, else the words. */
-function rowName(label: string, art?: string): HTMLElement {
-  return hasTitle(art) ? h('span', { class: 'name has-art' }, titleArt(label, art)) : h('span', { class: 'name', text: label });
+/** A setting's name: plain lettering (the painted titles are for headings; a column of brush labels was hard to read). */
+function rowName(label: string, _art?: string): HTMLElement {
+  return h('span', { class: 'name', text: label });
 }
 
 /** Cycles through a list of options with left/right or a click. */
@@ -70,14 +71,13 @@ export function cycleRow<T>(label: string, options: { value: T; label: string; a
   const btn = h('button', { class: 'cycle', 'data-nav': true, 'aria-label': label }) as HTMLButtonElement;
   const render = () => {
     const o = options[i];
-    // A painted value (Easy, Low...) between the arrows, with any note beneath; else plain words.
-    if (hasTitle(o.art)) {
-      btn.replaceChildren('‹ ', titleArt(o.label, o.art, 'cycle-art'), ' ›', o.note ? h('span', { class: 'cycle-note', text: o.note }) : '');
-      btn.classList.add('has-art');
-    } else {
-      btn.classList.remove('has-art');
-      btn.textContent = `‹  ${o.label}${o.note ? `: ${o.note}` : ''}  ›`;
-    }
+    // The value between its arrows, its note on a line of its own under it (one long line ran off the screen).
+    btn.classList.remove('has-art');
+    btn.replaceChildren(
+      h('span', { class: 'cycle-arrow', 'aria-hidden': 'true', text: '‹' }),
+      h('span', { class: 'cycle-body' }, h('b', { class: 'cycle-val', text: o.label }), o.note ? h('span', { class: 'cycle-note', text: o.note }) : ''),
+      h('span', { class: 'cycle-arrow', 'aria-hidden': 'true', text: '›' }),
+    );
   };
   const step = (d: number) => {
     i = (i + d + options.length) % options.length;

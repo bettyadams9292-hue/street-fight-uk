@@ -171,6 +171,14 @@ export class CompanionBrain {
       return cmd;
     }
     const cmd = this.fight.think(frame);
+    // Never in your line: on the same side of the man as you and close, it steps to the other depth lane
+    // (or round to his far side), so the two of you come at him from different angles, not through each other.
+    const L = this.leader;
+    if (!L.isKO && !cmd.block && me.isFree && L.team === me.team && Math.abs(L.pos.x - me.pos.x) < 0.9 && Math.abs(L.pos.z - me.pos.z) < 0.7 && Math.sign(foe.pos.x - L.pos.x) === Math.sign(foe.pos.x - me.pos.x)) {
+      const away = me.pos.z === L.pos.z ? (me.id % 2 ? 1 : -1) : Math.sign(me.pos.z - L.pos.z);
+      cmd.moveZ = away;
+      if (Math.abs(me.pos.x - foe.pos.x) > 0.7) cmd.moveX = Math.sign(foe.pos.x - me.pos.x);
+    }
     const p = cmd.pressed;
     const s = this.style;
     // Counter-fighters hit straight back after blocking or parrying.
