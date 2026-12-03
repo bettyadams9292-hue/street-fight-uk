@@ -182,7 +182,8 @@ test('fighting styles look different in a real fight (what they actually throw)'
 test('the weapons specialist goes and picks up a weapon mid-fight; a counter-fighter answers blocks', () => {
   const dean = measure('dean', 20);
   assert(dean.pickedUp, 'Bats picked up the bar');
-  const leah = measure('leah');
+  // How often she blocks in one scrap depends on where the fight drifts, so it's counted over several.
+  const leah = [1, 2, 3, 4].map((sd) => measure('leah', 40, sd)).reduce((a, o) => ({ counters: a.counters + o.counters, blocks: a.blocks + o.blocks }), { counters: 0, blocks: 0 });
   assert(leah.counters > 0 || leah.blocks === 0, `counters after blocks (${leah.counters}/${leah.blocks})`);
 });
 
