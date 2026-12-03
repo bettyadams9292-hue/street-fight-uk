@@ -39,6 +39,13 @@ export class Simulation {
   step(commands: Map<number, CommandFrame>): void {
     this.frame++;
     for (const f of this.fighters) {
+      if (f.prevPos) {
+        f.prevPos.x = f.pos.x;
+        f.prevPos.y = f.pos.y;
+        f.prevPos.z = f.pos.z;
+      } else f.prevPos = { x: f.pos.x, y: f.pos.y, z: f.pos.z };
+    }
+    for (const f of this.fighters) {
       const pt = f.preferredTarget;
       f.target = pt && !pt.isKO && pt.team !== f.team && pt.team !== 'neutral' && f.team !== 'neutral' && this.fighters.includes(pt) ? pt : this.nearestOpponent(f);
     }

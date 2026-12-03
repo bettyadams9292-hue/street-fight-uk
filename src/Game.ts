@@ -1,6 +1,7 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
+import { interp } from './render/interp';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -3858,6 +3859,7 @@ export class Game {
         steps++;
       }
       if (steps === MAX_STEPS_PER_FRAME) this.accumulator = 0;
+      interp.alpha = Math.min(1, this.accumulator / DT);
       if (this.pending && this.time >= this.pending.at && this.state === 'playing') {
         const show = this.pending.show;
         this.pending = null;
@@ -3866,6 +3868,7 @@ export class Game {
     } else if (this.state === 'studio') {
       this.input.flush();
       this.stepStudio(dt);
+      interp.alpha = 1;
     } else {
       this.input.flush();
     }
