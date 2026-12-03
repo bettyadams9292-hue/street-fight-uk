@@ -3749,9 +3749,11 @@ export class Game {
         // House labels are "THING|What it does": FRIDGE  [E]  Open fridge.
         const [what, how] = it.label.includes('|') ? it.label.split('|') : [null, it.label];
         // "THING" on the plate, the key, then what it does; locked doors say so.
-        text = `${what ? `${what}\u0001` : ''}${k('E', 'LB', 'USE')} ${how}${locked ? ' (locked)' : ''}`;
+        // A place shut for the night says when it opens instead of "locked" (world/hours.ts).
+        const why = it.kind === 'exit' && it.shut ? ` (${it.shut.replace('Shut. Opens', 'shut, opens')})` : locked ? ' (locked)' : '';
+        text = `${what ? `${what}\u0001` : ''}${k('E', 'LB', 'USE')} ${how}${why}`;
         interact = true;
-        useLabel = `${how}${locked ? ' (locked)' : ''}`;
+        useLabel = `${how}${why}`;
       }
     }
     this.hud.setPrompt(text, sub, interact);

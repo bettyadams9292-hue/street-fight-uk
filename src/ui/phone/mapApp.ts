@@ -8,6 +8,8 @@
 import { riskWord } from '../../travel/onFoot';
 import { h } from '../dom';
 import type { AreaId, Progress } from '../../progress/Progress';
+import { clockOf } from '../../world/clock';
+import { hoursText, isOpenAt } from '../../world/hours';
 import {
   MAP_H, MAP_PER_MILE, MAP_W, along, markers, place, playerPoint, roadPoints, roads, route, travelOptions, unlocked, lockReason,
   blurb, districts, districtBorders, FEATURES, MARKER_LABELS, type MapMarker, type MarkerKind, type Pt, type TravelOption,
@@ -455,6 +457,13 @@ export function mapApp(d: MapAppDeps): HTMLElement {
         ),
         actions.length ? h('div', { class: 'pm-acts' }, ...actions) : null,
         !open ? h('p', { class: 'pm-lock', text: lockReason(p, m.area) ?? 'Locked for now' }) : null,
+        // Opening hours (world/hours.ts): open now and till when, or when it opens.
+        open && hoursText(m.area) ? (() => {
+          const now = clockOf(p);
+          const on = isOpenAt(m.area, now);
+          const h0 = hoursText(m.area)!;
+          return h('p', { class: `pm-hours${on ? ' on' : ''}` }, h('b', { text: on ? 'Open' : 'Shut' }), ` · ${on ? `till ${h0.split('–')[1]}` : `opens ${h0.split('–')[0]}`} · ${h0}`);
+        })() : null,
         h('p', { class: 'pm-blurb', text: blurb(m.area) }),
       ),
     );

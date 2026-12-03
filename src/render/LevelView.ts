@@ -8,7 +8,10 @@ import { glassLettering } from './brandArt';
 import { bankOf } from '../money/atm';
 import { advanceWork, DISTRICT_BUILD_BUDGET_MS } from '../performance/FrameBudget';
 import * as THREE from 'three';
+import { doorX } from '../city/doorSpots';
 import type { Daylight } from '../world/daylight';
+import { clockOf } from '../world/clock';
+import { hoursOf, hoursText, isOpenAt } from '../world/hours';
 import { drawDesign } from './skinPainter';
 import { TATTOO_DESIGNS } from '../character/Appearance';
 import { biscuitTin } from './props/biscuitTin';
@@ -150,6 +153,8 @@ export class LevelView {
   /** Street lamps of a kit street: the renderer lights the nearest few from one shared pool, so walking between districts never changes how many lights the shaders are built for. */
   readonly lampSpecs: { x: number; y: number; z: number; colour: number; intensity: number; range: number }[] = [];
   private seamBlocks: { exit: ExitDef; group: THREE.Object3D }[] = [];
+  /** Shutters pulled down over the doors of places shut for the night (world/hours.ts), shown by the clock. */
+  private nightShutters: { area: string; group: THREE.Object3D }[] = [];
   /** Rooms and shops drawn to match the low-poly streets (flat colours, kit floor tiles). */
   private lowPoly = false;
   /** The kind of prop or building being built right now: tells mat() what a plain colour is the surface of. */
@@ -383,6 +388,8 @@ export class LevelView {
       yield;
       this.buildShopDoors(this.street.shopDoors);
       yield;
+      this.buildNightShutters(this.street.shopDoors);
+      yield;
       this.buildApproved(this.street.approved);
       yield;
       this.backdrop();
@@ -390,7 +397,10 @@ export class LevelView {
         yield;
         this.buildBacks(this.street.backs);
       }
-    } else this.buildGround();
+    } else {
+      this.buildGround();
+      this.buildNightShutters([]);
+    }
     yield;
     // Carry the end facades on past the edges so the camera never sees a gap.
     const fac = this.street ? [] : [...lvl.facades].sort((a, b) => a.x0 - b.x0);
@@ -662,7 +672,9 @@ export class LevelView {
       for (const s of [-1, 1]) this.box(0.03, 0.03, 0.05, s * (lw / 2 - 0.2), 1.0, 0.035, steel, false, leaf);
       // The shop's name and hours on the glass.
       const name = glassLettering(d.brand.lower ? d.name.toLowerCase() : d.name, d.brand.face, (lw - 0.3) / 0.12);
-      const hours = glassLettering('OPEN 9–6 · 7 DAYS', 'heavy', (lw - 0.4) / 0.07, '#e8e4d8');
+      // The real hours of the place behind the door, if it keeps any (world/hours.ts).
+      const ex = this.level.exits.find((e) => e.kind === 'door' && hoursOf(e.to) && Math.abs(doorX(this.level, e.x) - d.x) < 1.4);
+      const hours = glassLettering(ex ? `OPEN ${hoursText(ex.to)} · 7 DAYS` : 'OPEN 9–6 · 7 DAYS', 'heavy', (lw - 0.4) / 0.07, '#e8e4d8');
       const nameM = new THREE.MeshStandardMaterial({ map: name, transparent: true, depthWrite: false, emissive: 0xffffff, emissiveMap: name, emissiveIntensity: 0.25 });
       const hoursM = new THREE.MeshStandardMaterial({ map: hours, transparent: true, depthWrite: false, emissive: 0xffffff, emissiveMap: hours, emissiveIntensity: 0.2 });
       const n = new THREE.Mesh(new THREE.PlaneGeometry(lw - 0.3, 0.12), nameM);
@@ -672,6 +684,37 @@ export class LevelView {
       leaf.add(n, hm);
       // The fanlight over the door.
       this.box(d.w - 0.14, top - head - 0.06, 0.012, d.x, head + (top - head) / 2, z - 0.1, glass, false);
+    }
+  }
+
+  /**
+   * A roller shutter over the door of every place here that keeps hours (world/hours.ts), down while it's shut:
+   * the approved shutter, or a corrugated panel if that hasn't loaded. Fitted to the shopfront's own door where
+   * there is one. Hidden while open (update).
+   */
+  private buildNightShutters(doors: ShopDoor[]): void {
+    for (const ex of this.level.exits) {
+      if (ex.kind !== 'door' || !hoursOf(ex.to)) continue;
+      const x = doorX(this.level, ex.x);
+      const d = doors.find((sd) => Math.abs(sd.x - x) < 1.4);
+      const w = d ? d.w + 0.12 : 1.5;
+      const z = d ? d.z + 0.03 : this.back + 0.1;
+      const h = d ? 2.95 : 2.5;
+      const g = new THREE.Group();
+      g.name = `night-shutter:${ex.to}`;
+      const m = approvedAt('rollerShutter');
+      if (m) {
+        m.scale.set(w / 2.55, h / 2.47, 0.5);
+        m.position.set(x, 0, z);
+        g.add(m);
+      } else {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), new THREE.MeshStandardMaterial({ map: shutterTexture(), roughness: 0.6, metalness: 0.5 }));
+        panel.position.set(x, h / 2, z + 0.03);
+        g.add(panel);
+      }
+      g.visible = false;
+      this.group.add(g);
+      this.nightShutters.push({ area: ex.to, group: g });
     }
   }
 
@@ -4811,6 +4854,10 @@ export class LevelView {
       g.position.x += (want - g.position.x) * Math.min(1, dt * 3);
     }
     for (const b of this.seamBlocks) b.group.visible = exitLocked(b.exit, world.progress);
+    if (this.nightShutters.length) {
+      const now = clockOf(world.progress);
+      for (const sh of this.nightShutters) sh.group.visible = !isOpenAt(sh.area, now);
+    }
     this.dressing?.update(time, camX);
     if (this.foreCars.length) {
       const pl = world.player.pos;

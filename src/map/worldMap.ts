@@ -16,6 +16,8 @@ import { DRIVE_HOME, parkingSpot, type ParkingSpot } from '../property/parking';
 import { journeyRisk, riskWord } from '../travel/onFoot';
 import { atmOpen, bankOf } from '../money/atm';
 import { LOCKUP_ID } from '../world/lockup';
+import { clockOf, rideMinutes } from '../world/clock';
+import { shutText } from '../world/hours';
 
 /**
  * The town map's data. Places, doors, links, locks, bosses, shops and people
@@ -800,6 +802,9 @@ export function driveOption(p: Progress, here: AreaId, to: AreaId, calm: boolean
   if (!stop || !park) return { kind: 'drive', label, cost: 0, ok: false, why: 'Nowhere to park there' };
   const shut = SHOP_STOPS.find((x) => x.area === to && x.shop && !p.isShopOpen(x.shop));
   if (shut) return { kind: 'drive', label, cost: 0, ok: false, why: 'Shutters down after the robbery' };
+  // Shut for the night by the time you'd get there (world/hours.ts): the drop is inside the door.
+  const hrs = shutText(to, clockOf(p) + rideMinutes(cabMiles(here, to)));
+  if (hrs) return { kind: 'drive', label, cost: 0, ok: false, why: hrs };
   return { kind: 'drive', label, cost: 0, entry: stop.entry, park, ok: true };
 }
 
@@ -850,8 +855,10 @@ export function travelOptions(p: Progress, here: AreaId, to: AreaId, calm: boole
     const shut = SHOP_STOPS.find((x) => x.area === to && x.shop && !p.isShopOpen(x.shop));
     const miles = cabMiles(here, to, x);
     const fare = cabFare(miles);
-    const ok = open && calm && !shut && p.canAfford(fare);
-    const why = !open ? lock! : shut ? 'Shutters down after the robbery' : busy ?? (!p.canAfford(fare) ? `Need £${fare}` : undefined);
+    // Shut for the night by the time the cab gets there (world/hours.ts): Duber drops you inside the door.
+    const hrs = shutText(to, clockOf(p) + rideMinutes(miles));
+    const ok = open && calm && !shut && !hrs && p.canAfford(fare);
+    const why = !open ? lock! : shut ? 'Shutters down after the robbery' : hrs ?? busy ?? (!p.canAfford(fare) ? `Need £${fare}` : undefined);
     out.push({ kind: 'cab', label: `Duber: ${miles.toFixed(1)} miles, £${fare}`, cost: fare, miles, entry: stop.entry, ok, why });
   }
   const r = route(p, here, to);
