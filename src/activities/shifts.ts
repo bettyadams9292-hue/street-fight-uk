@@ -11,6 +11,7 @@
  */
 import type { Progress } from '../progress/Progress';
 import { clockOf, dayOf, hourOf, passMinutes } from '../world/clock';
+import { addRep, REP } from '../progress/reputation';
 
 export type ShiftId = 'bar' | 'vans' | 'door';
 
@@ -97,6 +98,8 @@ export function workShift(p: Progress, id: ShiftId, hours: number, rng: () => nu
   const trouble = !!def.trouble && rng() < 1 - Math.pow(1 - def.trouble.chance, hours / 4);
   const pay = def.rate * hours + (trouble ? def.trouble!.bonus : 0);
   p.addCash(pay);
+  // Honest work: the people round here see you grafting.
+  addRep(p, REP.shiftHour * hours);
   const xp = trouble ? def.trouble!.xp : 0;
   const levels = xp ? p.addXp(xp) : 0;
   return { pay, trouble, xp, levels };

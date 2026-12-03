@@ -1,4 +1,5 @@
 import { SIDE_STREETS } from '../world/sideStreets';
+import { openRumours } from '../world/rumours';
 import { BOSSES } from '../ai/bosses';
 import { CONTACT_IDS, CONTACTS, contactOpen, objectiveOf, type ContactId } from '../jobs/jobs';
 import { COMPANION_LIST } from '../companions/companions';
@@ -949,6 +950,11 @@ export function markers(p: Progress): MapMarker[] {
   }
   out.push(...bossMarkers(p));
   out.push(...serviceMarkers(p));
+  // What locals have told you about and you haven't found (world/rumours.ts): on the street, roughly where.
+  for (const r of openRumours(p)) {
+    const at = LAYOUT[r.area] ? streetPoint(r.area, r.x) : null;
+    if (at) out.push({ key: `rumour:${r.key}`, kind: 'side', area: r.area, at: { x: at.x, y: at.y - 18 }, label: `Rumour: “${r.label}”` });
+  }
   return out;
 }
 

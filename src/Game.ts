@@ -1,4 +1,7 @@
 import { decorate, venueFor } from './ui/venueTheme';
+import { addRep, REP, repIn, TIER_NAMES, tierOf, type RepTier } from './progress/reputation';
+import { newRumours, rumourText } from './world/rumours';
+const REP_ORDER: RepTier[] = ['hated', 'disliked', 'unknown', 'known', 'respected', 'legend'];
 import { FIRMS, gbp, newsText, ownedFirms, settleFirms } from './business/firms';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
@@ -1147,6 +1150,8 @@ export class Game {
     if (area !== from || !opts.at) this.hud.showBanner(level.district, level.name);
     this.dealingNews(area);
     this.firmNews();
+    // Anything your name round here has earned since (shifts, a business bought here).
+    this.repMoved(0);
     this.clubNews();
     // Something happening on this street (world/events.ts).
     if (world.eventText) this.hud.notify(world.eventText, world.event === 'scrap' || world.event === 'plain_clothes' ? 'warn' : 'info');
@@ -1360,6 +1365,7 @@ export class Game {
   private wireWorld(w: World): void {
     const ev = w.events;
     this.worldUnsub.push(...this.tutorial.attach(w, w.sim.bus));
+    this.worldUnsub.push(...this.repWire(w));
     this.worldUnsub.push(
       ev.on('area:exit', ({ to, entry, seam }) => {
         // The basement is down a real flight of stairs: walk down (or up) them, then arrive.
@@ -3181,6 +3187,42 @@ export class Game {
     this.updateTouchVisibility();
   }
 
+  /** Your name round here (progress/reputation.ts): what you do moves it, and a better name brings rumours. */
+  private repWire(w: World): Array<() => void> {
+    const ev = w.events;
+    const rep = (n: number) => this.repMoved(n);
+    return [
+      ev.on('encounter:cleared', ({ optional }) => rep(optional ? REP.optional : REP.fight)),
+      ev.on('boss:defeated', () => rep(REP.boss)),
+      ev.on('job:done', () => rep(REP.job)),
+      ev.on('dealer:down', () => rep(REP.dealerDown)),
+      ev.on('gang:beaten', () => rep(REP.gangBeaten)),
+      ev.on('mug', () => rep(REP.mug)),
+      ev.on('assault', () => rep(REP.assault)),
+      ev.on('bail', () => rep(REP.bail)),
+      ev.on('deal:sold', () => rep(REP.deal)),
+    ];
+  }
+
+  /** Move your name where you are; tell you when it changes tier, and pass on anything people now tell you. */
+  repMoved(n: number): void {
+    const p = this.progress;
+    if (!p || !p.here) return;
+    const before = tierOf(repIn(p));
+    const after = tierOf(addRep(p, n));
+    if (after !== before) {
+      const up = REP_ORDER.indexOf(after) > REP_ORDER.indexOf(before);
+      const t = `${p.here}: your name’s going ${up ? 'up' : 'down'}. ${TIER_NAMES[after]} round here.`;
+      this.hud.remember(t, up ? 'item' : 'warn');
+      this.hud.toast(t, up ? 'item' : 'warn');
+    }
+    for (const r of newRumours(p)) {
+      const t = rumourText(r);
+      this.hud.remember(t, 'item');
+      this.hud.toast(t, 'item');
+    }
+  }
+
   private firmToldIn = '';
   /** Ray's spare room (world/upstairs.ts): pay him, sleep through to the morning, wake rested. */
   private kipAtRays(): void {
@@ -3254,6 +3296,7 @@ export class Game {
       handIn: () => {
         const paid = completeJob(p);
         if (!paid) return null;
+        this.repMoved(REP.job);
         this.tutorial.feed({ type: 'job', stage: 'done' });
         const w = this.world;
         if (w) {
@@ -3319,7 +3362,10 @@ export class Game {
     this.ui.replaceAll(addictScreen(p, him, w.addictOffer(), (a) => {
       if (a === 'refuse') return close();
       if (a === 'sell') w.addictSell();
-      else if (w.addictGive(a.give)) this.audio.coins();
+      else if (w.addictGive(a.give)) {
+        this.audio.coins();
+        this.repMoved(REP.gave);
+      }
       close(false);
       this.saveGame();
     }, () => close()));

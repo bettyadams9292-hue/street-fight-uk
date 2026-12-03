@@ -18,6 +18,7 @@
 import type { Progress } from '../progress/Progress';
 import { record } from '../progress/finance';
 import { ROUGH_DISTRICTS } from '../progress/cops';
+import { addRep, REP } from '../progress/reputation';
 
 export type FirmId = 'launderette' | 'chippy' | 'carwash' | 'tanning' | 'offie';
 
@@ -198,6 +199,8 @@ export function buyFirm(p: Progress, id: FirmId): FirmResult {
   const d = FIRMS[id];
   s.cash.bank -= d.price;
   record(s.finance, s.playTime, 'business', `Bought the lease on ${d.name}`, -d.price);
+  // A local business with your name over it: people round here take you more seriously.
+  addRep(p, REP.business, d.district);
   firmsOf(p).owned.push({ id, paid: d.price, staff: 1, cctv: false, till: 0, arrears: 0, due: 0, at: s.playTime, taken: 0, spent: 0 });
   return { ok: true, amount: d.price };
 }

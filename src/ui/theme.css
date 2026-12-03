@@ -1507,6 +1507,9 @@ body.fight-on .home-only { display: none !important; }
 .ph-heat-k { color: #c9cad0; }
 .ph-heat-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .ph-heat-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f0b43a, #e8333a); }
+.ph-rep-bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ph-rep-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.35); }
+.ph-rep-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #2f8f55, #6fdc8c); }
 .ph-heat-row.k-police .ph-heat-bar i { background: linear-gradient(90deg, #4a8cff, #e8333a); }
 .ph-heat-row.k-gang .ph-heat-bar i { background: linear-gradient(90deg, #9a6cff, #e8333a); }
 .ph-heat-w { color: #8d8e96; font-size: 12px; text-align: right; }
