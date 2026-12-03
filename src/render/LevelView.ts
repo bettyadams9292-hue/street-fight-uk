@@ -4615,6 +4615,17 @@ export class LevelView {
     const win = this.mat('#2b3039', 0.6);
     const lit = this.mat('#e8cf9a', 0.6, 0, { emissive: 0xd8b878, emissiveIntensity: 0.35 });
     const holes = this.level.exits.filter((e) => isJunction(e) || isSubwayStairs(this.level, e)).map((e) => e.x);
+    // Ground behind the frontage, out to the backdrop: a gap between buildings showed the sky's colour as its floor.
+    // Just under street level, so it never fights the street's own ground, and out past both ends.
+    // Left open over subway stairwells (they go down behind the building line).
+    const yard = this.mat('#4a4744', 1);
+    const stairs = this.level.exits.filter((e) => isSubwayStairs(this.level, e)).map((e) => e.x).sort((a, b) => a - b);
+    let gx = this.X0 - 12;
+    for (const sx of [...stairs, Infinity]) {
+      const end = Math.min(this.X1 + 12, sx - SUBWAY_GAP - 0.6);
+      if (end > gx) this.box(end - gx, 0.1, this.back - zf + 10, (gx + end) / 2, -0.09, (this.back + zf - 10) / 2 - 0.4, yard, false);
+      gx = sx + SUBWAY_GAP + 0.6;
+    }
     let x = this.X0 - 6;
     while (x < this.X1 + 6) {
       const w = 6 + rnd.next() * 8;
