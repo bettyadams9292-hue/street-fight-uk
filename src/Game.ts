@@ -72,7 +72,7 @@ import { cabMiles, cabStop, nextExit, type TravelOption } from './map/worldMap';
 import { clockOf, passMinutes, period, rideMinutes, shortClock, tickClock } from './world/clock';
 import type { ParkingSpot } from './property/parking';
 import { Phone } from './ui/phone/Phone';
-import { barScreen, sofaScreen, storyPauseMenu, tinScreen } from './ui/hub';
+import { barScreen, sofaScreen, storyPauseMenu, tinScreen, type PauseStatus } from './ui/hub';
 import { outcomeScreen, type OutcomeRow } from './ui/outcome';
 import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
@@ -652,6 +652,25 @@ export class Game {
     this.hud.notify('TRAINING GROUND', 'big');
   }
 
+  /** What the pause menu's card shows. */
+  private pauseStatus(): PauseStatus | undefined {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w) return undefined;
+    const s = p.save;
+    return {
+      place: w.level.name,
+      district: w.level.district,
+      clock: shortClock(clockOf(p)),
+      cash: s.cash.pocket,
+      level: s.level,
+      xp: s.xp / Math.max(1, xpForNextLevel(s.level)),
+      health: w.player.vitals.health,
+      maxHealth: w.player.vitals.maxHealth,
+      objective: this.hud.objectiveText(),
+    };
+  }
+
   private pause(): void {
     if (this.state !== 'playing') return;
     this.state = 'paused';
@@ -685,7 +704,7 @@ export class Game {
             this.saveGame();
             this.showMainMenu();
           },
-        }),
+        }, this.pauseStatus()),
       );
       this.pauseShown = true;
       this.tutorial.feed({ type: 'pause', open: true });

@@ -383,6 +383,7 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - #143: seats: sit on benches in the street, on Metro platforms and in the gyms' and club's waiting areas (see Seats).
 - #144: backstreets: walk up into a junction to turn in; the mouth seen from the main road is a lane going back to another street; inside, the lanes are the same alley: setts and no road, yard walls, gates and house backs, club back doors; people on the side streets; the first-visit "On this street" line names each place once and leaves out houses for sale.
 - #145: unused loading audit: every level is reachable and every Kenney furniture piece is used, so nothing there to cut. What was loaded for nothing: the whole wardrobe trickle (12.3 MB → 4.5 MB of people over 75 s on the menu) and every piece of every model set (now only pieces some level draws, plus the cars); 57.6 MB → 47.3 MB in the first 75 s. Deleted art nothing loads: the menu's `-small` streets and fighters, the old `art/logo*.webp` and `menu-keyart*.webp` (and their CSS, always covered by the menu scene).
+- UI pass 1 (to merge): the pause menu is full screen in the main menu's lettering (`.hg-pause`, `storyPauseMenu` in `ui/hub.ts`) with a card of where you are (`PauseStatus` from `Game.pauseStatus`: street, clock, cash, level, health, what you're doing; on top on an upright phone); the sideways hotbar is one low row along the bottom between the stick and the fight buttons, not a 2 × 2 block over the fight.
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 

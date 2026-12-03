@@ -2309,11 +2309,12 @@ body.tut-up:not(.tut-obj) .hud .objective { display: none; }
 .touch-ui .hb-slot .hb-k { display: none; }
 .touch-ui .hb-slot .hb-tag { height: 11px; font-size: 8px; line-height: 11px; }
 .touch-ui .hb-slot .hb-bar { bottom: 13px; }
-/* Sideways: four slots as a 2 × 2 block (a column of four is too tall beside the stick). */
-.touch-ui .hotbar { flex-direction: row; flex-wrap: wrap; width: calc(var(--hb) * 2 + 6px); }
+/* Sideways: one low row of four along the bottom, between the stick and the fight buttons, under the fighters'
+   feet (a 2 × 2 block stood right over the fight). */
+.touch-ui .hotbar { --hb: 42px; left: 42%; bottom: calc(6px + var(--safe-b)); transform: translateX(-50%); flex-direction: row; flex-wrap: nowrap; width: auto; gap: 5px; }
 /* Upright phone: a column on the left edge, above the stick. */
 @media (orientation: portrait) and (max-width: 700px) {
-  .touch-ui .hotbar { --hb: 40px; left: calc(10px + var(--safe-l)); bottom: calc(var(--deck-h) + 66px); flex-direction: column; flex-wrap: nowrap; width: auto; gap: 5px; }
+  .touch-ui .hotbar { --hb: 40px; left: calc(10px + var(--safe-l)); bottom: calc(var(--deck-h) + 66px); transform: none; flex-direction: column; flex-wrap: nowrap; width: auto; gap: 5px; }
   .touch-ui .hb-slot .hb-tag { height: 10px; font-size: 7.5px; line-height: 10px; }
 }
 
@@ -3204,4 +3205,100 @@ body.roam .tc2 .tc-use { bottom: calc(var(--safe-b) + 44px + var(--tc-unit, 1) *
 .story-row .hud-clock[data-period='night'] { box-shadow: inset 2px 0 0 #5b7bd5; color: #cfd8f5; }
 @media (orientation: portrait) and (max-width: 700px) {
   .story-row .hud-clock { font-size: 0.72em; padding: 1px 4px; }
+}
+
+/* ----------------------------------------------------------------------------
+   Pause menu, AAA pass (.hg-pause, ui/hub.ts storyPauseMenu). Full screen over the game, not a panel: the main
+   menu's lettering on the left (quiet until chosen, a red bar and underline on the one you're on), a card of where
+   you are on the right. Upright phones: the card on top, the list under it.
+   ---------------------------------------------------------------------------- */
+.screen.pause-menu.hg-pause {
+  position: fixed; inset: 0; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 4vw;
+  padding: calc(20px + var(--safe-t)) calc(6vw + var(--safe-r)) calc(20px + var(--safe-b)) calc(6vw + var(--safe-l));
+  max-width: none; width: auto; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: rgba(6, 7, 10, 0.35);
+  -webkit-backdrop-filter: blur(6px) saturate(0.8); backdrop-filter: blur(6px) saturate(0.8); overflow: hidden;
+}
+.screen.pause-menu.hg-pause::before { display: none; }
+.hg-pause .hgp-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(7, 8, 12, 0.88) 0%, rgba(7, 8, 12, 0.6) 38%, rgba(7, 8, 12, 0.2) 70%, rgba(7, 8, 12, 0.5) 100%); }
+.hg-pause .hgp-main { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hg-pause .hgp-title {
+  margin: 0 0 4px 22px; font-family: 'Big Shoulders', Impact, sans-serif; font-weight: 900; text-transform: uppercase;
+  font-size: clamp(14px, 0.4vw + 11px, 18px); letter-spacing: 0.3em; color: var(--accent); animation: hgm-item 0.4s ease-out both;
+}
+.hg-pause .menu-list.nav-list { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(0px, 0.4vh, 6px); width: auto; min-width: 0; }
+.hg-pause .menu-list .nav-item {
+  --ink: rgba(236, 232, 224, 0.62);
+  position: relative; display: flex; align-items: baseline; gap: 16px; width: auto; min-height: 0; margin: 0;
+  padding: clamp(3px, 0.6vh, 8px) 14px clamp(3px, 0.6vh, 8px) 22px;
+  background: none; border: 0; box-shadow: none; border-radius: 0; color: var(--ink); cursor: pointer; text-align: left;
+  transition: color 0.2s ease, translate 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: hgm-item 0.36s calc(var(--i, 0) * 40ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hg-pause .nav-item .nav-label {
+  font-family: 'Big Shoulders', Impact, sans-serif; font-weight: 800; text-transform: uppercase;
+  font-size: clamp(22px, 0.8vw + 15px, 34px); line-height: 1; letter-spacing: 0.035em; color: inherit; padding-bottom: 4px;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0% 2px; transition: background-size 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+.hg-pause .nav-item.primary .nav-label { font-size: clamp(30px, 1.3vw + 18px, 48px); }
+.hg-pause .nav-item.quiet .nav-label { font-size: clamp(16px, 0.4vw + 13px, 22px); }
+.hg-pause .nav-item .nav-sub { font-family: var(--ui2, var(--ui)); font-size: clamp(12px, 0.2vw + 10px, 14px); font-weight: 500; color: #c9c4ba; white-space: nowrap; opacity: 0; translate: -6px 0; transition: opacity 0.2s, translate 0.26s; }
+.hg-pause .nav-item::before { content: ''; position: absolute; left: 2px; top: 50%; width: 4px; height: 62%; translate: 0 -50%; background: var(--accent); box-shadow: 0 0 14px rgba(232, 51, 58, 0.45); transform: scaleY(0); transition: transform 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.hg-pause .menu-list .nav-item.focused, .hg-pause .menu-list .nav-item:focus-visible { --ink: #fff; translate: 8px 0; background: none; outline: none; }
+.hg-pause .nav-item.focused::before, .hg-pause .nav-item:focus-visible::before { transform: scaleY(1); }
+.hg-pause .nav-item.focused .nav-label, .hg-pause .nav-item:focus-visible .nav-label { background-size: 100% 2px; }
+.hg-pause .nav-item.focused .nav-sub, .hg-pause .nav-item:focus-visible .nav-sub { opacity: 1; translate: 0 0; }
+.hg-pause .menu-list .nav-item:active { --ink: var(--accent); }
+
+/* The card: where you are. */
+.hg-pause .pz-status {
+  position: relative; width: min(340px, 36vw); padding: 18px 20px 16px; border-radius: 14px; font-family: var(--ui2, var(--ui));
+  background: linear-gradient(180deg, rgba(24, 25, 30, 0.86), rgba(12, 13, 16, 0.9)); border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05); color: #f2f2f6;
+  animation: hgp-card 0.42s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hg-pause .pz-status::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; background: linear-gradient(90deg, var(--accent), rgba(216, 36, 26, 0)); }
+@keyframes hgp-card { from { opacity: 0; translate: 14px 0; } to { opacity: 1; translate: 0 0; } }
+.hg-pause .pz-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 242, 246, 0.55); }
+.hg-pause .pz-place { margin: 2px 0 10px; font-family: 'Big Shoulders', Impact, sans-serif; font-weight: 800; font-size: clamp(22px, 0.6vw + 17px, 30px); line-height: 1.02; text-transform: uppercase; letter-spacing: 0.02em; }
+.hg-pause .pz-row { display: flex; justify-content: flex-start; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.hg-pause .pz-chip { color: #f2f2f6; letter-spacing: 0; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hg-pause .pz-chip.cash { color: #9be29b; }
+.hg-pause .pz-stat { display: grid; gap: 4px; margin-bottom: 9px; }
+.hg-pause .pz-k { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242, 242, 246, 0.62); }
+.hg-pause .pz-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.hg-pause .pz-bar i { display: block; height: 100%; border-radius: 3px; }
+.hg-pause .pz-bar.xp i { background: linear-gradient(90deg, #3a7bd5, #6fb1ff); }
+.hg-pause .pz-bar.hp i { background: linear-gradient(90deg, #b3121a, #e8333a); }
+.hg-pause .pz-obj { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.hg-pause .pz-obj p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: rgba(242, 242, 246, 0.88); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Phones on their side: everything tighter, the list fits the height. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.pause-menu.hg-pause { padding: calc(10px + var(--safe-t)) calc(28px + var(--safe-r)) calc(10px + var(--safe-b)) calc(24px + var(--safe-l)); }
+  .hg-pause .hgp-main { gap: 4px; }
+  .hg-pause .menu-list.nav-list { gap: 0; }
+  .hg-pause .menu-list .nav-item { padding: 2px 12px 2px 18px; min-height: 30px; align-items: center; }
+  .hg-pause .nav-item .nav-label { font-size: 21px; padding-bottom: 2px; }
+  .hg-pause .nav-item.primary .nav-label { font-size: 30px; }
+  .hg-pause .nav-item.quiet .nav-label { font-size: 16px; }
+  .hg-pause .pz-status { width: min(300px, 40vw); padding: 12px 16px 10px; }
+  .hg-pause .pz-place { font-size: 22px; margin-bottom: 8px; }
+  .hg-pause .pz-row { margin-bottom: 8px; }
+  .hg-pause .pz-stat { margin-bottom: 6px; }
+  .hg-pause .pz-obj { margin-top: 6px; padding-top: 6px; }
+  .hg-pause .pz-obj p { font-size: 12.5px; -webkit-line-clamp: 2; }
+}
+/* Phones upright: the card on top, the list under it, centred and big enough to tap. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .screen.pause-menu.hg-pause { flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; gap: 18px; padding: calc(20px + var(--safe-t)) calc(18px + var(--safe-r)) calc(20px + var(--safe-b)) calc(18px + var(--safe-l)); }
+  .hg-pause .hgp-shade { background: linear-gradient(180deg, rgba(7, 8, 12, 0.55) 0%, rgba(7, 8, 12, 0.88) 45%); }
+  .hg-pause .pz-status { width: auto; }
+  .hg-pause .hgp-title { margin-left: 22px; }
+  .hg-pause .menu-list .nav-item { min-height: 46px; align-items: center; }
+  .hg-pause .nav-item .nav-sub { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-pause .menu-list .nav-item, .hg-pause .pz-status, .hg-pause .hgp-title { animation: none; }
+  .hg-pause .nav-item, .hg-pause .nav-item::before, .hg-pause .nav-item .nav-label, .hg-pause .nav-item .nav-sub { transition: none; }
 }
