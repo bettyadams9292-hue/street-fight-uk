@@ -94,10 +94,10 @@ export class CameraRig {
     let cx = 0;
     let spread = 0;
     if (player) {
-      cx = player.pos.x;
-      if (target && Math.abs(target.pos.x - player.pos.x) < 9) {
-        cx = (player.pos.x + target.pos.x) / 2;
-        spread = Math.abs(target.pos.x - player.pos.x);
+      cx = player.drawPos.x;
+      if (target && Math.abs(target.drawPos.x - player.drawPos.x) < 9) {
+        cx = (player.drawPos.x + target.drawPos.x) / 2;
+        spread = Math.abs(target.drawPos.x - player.drawPos.x);
       }
     }
     const base = this.compact ? 7.2 : 8.5;
@@ -110,7 +110,7 @@ export class CameraRig {
 
     const k = 1 - Math.exp(-5 * dt);
     this.focus.x += (cx - this.focus.x) * k;
-    this.focus.z += ((player?.pos.z ?? 0) * 0.3 - this.focus.z) * k;
+    this.focus.z += ((player?.drawPos.z ?? 0) * 0.3 - this.focus.z) * k;
     this.distance += (wantDist - this.distance) * (1 - Math.exp(-3 * dt));
 
     this.place(dt);
@@ -146,8 +146,8 @@ export class CameraRig {
   /** `open`: ends of the area where the street carries on into the next district, so the camera is not held back there. */
   updateWorld(dt: number, player: Fighter, target: Fighter | null, bounds: ArenaBounds, lock: { minX: number; maxX: number } | null, open: { left: boolean; right: boolean } = { left: false, right: false }): void {
     if (!this.worldReady) {
-      this.deadX = player.pos.x;
-      this.focus.set(player.pos.x, 1.05, player.pos.z * 0.3);
+      this.deadX = player.drawPos.x;
+      this.focus.set(player.drawPos.x, 1.05, player.drawPos.z * 0.3);
       this.distance = this.compact ? 7.2 : 8.5;
     }
     // Half the width you can see where people stand, at the current distance. A portrait phone sees only
@@ -159,18 +159,18 @@ export class CameraRig {
     // turning round swings the view across smoothly rather than snapping.
     const wantLead = Math.max(-seen() * 0.65, Math.min(seen() * 0.65, player.vel.x * 0.35));
     this.lead += (wantLead - this.lead) * (this.worldReady ? 1 - Math.exp(-2.5 * dt) : 1);
-    const px = player.pos.x + this.lead;
+    const px = player.drawPos.x + this.lead;
     if (px > this.deadX + DEAD) this.deadX = px - DEAD;
     if (px < this.deadX - DEAD) this.deadX = px + DEAD;
     let cx = this.deadX;
     let spread = 0;
-    if (target && !target.isKO && Math.abs(target.pos.x - player.pos.x) < 8) {
-      cx = (player.pos.x + target.pos.x) / 2;
-      spread = Math.abs(target.pos.x - player.pos.x);
+    if (target && !target.isKO && Math.abs(target.drawPos.x - player.drawPos.x) < 8) {
+      cx = (player.drawPos.x + target.drawPos.x) / 2;
+      spread = Math.abs(target.drawPos.x - player.drawPos.x);
       this.deadX = cx;
     }
     const base = this.compact ? 7.2 : 8.5;
-    const shot = this.room ? this.roomShot(player.pos.z) : null;
+    const shot = this.room ? this.roomShot(player.drawPos.z) : null;
     const wantDist = shot ? shot.dist + Math.max(0, spread - 3) * 0.4 : Math.min(base + 3, base + Math.max(0, spread - 3) * 0.5);
     // Half the visible width where the fighters stand.
     const halfW = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * wantDist * this.camera.aspect;
@@ -191,13 +191,13 @@ export class CameraRig {
     this.lastCx = cx;
     this.worldReady = true;
     this.focus.x += (cx - this.focus.x) * k;
-    this.focus.z += ((shot ? shot.z : player.pos.z * 0.3) - this.focus.z) * k;
+    this.focus.z += ((shot ? shot.z : player.drawPos.z * 0.3) - this.focus.z) * k;
     this.distance += (wantDist - this.distance) * (this.worldReady && k < 1 ? 1 - Math.exp(-3 * dt) : 1);
     // Whatever else is going on (a sprint, a far-off target), you never leave the screen: the camera is held
     // so you're at least 0.55 m inside either edge. An enemy that ends up outside gets an edge arrow instead.
     const room = Math.max(0.3, seen() - 0.55);
-    if (player.pos.x - this.focus.x > room) this.focus.x = player.pos.x - room;
-    if (this.focus.x - player.pos.x > room) this.focus.x = player.pos.x + room;
+    if (player.drawPos.x - this.focus.x > room) this.focus.x = player.drawPos.x - room;
+    if (this.focus.x - player.drawPos.x > room) this.focus.x = player.drawPos.x + room;
 
     this.place(dt);
   }
