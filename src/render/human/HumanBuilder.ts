@@ -97,7 +97,8 @@ export function humanAssets(): Assets | null {
 export async function preloadHuman(spec: HumanSpec): Promise<void> {
   const a = await loadHumanAssets();
   if (!a) return;
-  const skin = a.skins.find((s) => s.id === spec.skin);
+  // The same skin the build will use (it falls back to the first when the look names none it knows).
+  const skin = a.skins.find((s) => s.id === spec.skin) ?? a.skins[0];
   const tex: string[] = [];
   if (skin) tex.push(skin.diffuse, ...(skin.normal ? [skin.normal] : []));
   const ids = ['eyes', ...spec.items.map((i) => i.id)];
@@ -422,6 +423,7 @@ function skinTintFor(spec: HumanSpec, skin: SkinInfo): THREE.Color {
 }
 
 /** Load every item and skin, so any character can be built straight away. */
+/** Every proxy, skin and texture: the character shots, and the visual tests (which must not depend on timing). */
 export async function preloadAllHumans(): Promise<boolean> {
   const a = await loadHumanAssets();
   if (!a) return false;
@@ -439,6 +441,63 @@ export async function preloadAllHumans(): Promise<boolean> {
   }
   await Promise.all([...tex].map((t) => loadTexture(t, !t.endsWith('_n.webp')).catch(() => null)));
   allReady = true;
+  return true;
+}
+
+/**
+ * What play needs before anyone is built: the body, the catalogue and the eyes. Each person's skin, clothes
+ * and hair are loaded when someone first wears them (`preloadHuman`, from `buildHumanLater` and FighterView), so
+ * the first load isn't 12 MB of every outfit in the game, most of which nobody's wearing yet. The rest follow a
+ * while later, one at a time, at the lowest priority, so shops and the creator rarely wait on one.
+ */
+export async function preloadHumanBase(restAfterMs = 30000): Promise<boolean> {
+  const a = await loadHumanAssets();
+  if (!a) return false;
+  await loadProxy('eyes');
+  const eyes = a.catalogue.eyes?.material;
+  const tex = new Set<string>();
+  if (eyes?.diffuse) tex.add(eyes.diffuse);
+  if (eyes?.normal) tex.add(eyes.normal);
+  await Promise.all([...tex].map((t) => loadTexture(t, !t.endsWith('_n.webp')).catch(() => null)));
+  allReady = true;
+  setTimeout(() => {
+    void (async () => {
+      for (const id of Object.keys(a.catalogue)) {
+        if (proxyReady.has(id)) continue;
+        await preloadItem(id).catch(() => null);
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      for (const k of a.skins) {
+        for (const t of [k.diffuse, k.normal]) if (t && !textures.has(t)) await loadTexture(t, !t.endsWith('_n.webp')).catch(() => null);
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    })();
+  }, restAfterMs);
+  return true;
+}
+
+/** One item, its mesh and its textures. */
+async function preloadItem(id: string): Promise<void> {
+  const a = await loadHumanAssets();
+  if (!a) return;
+  await loadProxy(id);
+  const m = a.catalogue[id]?.material;
+  const tex = [m?.diffuse, m?.normal].filter((t): t is string => !!t);
+  await Promise.all(tex.map((t) => loadTexture(t, !t.endsWith('_n.webp')).catch(() => null)));
+}
+
+/** Everything this person wears is in: building them now leaves nothing off. */
+export function humanSpecLoaded(spec: HumanSpec): boolean {
+  const a = ready;
+  if (!a) return false;
+  for (const id of ['eyes', ...spec.items.map((i) => i.id)]) {
+    if (!a.catalogue[id]) continue;
+    if (!proxyReady.has(id)) return false;
+    const m = a.catalogue[id].material;
+    if ((m.diffuse && !textures.has(m.diffuse)) || (m.normal && !textures.has(m.normal))) return false;
+  }
+  const skin = a.skins.find((k) => k.id === spec.skin) ?? a.skins[0];
+  if (skin && (!textures.has(skin.diffuse) || (skin.normal && !textures.has(skin.normal)))) return false;
   return true;
 }
 
@@ -567,18 +626,26 @@ export function buildHumanLater(spec: HumanSpec): Promise<boolean> {
   const had = building.get(key);
   if (had) return had;
   const w = ready ? buildWorker() : null;
-  if (!w) return Promise.resolve(false);
-  const p = new Promise<boolean>((done) => {
-    const id = nextJob++;
-    jobs.set(id, { key, spec, done });
-    w.postMessage({ id, spec });
-  }).finally(() => building.delete(key));
+  // Their clothes and textures first (made into materials here, when the worker's arrays come back).
+  if (!w) return preloadHuman(spec).then(() => false, () => false);
+  const p = preloadHuman(spec)
+    .catch(() => undefined)
+    .then(() => new Promise<boolean>((done) => {
+      // The worker may have failed to start while the clothes loaded: then it's built here after all.
+      const now = buildWorker();
+      if (!now) return done(false);
+      const id = nextJob++;
+      jobs.set(id, { key, spec, done });
+      now.postMessage({ id, spec });
+    }))
+    .finally(() => building.delete(key));
   building.set(key, p);
   return p;
 }
 
 export function buildHuman(spec: HumanSpec): BuiltHuman | null {
-  const key = JSON.stringify(spec);
+  // Built before everything they wear has loaded: kept apart, so the full build later isn't handed this one.
+  const key = JSON.stringify(spec) + (humanSpecLoaded(spec) ? '' : '#partial');
   let t = templates.get(key);
   if (!t) {
     const fresh = buildHumanFresh(spec);

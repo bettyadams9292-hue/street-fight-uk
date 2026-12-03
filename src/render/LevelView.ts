@@ -113,6 +113,8 @@ export class LevelView {
   private ownDoors: number[] = [];
   private mats = new Map<string, THREE.MeshStandardMaterial>();
   private pickupMeshes = new Map<string, THREE.Object3D>();
+  /** Secrets' glints, kept apart from the cash: sharing one map, each list's sync threw the other's meshes away and rebuilt them every frame. */
+  private secretMeshes = new Map<string, THREE.Object3D>();
   private itemMeshes = new Map<string, THREE.Object3D>();
   private projMeshes = new Map<string, THREE.Object3D>();
   private breakMeshes = new Map<string, { whole: THREE.Object3D; debris: THREE.Object3D }>();
@@ -4806,7 +4808,7 @@ export class LevelView {
       (m.userData.fx as PickupFx).update(time);
     });
     // Secrets are only a faint glint until you stand on them.
-    sync(world.secrets.map((s) => ({ ...s, key: `s:${s.key}` })), this.pickupMeshes, () => this.pickupMesh('secret'), (m, s) => {
+    sync(world.secrets.map((s) => ({ ...s, key: `s:${s.key}` })), this.secretMeshes, () => this.pickupMesh('secret'), (m, s) => {
       m.position.set(s.x, 0.3, s.z);
       m.rotation.y = time * 2;
       m.scale.setScalar(0.8 + Math.sin(time * 5) * 0.2);
