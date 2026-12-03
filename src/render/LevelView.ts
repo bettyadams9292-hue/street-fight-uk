@@ -4827,11 +4827,11 @@ export class LevelView {
     else {
       const bad = (it.kind === 'exit' && it.locked) || (it.kind === 'lever' && it.done) || (it.kind === 'container' && it.empty);
       if (it.kind === 'exit') this.marker.show(it.x, this.back + 0.3, 0.5, 0.24, bad, 'door');
-      else if (it.kind === 'item') this.marker.hide();
+      else if (it.kind === 'item' || (it.kind === 'seat' && it.up)) this.marker.hide();
       // Someone you could mug: a ring round their feet, red (it's a crime).
       else if (it.kind === 'mug') this.marker.show(it.x, it.z, 0.32, 0.26, true, 'person');
       // Someone with a job, or at the far end of yours: a ring round their feet.
-      else if (it.kind === 'job' || it.kind === 'deal') this.marker.show(it.x, it.z, 0.32, 0.26, false, 'person');
+      else if (it.kind === 'job' || it.kind === 'deal' || it.kind === 'addict') this.marker.show(it.x, it.z, 0.32, 0.26, false, 'person');
       else {
         const p = this.nearestProp(it.x, it.z);
         if (p) {
