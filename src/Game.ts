@@ -74,7 +74,8 @@ import type { Simulation as Sim } from './core/Simulation';
 import { mapScreen } from './ui/mapUI';
 import { profileScreen } from './ui/profileUI';
 import { cabMiles, cabStop, nextExit, type TravelOption } from './map/worldMap';
-import { clockOf, passMinutes, period, rideMinutes, shortClock, tickClock } from './world/clock';
+import { clockOf, passMinutes, period, rideMinutes, shortClock, sleepThrough, tickClock } from './world/clock';
+import { ROOM_PRICE } from './world/upstairs';
 import type { ParkingSpot } from './property/parking';
 import { Phone } from './ui/phone/Phone';
 import { barScreen, sofaScreen, storyPauseMenu, tinScreen, type PauseStatus } from './ui/hub';
@@ -1700,6 +1701,7 @@ export class Game {
     if (id === 'barber_chair') return this.openBarber();
     if (id === 'tattoo_chair') return this.openTattoo();
     if (id === 'bike') return this.mountParkedBike();
+    if (id === 'pub_room') return this.kipAtRays();
     // The house: the fridge, the cooker, the bathroom, the bed... (they freeze nothing until a list opens).
     if (this.house.handles(id) && w.level.id === 'home') return this.house.open(id, station);
     this.state = 'paused';
@@ -3222,6 +3224,27 @@ export class Game {
   }
 
   private firmToldIn = '';
+  /** Ray's spare room (world/upstairs.ts): pay him, sleep through to the morning, wake rested. */
+  private kipAtRays(): void {
+    const w = this.world;
+    const p = this.progress;
+    if (!w || !p) return;
+    if (!p.pay(ROOM_PRICE)) return this.hud.toast(`Ray wants £${ROOM_PRICE} for the room. You haven’t got it.`, 'warn');
+    const n = p.save.needs;
+    const v = w.player.vitals;
+    n.energy = 100;
+    recover(p.save.gym, p.save.playTime, 100);
+    v.health = v.maxHealth;
+    v.stamina = v.maxStamina;
+    n.hunger = Math.max(5, n.hunger - 12);
+    n.bladder = Math.min(100, n.bladder + 20);
+    n.hygiene = Math.max(0, n.hygiene - 8);
+    sleepThrough(p);
+    this.audio.house('bed');
+    this.hud.toast(`Slept at Ray’s. It’s ${shortClock(clockOf(p))}. Rested, but you could do with a shower.`, 'item');
+    this.saveGame();
+  }
+
   /** Your businesses, brought up to now on each arrival: robberies, a full till, arrears, a lease lost. */
   private firmNews(): void {
     const p = this.progress;

@@ -15,6 +15,8 @@ export type Theme =
   | 'nightlife' | 'underground' | 'hq' | 'shop' | 'pawn' | 'pub'
   | 'furniture_store' | 'car_showroom' | 'bike_shop' | 'casino'
   | 'basement' | 'grow_shop'
+  // Up a stair core and out on a roof (world/upstairs.ts)
+  | 'rooftop'
   | 'gym_store' | 'boxing_gym' | 'karate_dojo' | 'wrestling_club'
   | 'jeweller' | 'estate_agent' | 'ashcombe'
   // The Brack Metro's stations (world/metroLevels.ts)
@@ -97,6 +99,8 @@ export type FacadeKind =
   | 'terrace' | 'shop' | 'pub' | 'tower' | 'garages' | 'warehouse' | 'fence' | 'hoarding' | 'subway' | 'office' | 'club' | 'house_front' | 'room'
   | 'semi' | 'precinct' | 'mall' | 'stand' | 'leisure' | 'dock' | 'containers' | 'market' | 'car_park' | 'ruin' | 'platform' | 'metro' | 'fortress'
   | 'interior' | 'showroom' | 'casino' | 'basement' | 'gym_front'
+  // A flat roof: the stair core, plant and the parapet along the back (world/upstairs.ts)
+  | 'roof'
   // A big house set back behind gates and railings (Ashcombe Park); `label` is its name, `flags` its style
   | 'mansion';
 
@@ -244,7 +248,7 @@ export type StationId =
   | 'wardrobe' | 'mirror' | 'gym' | 'sparring' | 'kitchen' | 'garage' | 'sofa' | 'contacts' | 'tin' | 'storage'
   | 'clothes_counter' | 'changing' | 'barber_chair' | 'tattoo_chair' | 'atm' | 'bank_counter' | 'metro_gates' | 'metro_board' | 'metro_train' | 'pawn_counter' | 'cash_hatch' | 'front_desk' | 'bar'
   | 'planner' | 'bike_rack' | 'car' | 'bike' | 'furniture_counter' | 'car_counter' | 'bike_counter'
-  | 'pub_darts' | 'pub_pool' | 'pub_fruit'
+  | 'pub_darts' | 'pub_pool' | 'pub_fruit' | 'pub_room'
   | 'casino_slots' | 'casino_roulette' | 'casino_blackjack' | 'casino_cashier'
   | 'terminal' | 'grow_counter' | 'grow_display'
   | 'computer' | 'train' | 'style_coach' | 'style_drill' | 'recruit' | 'gym_counter'

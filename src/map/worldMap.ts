@@ -417,6 +417,9 @@ const BLURB: Record<AreaId, string> = {
   tattoo_studio: 'Ink & Iron: tattoos on arms, chest and neck, laser removal, re-inking. Shaz does the work.',
   pawn_shop: 'Cash Degenerator: sell valuables and collectibles. Mr Kaur doesn’t ask questions.',
   police_station: 'The front counter: see what they’ve got on you and settle fines. Where you end up when you’re nicked.',
+  pub_cellar: 'The cellar under Weatherspoons: kegs, stock and Ray’s float.',
+  pub_room: 'Ray’s spare room over Weatherspoons: a bed for the night.',
+  car_park_roof: 'The roof of No Chance Parking: the whole town at your feet.',
   fight_club: 'The Scrap Yard: bare-knuckle fights in the cellar under Hard Knocks. Fight for purses, then for the title.',
   pub: 'Weatherspoons: food, drink and first aid at the bar. Fighters for hire in The Firm.',
   furniture_shop: 'Sofa So Good: furniture, floors and walls for your house.',
@@ -464,7 +467,7 @@ export const MARKER_LABELS: Record<MarkerKind, string> = {
 };
 
 const INTERIOR_KIND: Partial<Record<AreaId, MarkerKind>> = {
-  home: 'home', basement: 'property', clothes_shop: 'clothes', barber_shop: 'shop', tattoo_studio: 'shop', pawn_shop: 'pawn', police_station: 'police', fight_club: 'gym', pub: 'pub', furniture_shop: 'shop', car_dealer: 'cars',
+  home: 'home', basement: 'property', clothes_shop: 'clothes', barber_shop: 'shop', tattoo_studio: 'shop', pawn_shop: 'pawn', police_station: 'police', fight_club: 'gym', pub: 'pub', pub_cellar: 'pub', pub_room: 'pub', car_park_roof: 'street', furniture_shop: 'shop', car_dealer: 'cars',
   bike_shop: 'bikes', casino: 'casino', grow_shop: 'shop', gym_store: 'shop', boxing_gym: 'gym', karate_dojo: 'gym', wrestling_club: 'gym',
   jeweller: 'shop', estate_agent: 'property', ashcombe: 'property', property: 'property',
 };
@@ -552,12 +555,21 @@ export function roadPoints(area: AreaId): Pt[] | null {
 }
 
 /** The street a place's front door is on, and where. */
-export function doorOf(area: AreaId): { street: AreaId; x: number } | null {
+export function doorOf(area: AreaId, seen: Set<AreaId> = new Set()): { street: AreaId; x: number } | null {
   if (area === 'basement') return doorOf('home');
+  seen.add(area);
   for (const id of AREA_IDS) {
     if (!LAYOUT[id]) continue;
     const ex = LEVELS[id].exits.find((e) => e.to === area && e.kind === 'door');
     if (ex) return { street: id, x: ex.x };
+  }
+  // Up or down stairs inside somewhere (world/upstairs.ts): that place's own front door.
+  for (const id of AREA_IDS) {
+    if (LAYOUT[id] || seen.has(id)) continue;
+    if (LEVELS[id].exits.some((e) => e.to === area && e.kind === 'door')) {
+      const via = doorOf(id, seen);
+      if (via) return via;
+    }
   }
   return null;
 }
@@ -892,7 +904,8 @@ export function markers(p: Progress): MapMarker[] {
   const out: MapMarker[] = [];
   for (const pl of places()) {
     if (pl.street) out.push({ key: `street:${pl.id}`, kind: 'street', area: pl.id, at: pl.at, label: pl.name });
-    else if (pl.id !== 'basement' && pl.id !== 'property') out.push({ key: `place:${pl.id}`, kind: pl.kind, area: pl.id, at: pl.at, label: pl.name });
+    // The pub's cellar and spare room are inside the pub: its pin stands for them.
+    else if (pl.id !== 'basement' && pl.id !== 'property' && pl.id !== 'pub_cellar' && pl.id !== 'pub_room') out.push({ key: `place:${pl.id}`, kind: pl.kind, area: pl.id, at: pl.at, label: pl.name });
   }
   // Every property you own, at its front door.
   for (const hd of p.save.portfolio?.holdings ?? []) {

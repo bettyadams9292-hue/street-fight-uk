@@ -67,6 +67,8 @@ export const CORE_AREA_IDS = [
   'barber_shop',
   // The Scrap Yard fight club, under Hard Knocks
   'fight_club',
+  // Up and down stairs (world/upstairs.ts): the pub's cellar and spare room, the car park's roof
+  'pub_cellar', 'pub_room', 'car_park_roof',
   // Stage 6: furniture shop, car dealer, bike shop, casino
   'furniture_shop', 'car_dealer', 'bike_shop', 'casino',
   // Stage 7: the basement and the grow shop
