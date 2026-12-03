@@ -6,6 +6,8 @@
  * your bank's app (Califax or Lloyd's THC, picked in CaliStore: your money and where it went), Jobs (what to do next) and Home (edit your house, when you're in it).
  * Map, Me and Crew and Settings open inside it (your pockets and bag are on you, not on the phone), like the bigger apps on a real phone.
  */
+import { repIn, TIER_NAMES, tierOf as repTier } from '../../progress/reputation';
+import { openRumours } from '../../world/rumours';
 import { ARREARS_HOURS, buyFirm, buyRefusal, CCTV_PRICE, collectTill, fitCctv, FIRM_LIST, FIRMS, firmsOpen, gbp, newsText, ownedFirm, ownedFirms, rates, RESALE, sellFirm, setStaff, settleFirms, STAFF, TILL_MINUTES, type FirmId, type FirmResult } from '../../business/firms';
 import { BANKS, OTHER_BANK_FEE } from '../../money/atm';
 import { BANK_PITCH, BRANCH_OF, accountNumber, chooseBank, myBank } from '../../money/banking';
@@ -88,6 +90,8 @@ interface AppDef {
   tint?: string;
 }
 
+/** A centred bar for your name: right of centre for good, left for bad. */
+const repBar = (v: number): string => (v >= 0 ? `left:50%;width:${v / 2}%` : `left:${50 + v / 2}%;width:${-v / 2}%;background:#e8333a`);
 const ICON = (f: string) => `/icons/hg/${f}.webp`;
 
 /** The control nearest `from` in a direction, by where they are on screen (ties to the one most in line). */
@@ -510,7 +514,7 @@ export class Phone {
     const map = p.save.districtHeat;
     const here = p.here;
     const total = (d: string) => HEAT_KINDS.reduce((t, k) => t + p.heatIn(d)[k], 0);
-    const names = [...new Set([here, ...Object.keys(map)].filter(Boolean))].sort((a, b) => (a === here ? -1 : b === here ? 1 : total(b) - total(a)));
+    const names = [...new Set([here, ...Object.keys(map), ...Object.keys(p.save.rep ?? {})].filter(Boolean))].sort((a, b) => (a === here ? -1 : b === here ? 1 : total(b) - total(a)));
     const LABEL: Record<HeatKind, string> = { police: 'Police', street: 'Locals', gang: 'Gang' };
     const card = (d: string) => {
       const h0 = p.heatIn(d);
@@ -528,10 +532,21 @@ export class Phone {
           h('span', { class: 'ph-heat-bar' }, h('i', { style: `width:${h0[k]}%` })),
           h('span', { class: 'ph-heat-w', text: k === 'gang' && !p.gangOn(d) && !h0.gang ? 'Not involved' : heatWord(h0[k]) }),
         )),
+        h('div', { class: 'ph-heat-row k-rep' },
+          h('span', { class: 'ph-heat-k', text: 'Name' }),
+          h('span', { class: 'ph-rep-bar' }, h('i', { style: repBar(repIn(p, d)) })),
+          h('span', { class: 'ph-heat-w', text: TIER_NAMES[repTier(repIn(p, d))] }),
+        ),
         notes.length ? h('p', { class: 'ph-heat-note', text: notes.join(' ') }) : null,
       );
     };
-    const out: HTMLElement[] = [h('p', { class: 'ph-heat-intro', text: 'What the police, the locals and the gangs think of you. It all cools off as you move about.' })];
+    const out: HTMLElement[] = [h('p', { class: 'ph-heat-intro', text: 'What the police, the locals and the gangs think of you, and your name round there. Heat cools off as you move about; your name doesn’t.' })];
+    // What people have told you about and you haven't found yet (world/rumours.ts).
+    const rumours = openRumours(p);
+    if (rumours.length) {
+      out.push(h('div', { class: 'ph-sec', text: 'Rumours' }));
+      for (const r of rumours) out.push(h('div', { class: 'ph-note item' }, h('span', { text: `${r.street}: “${r.label}”` })));
+    }
     out.push(...this.kerrigan(names));
     if (!names.length) out.push(h('p', { class: 'ph-empty', text: 'Nobody’s looking for you. Yet.' }));
     for (const d of names) out.push(card(d));

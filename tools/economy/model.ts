@@ -14,6 +14,9 @@ import { pawnOffer } from '../../src/items/shops';
 import { UPGRADES, STYLE_LESSONS, MOVE_UNLOCKS as TECHNIQUES } from '../../src/progress/catalogue';
 import { STYLE_CASH } from '../../src/training/styleGyms';
 import { FIRM_LIST, rates } from '../../src/business/firms';
+import { DAY_LIMIT, SHIFTS } from '../../src/activities/shifts';
+import { REGULARS } from '../../src/activities/pubGames';
+import { repPrice } from '../../src/progress/reputation';
 import { PROPERTY_LIST, MONTH, marketRent, valueNow } from '../../src/realty/catalogue';
 import { businessStats } from '../../src/business/production';
 import type { StrainId } from '../../src/business/catalogue';
@@ -197,6 +200,12 @@ if (process.argv[1]?.endsWith('model.ts')) {
     const r = rates({ id: d.id, staff: 1 });
     console.log(`  ${d.name.padEnd(36)} ${gbp(d.price).padStart(11)} · ${gbp(r.takings - r.costs)}/h · pays back in ${(d.price / (r.takings - r.costs)).toFixed(0)} h`);
   }
+  console.log('SHIFTS (activities/shifts.ts; 8 game hours a day, a game hour is a minute of play)');
+  for (const d of Object.values(SHIFTS)) console.log(`  ${d.name.padEnd(36)} ${gbp(d.rate)} a game hour · ${gbp(d.rate * DAY_LIMIT)} a day at most${d.trouble ? ` · +${gbp(d.trouble.bonus)} some nights` : ''}`);
+  console.log('PUB GAMES (activities/pubGames.ts; each regular once a game day, stake doubled if you win)');
+  for (const r of REGULARS) console.log(`  ${r.name.padEnd(36)} stake ${gbp(r.stake)}`);
+  console.log('REPUTATION (progress/reputation.ts): shop prices by your name in the district');
+  console.log(`  legend ×${repPrice(80)} · respected ×${repPrice(50)} · known ×${repPrice(20)} · not welcome ×${repPrice(-20)} · hated ×${repPrice(-50)}`);
   console.log('HOURS AFTER THE TOWNS (market prices on the day; lettings bought in price order and let)');
   for (const [k, v] of Object.entries(r.hoursTo)) console.log(`  ${k.padEnd(36)} ${v.toFixed(1)} h`);
   console.log('POLICE');

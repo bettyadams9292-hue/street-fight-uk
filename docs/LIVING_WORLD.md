@@ -96,7 +96,7 @@ The full brief for C: a clock (morning, afternoon, evening, night) that drives l
 
 **D: activities and lifestyle.** Working shifts (done: bar work at Weatherspoons, van runs for Sofa So Good, door work at The Grand Gamble; `activities/shifts.ts`). Pool, darts and fruit machines in the pubs (done). Business ownership with running costs (done: five leases, `business/firms.ts`, the phone's Business app). Upstairs flats, rooftops and basements reached by stairs.
 
-**E: discovery and progression.** Hidden places found through rumours, phone messages and exploring. District reputation feeding prices, greetings and access. Economy model updates for every new earner.
+**E: discovery and progression.** Hidden places found through rumours, phone messages and exploring. District reputation feeding prices, greetings and access. Economy model updates for every new earner. (First step done: reputation per district with prices and greetings, `progress/reputation.ts`; rumours of unfound stashes by name, in Messages, the Heat app and on the map, `world/rumours.ts`; shifts, pub games and reputation printed by the economy model. Still to do: access gated by name.)
 
 **F: production polish.** Art and audio passes, a performance pass over the bigger town (draw calls, memory over long sessions), and checks on a real iPhone and iPad (device).
 

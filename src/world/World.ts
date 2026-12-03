@@ -1,4 +1,5 @@
 import { endGrapple } from '../combat/Grapple';
+import { greeting, repIn, tierOf } from '../progress/reputation';
 import { CELL } from './interiors';
 import { metroVisit, tickMetro, trainAt } from '../travel/metro';
 import { PLATFORM_X0, PLATFORM_X1, STAIRS_X, TRAIN_DOORS } from './metroLevels';
@@ -3055,8 +3056,18 @@ export class World {
   /** What each kind does with you about (only while things are calm and you're on foot). */
   private folk(c: { f: Fighter; brain: CivilianBrain }, frame: number, calm: boolean): void {
     const k = c.brain.kind;
-    if (k === 'ordinary') return;
     const p = this.player;
+    if (k === 'ordinary') {
+      // Ordinary folk say nothing to a stranger; once they know your name (progress/reputation.ts) they do.
+      if (!calm || c.f.isKO || this.folkDone.has(c.f) || this.mugged.has(c.f) || c.brain.activity === 'flee') return;
+      if (Math.abs(c.f.pos.x - p.pos.x) > 1.4 || Math.abs(c.f.pos.z - p.pos.z) > 1.0) return;
+      this.folkDone.add(c.f);
+      // Nobody's heard of you: nothing said, and nothing rolled (the folk dice stay as they were).
+      if (tierOf(repIn(this.progress)) === 'unknown') return;
+      const g = greeting(repIn(this.progress), this.progress.save.character.name, this.folkRng.next());
+      if (g && this.folkRng.next() < 0.45) this.folkSay(c.f, [g]);
+      return;
+    }
     const busy = !calm || !!this.duel || this.locked || this.progress.save.property.riding || c.brain.activity === 'flee' || this.mugged.has(c.f) || c.f.isKO;
     if (busy) {
       if (c.brain.seek) this.addictLeaves(c, null);
@@ -3083,8 +3094,11 @@ export class World {
     }
     if (this.folkDone.has(c.f) || dx > 1.4 || dz > 1.0) return;
     this.folkDone.add(c.f);
+    const standing = tierOf(repIn(this.progress));
+    const named = standing === 'unknown' ? null : greeting(repIn(this.progress), this.progress.save.character.name, this.folkRng.next());
     if (k === 'rough') {
-      if (this.folkRng.next() < 0.6) this.folkSay(c.f, ROUGH_LINES);
+      // Hard lads give a known name a nod, not lip.
+      if (this.folkRng.next() < 0.6) this.folkSay(c.f, named && (standing === 'respected' || standing === 'legend') ? [named] : ROUGH_LINES);
       return;
     }
     // Decent: a nod, and if you're in a bad way, plasters (once a trip).
@@ -3092,7 +3106,7 @@ export class World {
       this.helpedThisTrip = true;
       this.folkSay(c.f, DECENT_HELP);
       this.events.emit('folk:helped', { item: 'Plasters', qty: 2 });
-    } else if (this.folkRng.next() < 0.4) this.folkSay(c.f, DECENT_LINES);
+    } else if (this.folkRng.next() < 0.4) this.folkSay(c.f, named ? [named] : DECENT_LINES);
   }
 
   /** An addict gives up on you (or you've answered): a line, and off the other way. */

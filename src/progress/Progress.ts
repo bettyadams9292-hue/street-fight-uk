@@ -35,6 +35,7 @@ import { applyJewellery, clearJewelForSlot, defaultJewellery, sanitiseJewellery,
 import { defaultFinance, sanitiseFinance, type FinanceSave } from './finance';
 import { defaultPortfolio, sanitisePortfolio, type PortfolioSave } from '../realty/portfolio';
 import { defaultFirms, sanitiseFirms, type FirmsSave } from '../business/firms';
+import { repPrice, sanitiseRep, sanitiseRumours, type RumoursSave } from './reputation';
 import { newJobs, sanitiseJobs, type JobsSave } from '../jobs/save';
 import {
   GEAR_IDS,
@@ -198,6 +199,10 @@ export interface GameSave {
   portfolio: PortfolioSave;
   /** Businesses you hold the lease on (business/firms.ts). */
   firms?: FirmsSave;
+  /** Your name, district by district (progress/reputation.ts). */
+  rep?: Record<string, number>;
+  /** What locals have told you about (world/rumours.ts). */
+  rumours?: RumoursSave;
   /** The record of big money in and out (jewellery, property, rent). */
   finance: FinanceSave;
   /** Boss rewards that didn't fit in your pockets: they wait on the ground where they fell until you take them. */
@@ -366,6 +371,8 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     pantry: { fridge: [], cupboard: [] },
     jewellery: sanitiseJewellery(r.jewellery),
     portfolio: sanitisePortfolio(r.portfolio, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
+    rep: sanitiseRep(r.rep),
+    rumours: sanitiseRumours(r.rumours),
     firms: sanitiseFirms(r.firms, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
     finance: sanitiseFinance(r.finance),
     bossLoot: [],
@@ -1050,7 +1057,9 @@ export class Progress {
     const base = this.shop(id).priceMult;
     const sale = this.save.events.sale;
     const clock = this.save.clock ?? 0;
-    return sale && sale.shop === id && clock < sale.until ? base * sale.mult : base;
+    // Your name round here: respected, they knock a bit off; not welcome, they charge you for it.
+    const rep = repPrice(this.save.rep?.[this.here] ?? 0);
+    return (sale && sale.shop === id && clock < sale.until ? base * sale.mult : base) * rep;
   }
 
   shop(id: string): ShopState {
