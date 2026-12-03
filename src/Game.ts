@@ -1,5 +1,6 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
+import { addictScreen } from './ui/folkUI';
 import { interp } from './render/interp';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
@@ -1128,8 +1129,11 @@ export class Game {
     const firstVisit = !p.save.visited.includes(area);
     if (firstVisit) {
       p.save.visited.push(area);
-      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
-      if (doors.length) this.hud.toast(`On this street: ${doors.map((e) => LEVELS[e.to].name).join(', ')}. M for the map.`, 'item');
+      // Houses for sale all open into the one viewing level, which is named after whichever house was last
+      // shown: leave them out (they're on the map as listings), and name each place once.
+      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && e.to !== 'property' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
+      const names = [...new Set(doors.map((e) => LEVELS[e.to].name))];
+      if (names.length) this.hud.toast(`On this street: ${names.join(', ')}. M for the map.`, 'item');
       // A side street found: it goes on the map, and it's another way between the two streets it joins.
       if (isSideStreet(area)) this.hud.notify(`New street: ${level.name}. Another way through, on your map now.`, 'info');
     }
@@ -1522,6 +1526,8 @@ export class Game {
       ev.on('job:offer', ({ job, name }) => this.jobOffer(job, name)),
       // A street dealer (business/streetDealers.ts): buy off him, tax him or run him off.
       ev.on('dealer:talk', ({ district }) => this.streetDealer(district)),
+      ev.on('addict:ask', ({ name }) => this.addictAsk(name)),
+      ev.on('folk:helped', ({ item, qty }) => this.hud.toast(`A passer-by gave you ${qty} ${item.toLowerCase()}.`, 'item')),
       ev.on('dealer:down', ({ name, district }) => {
         this.hud.toast(`${name}’s down. His stash is on the floor, and ${district} is your corner now.`, 'cash');
         this.saveGame();
@@ -3225,6 +3231,29 @@ export class Game {
   }
 
   /** USE on a street dealer: the screen, and the World's side of what you pick. */
+  /** Someone after money or gear (world/streetFolk.ts). */
+  private addictAsk(him: string): void {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w) return;
+    this.state = 'paused';
+    this.touch.release();
+    this.input.flush();
+    this.updateTouchVisibility();
+    const close = (refused = true) => {
+      if (refused) w.addictRefuse();
+      this.ui.replaceAll(null);
+      this.resume();
+    };
+    this.ui.replaceAll(addictScreen(p, him, w.addictOffer(), (a) => {
+      if (a === 'refuse') return close();
+      if (a === 'sell') w.addictSell();
+      else if (w.addictGive(a.give)) this.audio.coins();
+      close(false);
+      this.saveGame();
+    }, () => close()));
+  }
+
   private streetDealer(district: string): void {
     const p = this.progress;
     const w = this.world;
