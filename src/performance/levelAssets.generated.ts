@@ -77,6 +77,7 @@ export const LEVEL_MODELS: Record<string, Record<string, readonly string[]>> = {
   ]
  },
  "car_park": {},
+ "car_park_roof": {},
  "casino": {
   "doors": [
    "door_panel"
@@ -323,6 +324,16 @@ export const LEVEL_MODELS: Record<string, Record<string, readonly string[]>> = {
   "doors": [
    "door_panel"
   ],
+  "security": [
+   "wall_dome"
+  ]
+ },
+ "pub_cellar": {
+  "security": [
+   "electric_box_broken"
+  ]
+ },
+ "pub_room": {
   "security": [
    "wall_dome"
   ]
