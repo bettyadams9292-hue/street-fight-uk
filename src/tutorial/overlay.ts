@@ -118,12 +118,20 @@ export class LessonOverlay {
   }
 
   private hotbarCheck = 0;
+  private measuredAt = 0;
 
   private clearHotbar(): void {
     const card = this.el;
     if (!card?.style || card.classList?.contains('off')) return;
-    // Measured every few frames: reading layout every frame costs on a phone.
-    if (this.hotbarCheck++ % 12 !== 0) return;
+    // Measured when a card goes up, and again a moment later once its layout has settled, and after a resize or a
+    // turn of the phone. Reading layout forces the page to lay itself out again: done every few frames for as long
+    // as a card was up, it was one of the biggest costs of a frame.
+    const size = typeof window !== 'undefined' ? window.innerWidth * 10000 + window.innerHeight : 0;
+    if (size !== this.measuredAt) {
+      this.measuredAt = size;
+      this.hotbarCheck = 0;
+    }
+    if (this.hotbarCheck > 24 || this.hotbarCheck++ % 12 !== 0) return;
     card.style.marginLeft = '';
     card.style.width = '';
     const bar = typeof document !== 'undefined' ? document.querySelector('.hotbar:not(.off)') : null;
