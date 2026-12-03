@@ -1,3 +1,4 @@
+import { Rng } from '../core/Rng';
 import { CELL } from '../world/interiors';
 import { buildMetroStation, type MetroView } from './metroStation';
 import { mergeParts } from './mergeParts';
@@ -383,6 +384,10 @@ export class LevelView {
       this.buildShopDoors(this.street.shopDoors);
       yield;
       this.buildApproved(this.street.approved);
+      if (this.street.backs.length) {
+        yield;
+        this.buildBacks(this.street.backs);
+      }
     } else this.buildGround();
     yield;
     // Carry the end facades on past the edges so the camera never sees a gap.
@@ -4446,42 +4451,86 @@ export class LevelView {
   }
 
   /**
-   * The mouth of a side street, in the gap the street plan leaves at a junction: the lane's own setts running
-   * back between brick end walls to the backs of the houses behind, a lamp on a bracket, and the street's name on
-   * a white plate on the corner, the British way. You see the way through before you turn into it.
+   * The mouth of a side street, in the gap the street plan leaves at a junction. From the main road it has to read as
+   * a street you could walk down, not a sign and a wall: the lane's setts run back 26 m with a gully down the middle;
+   * the front buildings' gable ends give way to back-yard walls with gates, bins and the backs of the houses set back
+   * behind them, rising floor on floor; bracket lamps down its length; and at the far end it comes out onto another
+   * street, lit, with the far side's fronts across it, so your eye goes down it and out.
    */
   private laneMouth(ex: ExitDef): void {
     const name = LEVELS[ex.to]?.name ?? ex.label;
     const g = JUNCTION_GAP;
     const z0 = this.back;
-    const depth = 7.5;
+    const depth = 26;
+    const rnd = new Rng(Math.round(ex.x * 100) + 17);
     const prev = this.building;
     this.building = 'lane';
     const setts = this.mat('#6c6862', 0.95);
     dress(setts, 'PavingStones036', { tint: '#6c6862' });
+    const gully = this.mat('#3e3b38', 0.9);
     const brick = this.mat('#7b4737', 0.92);
     dress(brick, 'Bricks005', { tint: '#7b4737' });
+    const soot = this.mat('#5e3a2e', 0.92);
+    dress(soot, 'Bricks005', { tint: '#5e3a2e' });
     const coping = this.mat('#8d8a84', 0.9);
+    const slate = this.mat('#3a3d42', 0.8);
     const glow = this.mat('#ffe2a8', 0.4, 0, { emissive: 0xffd590, emissiveIntensity: 0.9 });
+    const dark = this.mat('#1c1f24', 0.3, 0.1);
     const iron = this.mat('#17191c', 0.45, 0.5);
-    // The lane's floor, a touch below the pavement, back to the far wall.
-    this.box(g * 2, 0.06, depth, ex.x, -0.04, z0 - depth / 2, setts, false);
-    // Gable ends either side: the buildings' own side walls, carried back the length of the lane.
+    const gate = this.mat('#3d2e22', 0.85);
+    const binCols = ['#2d2f33', '#2d5a2d', '#2a3f7a', '#5a3a2a'];
+    // Floor: setts back to the street at the far end, a gully down the middle.
+    this.box(g * 2, 0.06, depth + 4, ex.x, -0.04, z0 - (depth + 4) / 2, setts, false);
+    this.box(0.22, 0.065, depth, ex.x, -0.035, z0 - depth / 2, gully, false);
     for (const side of [-1, 1]) {
       const wx = ex.x + side * (g - 0.16);
-      this.box(0.32, 5.2, depth, wx, 2.6, z0 - depth / 2, brick, true);
-      this.box(0.36, 0.12, depth, wx, 5.26, z0 - depth / 2, coping, false);
+      // The front buildings' gable ends: 3 m of tall wall at the mouth.
+      this.box(0.32, 6.2, 3, wx, 3.1, z0 - 1.5, brick, true);
+      this.box(0.36, 0.12, 3, wx, 6.26, z0 - 1.5, coping, false);
+      // Then the back yards: a 2 m wall with a gate every few metres, and the backs of the houses behind them.
+      let z = z0 - 3;
+      while (z > z0 - depth + 0.5) {
+        const run = 4.2 + rnd.next() * 1.4;
+        const zm = z - run / 2;
+        this.box(0.26, 2.0, run, wx, 1.0, zm, soot, true);
+        this.box(0.3, 0.08, run, wx, 2.04, zm, coping, false);
+        // A yard gate, and sometimes a bin out by it.
+        const gz = z - 0.9;
+        this.box(0.05, 1.8, 0.9, wx - side * 0.14, 0.92, gz, gate, false);
+        if (rnd.next() < 0.6) {
+          const bz = z - 1.9 - rnd.next() * 1.2;
+          this.box(0.55, 1.05, 0.6, wx - side * 0.45, 0.52, bz, this.mat(binCols[Math.floor(rnd.next() * binCols.length)], 0.6), false);
+        }
+        // The back of the house: set back across its yard, two storeys and a slate roof, a lit window or not.
+        const hx = wx + side * 2.6;
+        const h = 6 + rnd.next() * 1.5;
+        this.box(4.4, h, run - 0.1, hx, h / 2, zm, rnd.next() < 0.5 ? brick : soot, false);
+        this.box(4.6, 0.5, run, hx, h + 0.25, zm, slate, false);
+        for (const wy of [2.6, 4.9]) this.box(0.06, 0.9, 0.8, hx - side * 2.21, wy, zm + (rnd.next() - 0.5) * 1.2, rnd.next() < 0.35 ? glow : dark, false);
+        // A drainpipe down the back.
+        this.box(0.08, h, 0.08, hx - side * 2.24, h / 2, zm + run / 2 - 0.3, iron, false);
+        z -= run;
+      }
     }
-    // The backs of the houses at the far end: a wall, a yard door and a lit back window.
-    const zb = z0 - depth;
-    this.box(g * 2, 6, 0.3, ex.x, 3, zb - 0.15, brick, true);
-    this.box(0.9, 2.0, 0.06, ex.x - 0.6, 1.0, zb + 0.02, this.mat('#2d3b2f', 0.7), false);
-    this.box(0.8, 0.9, 0.05, ex.x + 0.7, 2.9, zb + 0.02, glow, false);
-    // A lamp on a bracket halfway down, lit (emissive only: no extra light for the shaders to be built for).
-    const ly = 3.6;
-    const lz = z0 - depth * 0.45;
-    this.box(0.5, 0.05, 0.05, ex.x - g + 0.55, ly + 0.25, lz, iron, false);
-    this.box(0.22, 0.18, 0.22, ex.x - g + 0.75, ly, lz, glow, false);
+    // Lamps on brackets down its length (emissive only: no extra lights for the shaders to be built for).
+    for (const [i, lz] of [z0 - 7, z0 - 16].entries()) {
+      const sx = i % 2 ? 1 : -1;
+      const bx = ex.x + sx * (g - 0.3);
+      this.box(0.5, 0.05, 0.05, bx - sx * 0.2, 3.85, lz, iron, false);
+      this.box(0.22, 0.18, 0.22, bx - sx * 0.4, 3.6, lz, glow, false);
+    }
+    // Out the far end: another street across it, lit, the fronts of the far side facing you.
+    const zf = z0 - depth - 4;
+    this.box(14, 0.06, 4, ex.x, -0.03, z0 - depth - 2, this.mat('#4a4a4c', 0.95), false);
+    this.box(14, 7.5, 0.4, ex.x, 3.75, zf - 0.2, brick, false);
+    this.box(14.2, 0.6, 0.6, ex.x, 7.6, zf - 0.2, slate, false);
+    for (let wx = ex.x - 6; wx <= ex.x + 6.01; wx += 2) {
+      this.box(1.0, 1.3, 0.05, wx, 4.6, zf + 0.02, rnd.next() < 0.5 ? glow : dark, false);
+      this.box(1.6, 2.2, 0.05, wx, 1.2, zf + 0.02, rnd.next() < 0.4 ? glow : dark, false);
+    }
+    // A lamp column on the far pavement, lighting it.
+    this.box(0.12, 4.2, 0.12, ex.x + 1.2, 2.1, zf + 1.0, iron, false);
+    this.box(0.4, 0.22, 0.4, ex.x + 1.2, 4.3, zf + 1.0, glow, false);
     // The street name on a plate on two short posts at the lane's corner, where no shopfront can stand in front of it.
     const t = signTexture(name.replace(/^The /, '').toUpperCase(), '#f7f5ee', '#16181c', { w: 640, h: 128 });
     const px = ex.x - g + 0.95;
@@ -4491,6 +4540,72 @@ export class LevelView {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
     plate.position.set(px, 1.72, pz);
     this.group.add(plate);
+    this.building = prev;
+  }
+
+  /**
+   * A back lane's own side (side streets, `District.backLane`): what you saw down the lane from the main road. Yards:
+   * a 2 m brick wall on the building line with a timber gate into each yard, and the backs of the houses across
+   * their yards behind it, two storeys under slate with drainpipes and a lit window here and there. Rear: the plain
+   * back of a club or a shop, a tall sooty wall with a steel door, its notice over it and a bulkhead light.
+   */
+  private buildBacks(backs: { x0: number; x1: number; kind: 'yards' | 'rear'; label: string }[]): void {
+    const prev = this.building;
+    this.building = 'lane';
+    const z0 = this.back;
+    const brick = this.mat('#7b4737', 0.92);
+    dress(brick, 'Bricks005', { tint: '#7b4737' });
+    const soot = this.mat('#5e3a2e', 0.92);
+    dress(soot, 'Bricks005', { tint: '#5e3a2e' });
+    const coping = this.mat('#8d8a84', 0.9);
+    const slate = this.mat('#3a3d42', 0.8);
+    const glow = this.mat('#ffe2a8', 0.4, 0, { emissive: 0xffd590, emissiveIntensity: 0.9 });
+    const dark = this.mat('#1c1f24', 0.3, 0.1);
+    const iron = this.mat('#17191c', 0.45, 0.5);
+    const gate = this.mat('#3d2e22', 0.85);
+    const steel = this.mat('#4a5058', 0.5, 0.6);
+    for (const b of backs) {
+      const rnd = new Rng(Math.round(b.x0 * 100) + 31);
+      const w = b.x1 - b.x0;
+      if (b.kind === 'rear') {
+        const h = 7.5;
+        this.box(w, h, 0.4, (b.x0 + b.x1) / 2, h / 2, z0 - 0.2, soot, true);
+        this.box(w + 0.1, 0.25, 0.5, (b.x0 + b.x1) / 2, h + 0.12, z0 - 0.2, coping, false);
+        const dx = b.x0 + w * (0.3 + rnd.next() * 0.4);
+        this.box(1.0, 2.1, 0.08, dx, 1.05, z0 + 0.02, steel, false);
+        this.box(0.25, 0.04, 0.06, dx + 0.3, 1.0, z0 + 0.08, iron, false);
+        this.box(0.3, 0.16, 0.12, dx, 2.45, z0 + 0.06, glow, false);
+        const t = signTexture(b.label, '#1a5e2a', '#ffffff', { w: 512, h: 128 });
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+        plate.position.set(dx, 2.8, z0 + 0.03);
+        this.group.add(plate);
+        // A few small barred windows high up, and pipes.
+        for (let x = b.x0 + 1.5; x < b.x1 - 1; x += 3 + rnd.next() * 2) this.box(0.8, 0.6, 0.05, x, 4.6 + rnd.next() * 1.5, z0 + 0.02, rnd.next() < 0.3 ? glow : dark, false);
+        this.box(0.1, h, 0.1, b.x1 - 0.4, h / 2, z0 + 0.06, iron, false);
+        continue;
+      }
+      // Yards: one per house, 4.2–5.6 m wide.
+      let x = b.x0;
+      while (x < b.x1 - 0.5) {
+        const run = Math.min(b.x1 - x, 4.2 + rnd.next() * 1.4);
+        const xm = x + run / 2;
+        this.box(run, 2.0, 0.26, xm, 1.0, z0 - 0.13, soot, true);
+        this.box(run, 0.08, 0.3, xm, 2.04, z0 - 0.13, coping, false);
+        const gx = x + 0.6 + rnd.next() * (run - 1.8);
+        this.box(0.9, 1.8, 0.05, gx + 0.45, 0.92, z0 + 0.01, gate, false);
+        this.box(0.06, 0.04, 0.08, gx + 0.75, 1.0, z0 + 0.06, iron, false);
+        // The back of the house, across its yard.
+        const h = 6 + rnd.next() * 1.5;
+        const hz = z0 - 2.6 - 2.2;
+        this.box(run - 0.1, h, 4.4, xm, h / 2, hz, rnd.next() < 0.5 ? brick : soot, false);
+        this.box(run, 0.5, 4.6, xm, h + 0.25, hz, slate, false);
+        for (const wy of [2.6, 4.9]) this.box(0.8, 0.9, 0.06, xm + (rnd.next() - 0.5) * (run - 1.6), wy, hz + 2.21, rnd.next() < 0.35 ? glow : dark, false);
+        this.box(0.08, h, 0.08, x + run - 0.3, h / 2, hz + 2.24, iron, false);
+        // A rear extension (the kitchen) out into some yards.
+        if (rnd.next() < 0.5) this.box(Math.min(2.4, run * 0.5), 2.8, 1.6, x + 1.4, 1.4, hz + 2.2 + 0.8, brick, false);
+        x += run;
+      }
+    }
     this.building = prev;
   }
 

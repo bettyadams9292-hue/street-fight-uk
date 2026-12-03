@@ -46,6 +46,7 @@ import { TutorialBrain, type LessonMode } from '../ai/TutorialBrain';
 import type { ItemStack } from '../items/Inventory';
 import { ITEMS, weaponItemId } from '../items/items';
 import { hash01 } from '../realty/catalogue';
+import { isJunction, JUNCTION_GAP } from './sideStreets';
 import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, folkKind, GIFT_STREET_HEAT, resistShift, ROUGH_LINES, STROLL } from './streetFolk';
 import { competition, dealerIn, rivalIn, takeCorner, taxOffer, type Dealer } from '../business/streetDealers';
 import { DRUG_DEFS, DRUGS, dealingOpen, dealsOnYou, recordSale, SALE_HEAT, streetPrice, takeFromPockets, undercoverChance, type Drug } from '../business/dealing';
@@ -75,6 +76,8 @@ import {
 
 export const PLAYER_ID = 1;
 const INTERACT_RANGE = 1.35;
+/** Steps of pushing up into a junction's mouth before you turn in (about a fifth of a second). */
+export const TURN_PUSH = 12;
 /** Energy a second while you sit on a bench (needs are 0–100). */
 export const SEAT_REST = 0.35;
 const CASH_RANGE = 0.75;
@@ -3605,6 +3608,7 @@ export class World {
     else if (p.pos.x >= b.maxX - 0.05 && cmd.moveX > 0.5) pushing = 'right';
     if (!pushing) {
       this.edgePush = 0;
+      this.turnIn(cmd);
       return;
     }
     const ex = this.level.exits.find((e) => e.kind === 'edge' && e.side === pushing);
@@ -3613,6 +3617,30 @@ export class World {
     if (ex.seam && !exitLocked(ex, this.progress)) return this.requestExit(ex);
     this.edgePush++;
     if (this.edgePush < 12) return;
+    if (exitLocked(ex, this.progress)) {
+      if (this.sim.frame - this.lockedMsgAt > 2 * SIM_HZ) {
+        this.lockedMsgAt = this.sim.frame;
+        this.events.emit('area:locked', { text: lockedMessage(ex, this.progress, this.level.id) });
+      }
+      return;
+    }
+    this.requestExit(ex);
+  }
+
+  /**
+   * Walk up into a junction's gap and you turn into the side street, the way you'd walk round a corner: no stopping
+   * to press USE. A short push against the back of the pavement in the mouth, so brushing past doesn't take you in.
+   */
+  private turnPush = 0;
+  private turnIn(cmd: CommandFrame): void {
+    const p = this.player;
+    const b = this.arena.bounds;
+    const ex = cmd.moveZ < -0.5 && p.pos.z <= b.minZ + 0.12 ? this.level.exits.find((e) => isJunction(e) && Math.abs(p.pos.x - e.x) < JUNCTION_GAP - 0.5) : undefined;
+    if (!ex) {
+      this.turnPush = 0;
+      return;
+    }
+    if (++this.turnPush < TURN_PUSH) return;
     if (exitLocked(ex, this.progress)) {
       if (this.sim.frame - this.lockedMsgAt > 2 * SIM_HZ) {
         this.lockedMsgAt = this.sim.frame;
