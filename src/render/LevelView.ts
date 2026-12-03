@@ -1365,7 +1365,9 @@ export class LevelView {
   private metro: MetroView | null = null;
   private metroStation(): void {
     const id = stationAt(this.level.id);
-    if (!id) return;
+    // Once: the frontage is cut round the way out, so this is asked for once a piece. A second station built
+    // beside the first had its own train, which nothing moved: the train that stood at the platform for ever.
+    if (!id || this.metro) return;
     this.metro = buildMetroStation(id, this.back);
     this.group.add(this.metro.group);
   }
