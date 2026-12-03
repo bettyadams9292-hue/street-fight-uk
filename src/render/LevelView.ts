@@ -384,6 +384,8 @@ export class LevelView {
       this.buildShopDoors(this.street.shopDoors);
       yield;
       this.buildApproved(this.street.approved);
+      yield;
+      this.backdrop();
       if (this.street.backs.length) {
         yield;
         this.buildBacks(this.street.backs);
@@ -4485,8 +4487,9 @@ export class LevelView {
     for (const side of [-1, 1]) {
       const wx = ex.x + side * (g - 0.16);
       // The front buildings' gable ends: 3 m of tall wall at the mouth.
-      this.box(0.32, 6.2, 3, wx, 3.1, z0 - 1.5, brick, true);
-      this.box(0.36, 0.12, 3, wx, 6.26, z0 - 1.5, coping, false);
+      // Thick, reaching out under the next building, so no sliver of sky shows between them.
+      this.box(1.0, 6.2, 3, wx + side * 0.34, 3.1, z0 - 1.5, brick, true);
+      this.box(1.04, 0.12, 3, wx + side * 0.34, 6.26, z0 - 1.5, coping, false);
       // Then the back yards: a 2 m wall with a gate every few metres, and the backs of the houses behind them.
       let z = z0 - 3;
       while (z > z0 - depth + 0.5) {
@@ -4531,14 +4534,14 @@ export class LevelView {
     // A lamp column on the far pavement, lighting it.
     this.box(0.12, 4.2, 0.12, ex.x + 1.2, 2.1, zf + 1.0, iron, false);
     this.box(0.4, 0.22, 0.4, ex.x + 1.2, 4.3, zf + 1.0, glow, false);
-    // The street name on a plate on two short posts at the lane's corner, where no shopfront can stand in front of it.
-    const t = signTexture(name.replace(/^The /, '').toUpperCase(), '#f7f5ee', '#16181c', { w: 640, h: 128 });
-    const px = ex.x - g + 0.95;
-    const pz = z0 + 0.22;
-    for (const dx of [-0.66, 0.66]) this.box(0.05, 1.9, 0.05, px + dx, 0.95, pz - 0.03, iron, false);
-    this.box(1.5, 0.36, 0.04, px, 1.72, pz - 0.03, this.mat('#16181c', 0.5), false);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
-    plate.position.set(px, 1.72, pz);
+    // The street name on a small plate fixed to the corner, as British street names are: white, black lettering, a
+    // thin black border, at head height on the building beside the lane, not a board on posts.
+    const t = signTexture(name.replace(/^The /, '').toUpperCase(), '#f7f5ee', '#16181c', { w: 512, h: 112 });
+    const px = ex.x - g - 0.75;
+    const pz = this.back + 0.08;
+    this.box(0.98, 0.24, 0.03, px, 2.55, pz - 0.02, this.mat('#16181c', 0.5), false);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.19), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+    plate.position.set(px, 2.55, pz);
     this.group.add(plate);
     this.building = prev;
   }
@@ -4549,6 +4552,47 @@ export class LevelView {
    * their yards behind it, two storeys under slate with drainpipes and a lit window here and there. Rear: the plain
    * back of a club or a shop, a tall sooty wall with a steel door, its notice over it and a bulkhead light.
    */
+  /**
+   * The town behind the street: a row of plain buildings well back from the frontage, so a gap between two of the
+   * kit's buildings (a yard, a hoarding, a car park) shows more town behind it, not the sky's flat void. Left out
+   * across a junction, where you look down the side street, and across a subway stairwell. Cheap: a few boxes in
+   * two materials, merged with the rest of the level.
+   */
+  private backdrop(): void {
+    if (this.level.deep) return;
+    const prev = this.building;
+    this.building = 'backdrop';
+    const zf = this.back - 12;
+    const rnd = new Rng(hash(`${this.level.id}:backdrop`));
+    const mats = ['#6e4536', '#5a3b30', '#7a6a5c', '#5f5a55'].map((c) => {
+      const m = this.mat(c, 0.95);
+      dress(m, c === '#7a6a5c' || c === '#5f5a55' ? 'Concrete034' : 'Bricks005', { tint: c });
+      return m;
+    });
+    const roof = this.mat('#34373c', 0.85);
+    const win = this.mat('#2a2f38', 0.4, 0.1);
+    const lit = this.mat('#ffe2a8', 0.4, 0, { emissive: 0xffd590, emissiveIntensity: 0.6 });
+    const holes = this.level.exits.filter((e) => isJunction(e) || isSubwayStairs(this.level, e)).map((e) => e.x);
+    let x = this.X0 - 6;
+    while (x < this.X1 + 6) {
+      const w = 6 + rnd.next() * 8;
+      const xm = x + w / 2;
+      if (!holes.some((hx) => Math.abs(hx - xm) < w / 2 + JUNCTION_GAP + 0.5)) {
+        const h = 9 + rnd.next() * 9;
+        const d = 8;
+        this.box(w - 0.2, h, d, xm, h / 2, zf - d / 2, mats[Math.floor(rnd.next() * mats.length)], false);
+        this.box(w, 0.5, d + 0.2, xm, h + 0.25, zf - d / 2, roof, false);
+        // A few windows on the face that shows.
+        for (let fy = 3; fy < h - 1.5; fy += 3) for (let fx = x + 1.2; fx < x + w - 1; fx += 2.2) {
+          if (rnd.next() < 0.35) continue;
+          this.box(1.0, 1.3, 0.05, fx, fy, zf + 0.03, rnd.next() < 0.18 ? lit : win, false);
+        }
+      }
+      x += w;
+    }
+    this.building = prev;
+  }
+
   private buildBacks(backs: { x0: number; x1: number; kind: 'yards' | 'rear'; label: string }[]): void {
     const prev = this.building;
     this.building = 'lane';

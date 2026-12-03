@@ -974,12 +974,18 @@ img.title-art { display: block; width: auto; max-width: 100%; object-fit: contai
 .job-bar { height: 8px; background: var(--pit); box-shadow: inset 0 0 0 1px rgba(242, 240, 232, 0.14); margin: 4px 0; }
 .job-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); }
 .job-marks { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
-.job-mark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; font-family: var(--head); font-weight: 900; font-size: 20px; line-height: 1; color: var(--ink); background: #ffd23d; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5)); animation: job-bob 1.4s ease-in-out infinite; }
-.job-mark.target { background: var(--accent); width: 20px; height: 20px; }
+/* Each mark is its own composited layer, moved by transform and bobbed with the separate translate property: no
+   clip-path, filter or animated margin on a moving element, which left trails of copies across the screen on iPhone. */
+.job-mark { position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; isolation: isolate; will-change: transform; backface-visibility: hidden; font-family: var(--head); font-weight: 900; font-size: 20px; line-height: 1; color: var(--ink); animation: job-bob 1.4s ease-in-out infinite; }
+.job-mark::before { content: ''; position: absolute; inset: 4px; z-index: -1; background: #ffd23d; border-radius: 3px; transform: rotate(45deg); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.job-mark.target { width: 20px; height: 20px; }
+.job-mark.target::before { background: var(--accent); inset: 3px; }
 .job-mark.target::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sign-white); }
-.job-mark.dealer { background: #8a3fd1; color: var(--sign-white); width: 22px; height: 22px; font-size: 15px; clip-path: none; border-radius: 4px; }
-.job-mark.punter { background: #2fbf5a; color: var(--ink); width: 22px; height: 22px; font-size: 15px; clip-path: none; border-radius: 50%; }
-@keyframes job-bob { 50% { margin-top: -5px; } }
+.job-mark.dealer { color: var(--sign-white); width: 22px; height: 22px; font-size: 15px; }
+.job-mark.dealer::before { background: #8a3fd1; inset: 0; transform: none; border-radius: 4px; }
+.job-mark.punter { color: var(--ink); width: 22px; height: 22px; font-size: 15px; }
+.job-mark.punter::before { background: #2fbf5a; inset: 0; transform: none; border-radius: 50%; }
+@keyframes job-bob { 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) { .job-mark { animation: none; } }
 /* The phone's Jobs app */
 .ph-contact { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -3366,3 +3372,52 @@ body.roam .tc2 .tc-use { bottom: calc(var(--safe-b) + 44px + var(--tc-unit, 1) *
   .screen.shop-screen .shop-head h2 { display: flex !important; align-items: center; gap: 12px; margin: 0 !important; }
   .screen.vn-themed.vn-logo.shop-screen .shop-head h2::before { height: 28px !important; width: calc(28px * var(--vn-logo-ar, 4)) !important; margin: 0 !important; }
 }
+
+/* ----------------------------------------------------------------------------
+   UI pass 3: pockets and bag, the jewellery box tab, the character screen.
+   ---------------------------------------------------------------------------- */
+/* Every close button in the game: the glass × (was the painted red-and-white icon on some screens). */
+.screen .icon-btn[aria-label="Close"] { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; box-shadow: none !important; clip-path: none !important; }
+.screen .icon-btn[aria-label="Close"] > * { display: none !important; }
+.screen .icon-btn[aria-label="Close"]::before, .screen .icon-btn[aria-label="Close"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; border-radius: 1px; background: #f2f2f6; }
+.screen .icon-btn[aria-label="Close"]::before { transform: translate(-50%, -50%) rotate(45deg); }
+.screen .icon-btn[aria-label="Close"]::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.screen .icon-btn[aria-label="Close"]:hover, .screen .icon-btn[aria-label="Close"]:focus-visible { background: rgba(255, 255, 255, 0.16) !important; }
+/* Key hints only where there are keys. */
+.touch-ui .pf-keys { display: none; }
+
+/* The character's picture: the frame is the same dark as the picture, so it reads as one stage, not a strip. */
+.profile-screen .icon-btn[aria-label="Close"] { margin-left: auto; }
+.pf-portrait { background: #121418 !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important; border-radius: 12px !important; }
+
+/* Pockets & bag. */
+.inv-screen .inv-top h2 { font-size: clamp(26px, 2.6vw + 12px, 40px); }
+.inv-screen .inv-tab { border-radius: 999px !important; padding: 6px 14px !important; box-shadow: none !important; outline: 0 !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; background: rgba(255, 255, 255, 0.05) !important; color: rgba(242, 242, 246, 0.72) !important; }
+.inv-screen .inv-tab.on { background: #f2f2f6 !important; color: #111 !important; border-color: transparent !important; }
+.inv-screen .inv-tab img { width: 22px; height: 22px; }
+.inv-screen .inv-tab.focused, .inv-screen .inv-tab:focus-visible { box-shadow: 0 0 0 2px var(--accent) !important; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .inv-screen .inv-top { padding-top: 4px; padding-bottom: 6px; margin-bottom: 6px; }
+  .inv-screen .inv-top h2 { font-size: 24px; }
+  .inv-screen .inv-top h2 img { width: 28px; height: 28px; }
+  .inv-screen .inv-tabs { margin-bottom: 6px; }
+  .profile-screen .pf-portrait { height: min(46vh, 220px); }
+  .profile-screen .pf-name { font-size: 34px; }
+}
+
+/* ----------------------------------------------------------------------------
+   UI pass 4–5: settings and saves.
+   Settings rows: the name in plain type on the left, the value between its arrows on the right with its note
+   under it (no brush lettering row after row, nothing running off the screen).
+   ---------------------------------------------------------------------------- */
+.setting-row { font: 500 15px/1.3 var(--ui2) !important; padding: 8px 0 !important; border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important; }
+.setting-row .name { font: 600 15px/1.3 var(--ui2); color: #f2f2f6; letter-spacing: 0; text-transform: none; }
+.setting-row .cycle { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 10px !important; border-radius: 10px !important; background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; box-shadow: none !important; text-align: center; font: inherit !important; color: #f2f2f6 !important; white-space: normal !important; overflow: hidden; }
+.setting-row .cycle.focused, .setting-row .cycle:focus-visible { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) !important; outline: 0; }
+.setting-row .cycle-arrow { flex: none; font: 600 20px/1 var(--ui2); color: var(--accent); padding: 0 2px; }
+.setting-row .cycle-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.setting-row .cycle-val { font: 700 15px/1.2 var(--ui2); }
+.setting-row .cycle-note { display: block; font: 400 12px/1.3 var(--ui2); color: rgba(242, 242, 246, 0.6); white-space: normal; text-align: center; }
+.sv-card .sv-intro { margin: 4px 0 12px; font: 400 13px/1.45 var(--ui2); color: rgba(242, 242, 246, 0.66); }
+/* A screen opened from the pause menu (settings, saves, moves) covers it: the pause menu's card and list don't show through. */
+.screen.pause-menu.hg-pause:not(.active) { visibility: hidden; }
