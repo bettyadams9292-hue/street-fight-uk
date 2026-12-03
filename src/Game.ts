@@ -3442,7 +3442,8 @@ export class Game {
     if (s.quality === 'low') void loadCharacterModels();
     this.renderer.setLighting(s.lighting);
     this.renderer.hitboxes.visible = s.showHitboxes;
-    this.hud.setFpsVisible(s.showFps);
+    // No frame-rate counter in the game (Leeko's rule): the old setting is ignored.
+    this.hud.setFpsVisible(false);
     this.updateTouchVisibility();
   }
 
