@@ -4,7 +4,7 @@ import { PRIORITY } from '../performance/requests';
 import { addJob, BACKGROUND_BUDGET_MS, runBackground, type JobHandle } from '../performance/scheduler';
 import { PerfStats } from '../performance/perfStats';
 import { humanSpecFor, humansOn } from './human/HumanRig';
-import { buildHumanLater, humanBuilt } from './human/HumanBuilder';
+import { buildHumanLater, humanBuilt, humanSpecLoaded } from './human/HumanBuilder';
 import * as THREE from 'three';
 import { clockOf } from '../world/clock';
 import { daylight } from '../world/daylight';
@@ -211,7 +211,8 @@ export class GameRenderer {
     this.applyAtmosphere(world);
     this.cameraRig.resetWorld();
     this.applyQuality(this.quality);
-    for (const f of world.sim.fighters) this.addFighter(f);
+    // You and your crew now; anyone else whose clothes aren't in yet comes on a moment later (syncFighters).
+    for (const f of world.sim.fighters) if (f.team === 'player' || this.lookLoaded(f)) this.addFighter(f);
     if (this.levelView.street) {
       this.ensureLampPool();
       this.streamNeighbours(world);
@@ -600,6 +601,12 @@ export class GameRenderer {
    * building them here was a stall of a tenth of a second or more on a phone. You and your crew never wait,
    * and nor does anyone already there when an area opens (built during the fade, in attachWorld).
    */
+  /** Everything this person wears has loaded (or they aren't a MakeHuman person): they can be built now. */
+  private lookLoaded(f: Fighter): boolean {
+    const spec = humansOn() ? humanSpecFor(f.appearance, !!f.background) : null;
+    return !spec || humanSpecLoaded(spec);
+  }
+
   private readyToShow(f: Fighter): boolean {
     const st = this.lookState.get(f.id);
     if (st) return st === 'now';
