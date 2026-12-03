@@ -13,6 +13,7 @@ import { ITEMS } from '../../src/items/items';
 import { pawnOffer } from '../../src/items/shops';
 import { UPGRADES, STYLE_LESSONS, MOVE_UNLOCKS as TECHNIQUES } from '../../src/progress/catalogue';
 import { STYLE_CASH } from '../../src/training/styleGyms';
+import { FIRM_LIST, rates } from '../../src/business/firms';
 import { PROPERTY_LIST, MONTH, marketRent, valueNow } from '../../src/realty/catalogue';
 import { businessStats } from '../../src/business/production';
 import type { StrainId } from '../../src/business/catalogue';
@@ -191,6 +192,11 @@ if (process.argv[1]?.endsWith('model.ts')) {
   for (const b of r.business) console.log(`  ${b.name}: spend ${gbp(b.spend)} · ${gbp(b.perHour)}/h · pays back in ${b.payback.toFixed(1)} h`);
   console.log('RENT (going rate, per hour of play)');
   for (const p of r.rentPerHour) console.log(`  ${p.name.padEnd(36)} ${gbp(p.price).padStart(11)} · ${gbp(p.perHour)}/h · pays back in ${p.payback.toFixed(0)} h`);
+  console.log('BUSINESSES YOU OWN (normal staff, till emptied; business/firms.ts)');
+  for (const d of FIRM_LIST) {
+    const r = rates({ id: d.id, staff: 1 });
+    console.log(`  ${d.name.padEnd(36)} ${gbp(d.price).padStart(11)} · ${gbp(r.takings - r.costs)}/h · pays back in ${(d.price / (r.takings - r.costs)).toFixed(0)} h`);
+  }
   console.log('HOURS AFTER THE TOWNS (market prices on the day; lettings bought in price order and let)');
   for (const [k, v] of Object.entries(r.hoursTo)) console.log(`  ${k.padEnd(36)} ${v.toFixed(1)} h`);
   console.log('POLICE');

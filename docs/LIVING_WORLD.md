@@ -94,7 +94,7 @@ Decided (Leeko, 28 Nov): the business clocks (the grow, the prep table, rent, gy
 
 The full brief for C: a clock (morning, afternoon, evening, night) that drives lighting, opening hours (shutters, lit signs, hours on the map card), who's about, and police patterns. NPC schedules computed cheaply for unloaded streets. Recurring characters who remember you. A data-driven event system (street fights, shifts, markets, sales, broken-down vans) with cooldowns and no repeats on the same spot.
 
-**D: activities and lifestyle.** Working shifts (warehouse, deliveries, door work) built on the jobs system. Pool, darts and fruit machines in the pubs. Business ownership on the property system, with running costs. Upstairs flats, rooftops and basements reached by stairs.
+**D: activities and lifestyle.** Working shifts (warehouse, deliveries, door work) built on the jobs system. Pool, darts and fruit machines in the pubs. Business ownership with running costs (done: five leases, `business/firms.ts`, the phone's Business app). Upstairs flats, rooftops and basements reached by stairs.
 
 **E: discovery and progression.** Hidden places found through rumours, phone messages and exploring. District reputation feeding prices, greetings and access. Economy model updates for every new earner.
 

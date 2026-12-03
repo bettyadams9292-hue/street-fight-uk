@@ -6,6 +6,7 @@
  * your bank's app (Califax or Lloyd's THC, picked in CaliStore: your money and where it went), Jobs (what to do next) and Home (edit your house, when you're in it).
  * Map, Me and Crew and Settings open inside it (your pockets and bag are on you, not on the phone), like the bigger apps on a real phone.
  */
+import { ARREARS_HOURS, buyFirm, buyRefusal, CCTV_PRICE, collectTill, fitCctv, FIRM_LIST, FIRMS, firmsOpen, gbp, newsText, ownedFirm, ownedFirms, rates, RESALE, sellFirm, setStaff, settleFirms, STAFF, TILL_MINUTES, type FirmId, type FirmResult } from '../../business/firms';
 import { BANKS, OTHER_BANK_FEE } from '../../money/atm';
 import { BANK_PITCH, BRANCH_OF, accountNumber, chooseBank, myBank } from '../../money/banking';
 import { h } from '../dom';
@@ -74,7 +75,7 @@ export interface PhoneDeps {
   sound(kind: 'open' | 'close' | 'tap'): void;
 }
 
-export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'wiki';
+export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'wiki' | 'firms';
 
 interface AppDef {
   id: string;
@@ -389,6 +390,7 @@ export class Phone {
       ...this.bankApp(),
       { id: 'jobs', name: 'Jobs', icon: 'target_skull', open: () => this.go('jobs') },
       { id: 'heat', name: 'Heat', icon: 'police', open: () => ((this.kerriganSaid = ''), this.go('heat')) },
+      ...(firmsOpen(this.d.progress()!) ? [{ id: 'firms', name: 'Business', icon: 'briefcase', open: () => ((this.firmSaid = ''), this.go('firms')) }] : []),
       { id: 'crew', name: 'Crew', icon: 'crew', open: () => this.launch(() => this.d.openMe('crew'), 'Crew') },
       { id: 'me', name: 'Me', icon: 'fist', open: () => this.launch(() => this.d.openMe('character'), 'Me') },
       { id: 'house', name: 'Home', icon: 'house', open: () => this.go('house') },
@@ -432,8 +434,8 @@ export class Phone {
   // ---- apps --------------------------------------------------------------------------------------
 
   private appScreen(app: AppId): HTMLElement {
-    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', wiki: 'GraftWiki' };
-    const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : this.house();
+    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', wiki: 'GraftWiki', firms: 'Business' };
+    const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : app === 'firms' ? this.firms() : this.house();
     return h(
       'div',
       { class: `ph-appview view-${app}` },
@@ -640,6 +642,71 @@ export class Phone {
       out.push(h('div', { class: 'ph-sec', text: 'Statement' }));
       for (const l of lines) out.push(h('div', { class: 'ph-line' }, h('span', { text: l.what }), l.amount ? h('b', { class: l.amount > 0 ? 'ph-in' : 'ph-out', text: `${l.amount > 0 ? '+' : '−'}${money(Math.abs(l.amount))}` }) : null));
     }
+    return out;
+  }
+
+  /** The last thing the Business app said (a refusal or what happened). */
+  private firmSaid = '';
+  private firmSellArmed: FirmId | null = null;
+
+  /** Your businesses: tills, costs, staff, cameras; and the ones for sale (business/firms.ts). */
+  private firms(): HTMLElement[] {
+    const p = this.d.progress()!;
+    const news = settleFirms(p);
+    if (news.length) this.d.saved();
+    const out: HTMLElement[] = [];
+    const act = (r: FirmResult | null, done: string) => {
+      this.firmSaid = r && !r.ok ? r.reason : done;
+      if (!r || r.ok) this.d.saved();
+      this.d.sound('tap');
+      this.render();
+    };
+    for (const n of news) out.push(h('p', { class: `ph-warn${n.kind === 'full' ? ' soft' : ''}`, text: newsText(n) }));
+    if (this.firmSaid) out.push(h('p', { class: 'ph-small ph-said', text: this.firmSaid }));
+    const mine = ownedFirms(p);
+    if (mine.length) out.push(h('div', { class: 'ph-sec', text: 'Yours' }));
+    for (const hd of mine) {
+      const d = FIRMS[hd.id];
+      const r = rates(hd);
+      const here = p.here === d.district;
+      const full = hd.till >= r.till;
+      out.push(h('div', { class: 'ph-card ph-firm' },
+        h('div', { class: 'ph-firm-head' }, h('b', { text: d.name }), h('span', { text: `${d.kind}, ${d.district}` })),
+        h('div', { class: 'ph-firm-till' },
+          h('span', { text: full ? 'Till full: stopped taking' : 'In the till' }),
+          h('b', { class: full ? 'ph-out' : 'ph-in', text: `${gbp(hd.till)} of ${gbp(r.till)}` }),
+          h('span', { class: 'ph-heat-bar' }, h('i', { style: `width:${Math.min(100, (hd.till / r.till) * 100)}%` })),
+        ),
+        h('div', { class: 'ph-split' },
+          h('div', {}, h('span', { text: 'Takings' }), h('b', { text: `${gbp(r.takings)}/h` })),
+          h('div', {}, h('span', { text: 'Costs (from your bank)' }), h('b', { text: `${gbp(r.costs)}/h` })),
+        ),
+        hd.arrears > 0 ? h('p', { class: 'ph-warn', text: `${gbp(hd.arrears)} in arrears: put money in your bank or empty the till. Past ${gbp(r.costs * ARREARS_HOURS)} the landlord takes it back.` }) : null,
+        h('div', { class: 'ph-chips' }, ...STAFF.map((st, i) => h('button', { class: `ph-chip${hd.staff === i ? ' on' : ''}`, onclick: () => { setStaff(p, hd.id, i as 0 | 1 | 2); act(null, `${d.name}: ${st.name.toLowerCase()} from now on.`); } }, st.name))),
+        h('div', { class: 'ph-firm-btns' },
+          h('button', { class: 'ph-btn', disabled: !here || hd.till < 1, onclick: () => { const x = collectTill(p, hd.id); act(x, x.ok ? `${gbp(x.amount)} from the till into your pocket.` : ''); } }, here ? 'Empty the till' : `In ${d.district}`),
+          hd.cctv ? h('span', { class: 'ph-small', text: 'CCTV fitted' }) : h('button', { class: 'ph-btn ghost', onclick: () => { const x = fitCctv(p, hd.id); act(x, 'Cameras up: robbers think twice now.'); } }, `CCTV ${gbp(CCTV_PRICE)}`),
+          h('button', { class: 'ph-btn ghost', onclick: () => {
+            if (this.firmSellArmed !== hd.id) { this.firmSellArmed = hd.id; this.firmSaid = `Sell the lease for ${gbp(Math.round(hd.paid * RESALE))}? Tap Sell again.`; return this.render(); }
+            this.firmSellArmed = null;
+            const x = sellFirm(p, hd.id);
+            act(x, x.ok ? `Sold. ${gbp(x.amount)} into your bank.` : '');
+          } }, this.firmSellArmed === hd.id ? 'Sure?' : 'Sell'),
+        ),
+        h('p', { class: 'ph-small', text: `Taken ${gbp(hd.taken)}, costs paid ${gbp(hd.spent)}, lease ${gbp(hd.paid)}.` }),
+      ));
+    }
+    const forSale = FIRM_LIST.filter((d) => !ownedFirm(p, d.id));
+    if (forSale.length) out.push(h('div', { class: 'ph-sec', text: 'Leases for sale' }));
+    for (const d of forSale) {
+      const why = buyRefusal(p, d.id);
+      const r = rates({ id: d.id, staff: 1 });
+      out.push(h('div', { class: 'ph-row ph-firm-sale' },
+        h('div', { class: 'ph-what' }, h('b', { text: `${d.name}, ${d.district}` }), h('span', { text: `${d.blurb} About ${gbp(r.takings)} an hour in, ${gbp(r.costs)} out.` }), why ? h('small', { class: 'ph-why', text: why }) : null),
+        h('button', { class: 'ph-btn', disabled: !!why, onclick: () => { const x = buyFirm(p, d.id); act(x, x.ok ? `${d.name} is yours. The manager’s got the keys; empty the till when you’re round here.` : ''); } }, gbp(d.price)),
+      ));
+    }
+    out.push(h('p', { class: 'ph-small', text: `A manager runs each one while you play. The till holds ${TILL_MINUTES} minutes of trading: empty it in person, anywhere in that district. Costs go out of your bank whether the till’s full or not.` }));
     return out;
   }
 
