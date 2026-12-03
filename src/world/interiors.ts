@@ -245,6 +245,10 @@ const pub: LevelDef = {
       id: 'bar', x: 6.5, z: 0.2, label: 'Order at the bar (Ray)', shop: 'pub',
       npc: { name: 'Ray', seed: 2210, body: 'male', top: 'tshirt', topColour: '#2b2e35', dz: -1.65 },
     },
+    // Pub games (activities/pubGames.ts): the fruit machine, pool against a regular, the dartboard.
+    { id: 'pub_fruit', x: 10.2, z: -0.55, label: 'Play the fruit machine' },
+    { id: 'pub_pool', x: 14.2, z: 1.45, label: 'Play pool (for a stake)' },
+    { id: 'pub_darts', x: 15.9, z: -0.6, label: 'Play darts (for a stake)' },
     // Terry Walsh, the fixer, against the wall by the door: jobs (src/jobs).
     contactStation('terry', 3.5, -0.6, -0.95),
     ...COMPANION_LIST.map((c, i) => ({
@@ -688,7 +692,7 @@ const DECOR: Record<string, PropDef[]> = {
     D('chalkboardMenu', 2.4, 2.1), D('pubBooth', 0.6, 2.9, { rot: 3 }), D('pubBooth', 0.6, 4.6, { rot: 3 }),
     ...poseur(8.4, 5.1), ...poseur(13.0, 5.1), ...poseur(18.6, 5.2), ...poseur(23.8, 2.3), ...poseur(33.0, 5.1),
     D('kegRack', 36.2, 5.3, { rot: 1 }), D('pottedTree', 36.4, 2.2), D('f03_27', 28.4, 2.1),
-    W('pubDartboard', 24.0, 1.25), W('wallClock', 12.0, 2.25),
+    W('pubDartboard', 15.9, 1.6), W('wallClock', 12.0, 2.25),
   ],
   casino: [D('pottedTree', 1.2, 2.4), D('pottedTree', 25.2, 5.1), D('f05_12', 8.4, 5.0), D('f02_13', 10.1, 5.0)],
   estate_agent: [D('f03_22', 12.7, 2.1), D('f03_22', 13.3, 2.1), D('pottedTree', 13.4, 5.0), D('f01_21', 1.6, 2.6)],

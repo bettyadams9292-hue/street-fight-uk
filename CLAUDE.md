@@ -141,6 +141,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Street events.** `src/world/events.ts` (`EVENTS`, `save.events`, `docs/LIVING_WORLD.md` C4): happy hour, sales, plain clothes, scraps, chucking-out time, dropped wallets; at most one a visit (`World.setUpEvent`), said by `Game` on arrival. Shop prices go through `Progress.priceMult(shop)` (its mark-up times any sale on), never `shop().priceMult` directly. New event: one entry in `EVENTS` and its effect in `setUpEvent`. `tests/events.test.ts`.
 
+**Pub games.** `src/activities/pubGames.ts`, `ui/pubGamesUI.ts`: at Weatherspoons, darts (three visits of three, stop the marker on the board: bull, treble 20…) and pool (stop the power in the green; seven and the black, they shoot when you miss) against a regular for their stake (Old Pete £5, Shaun £10, Big Deb £20, steadier the more is on it), winner takes both, each once a game day (`save.events.played`); the fruit machine plays the casino's slots. Stations `pub_darts`, `pub_pool`, `pub_fruit`. `tests/pubGames.test.ts`.
+
 **Heat.** `src/progress/heat.ts`: police, locals and gang heat per district, what raises it (`HEAT`), how fast it cools, and the thresholds. Raise it with `Progress.addHeatOf`, never by writing `save.heat`.
 
 **Loading and performance** (`src/performance/`, PR #98).
@@ -398,6 +400,9 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - UI pass 7 (to merge): clothes shops on a phone held sideways put the rails and the piece you've picked side by side on the left 61%, each scrolling, so the try-on set shows on the right (the grid had covered it, the details off the bottom). The fight result and game-over cards were checked at both sizes and left as they are.
 - Street events (to merge): Living World C4, six events (see Street events).
 - Ground behind the street (to merge): the gaps between buildings had no floor, so their ground was the sky's colour; `LevelView.backdrop` now lays plain ground from the building line back past the backdrop, just under street level, left open over subway stairwells.
+- #153: UI pass 7: clothes shops on a phone held sideways put the rails and the piece you've picked side by side on the left 61%, each scrolling, so the try-on set shows on the right (the grid had covered it, the details off the bottom). The fight result and game-over cards were checked at both sizes and left as they are.
+- #154: street events: Living World C4, six events (see Street events).
+- Pub games (to merge): Living World D, first step: darts, pool and the fruit machine at Weatherspoons (see Pub games).
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 

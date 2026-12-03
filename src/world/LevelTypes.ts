@@ -244,6 +244,7 @@ export type StationId =
   | 'wardrobe' | 'mirror' | 'gym' | 'sparring' | 'kitchen' | 'garage' | 'sofa' | 'contacts' | 'tin' | 'storage'
   | 'clothes_counter' | 'changing' | 'barber_chair' | 'tattoo_chair' | 'atm' | 'bank_counter' | 'metro_gates' | 'metro_board' | 'metro_train' | 'pawn_counter' | 'cash_hatch' | 'front_desk' | 'bar'
   | 'planner' | 'bike_rack' | 'car' | 'bike' | 'furniture_counter' | 'car_counter' | 'bike_counter'
+  | 'pub_darts' | 'pub_pool' | 'pub_fruit'
   | 'casino_slots' | 'casino_roulette' | 'casino_blackjack' | 'casino_cashier'
   | 'terminal' | 'grow_counter' | 'grow_display'
   | 'computer' | 'train' | 'style_coach' | 'style_drill' | 'recruit' | 'gym_counter'
