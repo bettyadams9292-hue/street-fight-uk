@@ -82,6 +82,9 @@ export function backWallZ(level: LevelDef): number {
   return level.bounds.minZ - 0.55;
 }
 
+/** Indoor fittings baked together once built (see the props loop in `build`): nothing hides, moves or animates them. */
+const STILL_PROPS: ReadonlySet<string> = new Set(['slot_machine', 'fruit_machine', 'pub_table', 'bar', 'blackjack_table', 'casino_cage', 'prize_podium', 'pool_table', 'dj_booth', 'jukebox', 'shop_counter', 'shop_shelf', 'display_cabinet', 'glass_counter', 'shop_rail']);
+
 const STREET_THEMES: Theme[] = ['estate', 'high_street', 'city', 'residential', 'leisure', 'stadium', 'nightlife', 'ind_estate'];
 
 /**
@@ -436,6 +439,9 @@ export class LevelView {
     if (!this.street && themeProfile(lvl.theme).skyline !== 'none') this.buildSkyline();
     for (const w of lvl.walls ?? []) this.buildWall(w);
     const decor: ApprovedPlacement[] = [];
+    // Fittings indoors that never move, hide or light up on their own (slot rows, tables, the bar): built into one
+    // group and baked into a mesh per material, so a casino's fourteen slot machines are a handful of draws, not 98.
+    const still = new THREE.Group();
     for (let i = 0; i < lvl.props.length; i++) {
       const p = lvl.props[i];
       // A kit model already stands in for this one.
@@ -449,9 +455,14 @@ export class LevelView {
       this.building = p.kind;
       this.buildProp(p);
       this.building = '';
+      if (!this.street && STILL_PROPS.has(p.kind)) {
+        for (const o of this.group.children.slice(before)) still.add(o);
+        continue;
+      }
       this.propObjects.set(p, this.group.children.slice(before));
       yield;
     }
+    if (still.children.length) this.group.add(bakeStatic(still, true));
     if (decor.length) this.buildApproved(decor);
     yield;
     for (const ex of lvl.exits) { this.buildExit(ex); yield; }
