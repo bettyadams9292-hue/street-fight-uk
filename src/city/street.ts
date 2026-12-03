@@ -546,6 +546,11 @@ const SHOP_FLOOR: Record<InteriorKind, { model: string; scale: number; tint?: st
 
 // ---- buildings with solid fronts -----------------------------------------------------------
 
+/** A sign that says this is the back of somewhere (side streets): built as a plain wall, never a shopfront. */
+const BACK_OF_HOUSE = /^(STAFF ONLY|FIRE EXIT|GOODS IN|NO PARKING|DELIVERIES)$/;
+/** The backs of buildings: plain brick with windows, no shopfronts or awnings. */
+const REAR = ['nyc/bldg-tenement', 'nyc/bldg-brownstone', 'nyc/bldg-corner-tenement'];
+
 const SOLID: Partial<Record<FacadeKind, string[]>> = {
   terrace: ['hood/townhouse-row-unit', 'hood/townhouse-row-unit', 'nyc/bldg-walkup-infill'],
   tower: ['nyc/bldg-postwar-apartment', 'nyc/bldg-prewar-apartment'],
@@ -962,7 +967,7 @@ export function planStreet(level: LevelDef): StreetPlan {
         fence(f, frng, doors);
       } else if (f.kind === 'house_front') {
         house(f, doors);
-      } else if (label && SHOP_KINDS.has(f.kind)) {
+      } else if (label && SHOP_KINDS.has(f.kind) && !BACK_OF_HOUSE.test(label)) {
         shops(f, label, doors, frng);
       } else {
         prev = solid(f, label, frng, prev);
@@ -975,7 +980,9 @@ export function planStreet(level: LevelDef): StreetPlan {
     // A bank branch is the kit's bank building; its ground floor, fascia and cash machine are the bank_front and
     // atm props (money/atm.ts), so it carries no plain sign of its own.
     const bank = BANK_FRONTS.has(label);
-    const palette = bank ? ['nyc/bldg-bank'] : d!.solid?.[f.kind] ?? SOLID[f.kind] ?? ['nyc/bldg-tenement', 'nyc/bldg-walkup-infill'];
+    // The back of a terrace (side streets) or of a club: plain brick, no shopfronts or awnings.
+    const rear = (f.kind === 'terrace' && f.label === 'back') || BACK_OF_HOUSE.test(label);
+    const palette = bank ? ['nyc/bldg-bank'] : rear ? REAR : d!.solid?.[f.kind] ?? SOLID[f.kind] ?? ['nyc/bldg-tenement', 'nyc/bldg-walkup-infill'];
     const span = f.x1 - f.x0;
     const chosen: string[] = [];
     let left = span;
@@ -991,7 +998,7 @@ export function planStreet(level: LevelDef): StreetPlan {
       let fresh = options.filter((m) => m !== prev);
       if (!fresh.length) fresh = palette.filter((m) => m !== prev).sort((a, b) => size(a).w - size(b).w).slice(0, 1);
       // A stock of one: break the run with a narrow infill building.
-      if (!fresh.length && prev !== 'nyc/bldg-walkup-infill' && !/townhouse-row-unit|detached-garage/.test(prev)) fresh = ['nyc/bldg-walkup-infill'];
+      if (!fresh.length && !rear && prev !== 'nyc/bldg-walkup-infill' && !/townhouse-row-unit|detached-garage/.test(prev)) fresh = ['nyc/bldg-walkup-infill'];
       const m = pick(frng, fresh.length ? fresh : options);
       chosen.push(m);
       prev = m;

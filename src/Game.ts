@@ -1127,8 +1127,11 @@ export class Game {
     const firstVisit = !p.save.visited.includes(area);
     if (firstVisit) {
       p.save.visited.push(area);
-      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
-      if (doors.length) this.hud.toast(`On this street: ${doors.map((e) => LEVELS[e.to].name).join(', ')}. M for the map.`, 'item');
+      // Houses for sale all open into the one viewing level, which is named after whichever house was last
+      // shown: leave them out (they're on the map as listings), and name each place once.
+      const doors = level.exits.filter((e) => e.kind === 'door' && e.to !== 'home' && e.to !== 'property' && LEVELS[e.to] && !LEVELS[e.to].exits.some((x) => x.kind === 'edge'));
+      const names = [...new Set(doors.map((e) => LEVELS[e.to].name))];
+      if (names.length) this.hud.toast(`On this street: ${names.join(', ')}. M for the map.`, 'item');
       // A side street found: it goes on the map, and it's another way between the two streets it joins.
       if (isSideStreet(area)) this.hud.notify(`New street: ${level.name}. Another way through, on your map now.`, 'info');
     }
