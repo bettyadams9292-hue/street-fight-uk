@@ -144,6 +144,8 @@ test('standing at a door and pressing use takes you through it, to where it says
   for (const lv of Object.values(LEVELS)) for (const ex of lv.exits) {
     if (ex.requires) q.save.flags[ex.requires] = true;
     for (const r of ex.requiresAll ?? []) q.save.flags[r] = true;
+    // Doors that want a name round there (progress/reputation.ts): a legend everywhere.
+    if (ex.rep) (q.save.rep ??= {})[ex.rep.district] = 100;
   }
   for (const id of AREAS) {
     // No fights (a door can't be used mid-fight), so every door can be tried.

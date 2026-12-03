@@ -16,6 +16,9 @@ import { D } from './roomDecor';
 
 /** A night in Ray's spare room. */
 export const ROOM_PRICE = 15;
+/** The name you need on the High Street (progress/reputation.ts) before Ray lets you upstairs, and down the cellar. */
+export const ROOM_REP = 15;
+export const CELLAR_REP = 40;
 /** How often lads are in the cellar, and up on the roof. */
 export const CELLAR_CHANCE = 0.3;
 export const ROOF_CHANCE = 0.5;
@@ -155,7 +158,7 @@ export function addUpAndDown(levels: Record<string, LevelDef>): void {
     if (!l.exits.some((e) => e.id === exit.id)) l.exits.push(exit);
     if (!l.entries.some((e) => e.id === entry.id)) l.entries.push(entry);
   };
-  add('pub', { id: 'cellar_stairs', kind: 'door', x: PUB_CELLAR_X, z: -1.6, to: 'pub_cellar', toEntry: 'stairs', label: 'Down the stairs to the cellar' }, { id: 'cellar', x: PUB_CELLAR_X - 0.6, z: -0.7, facing: -1 });
-  add('pub', { id: 'upstairs_stairs', kind: 'door', x: PUB_UPSTAIRS_X, z: -1.6, to: 'pub_room', toEntry: 'stairs', label: 'Up the stairs (Ray’s spare room)' }, { id: 'upstairs', x: PUB_UPSTAIRS_X, z: -0.7, facing: 1 });
+  add('pub', { id: 'cellar_stairs', kind: 'door', x: PUB_CELLAR_X, z: -1.6, to: 'pub_cellar', toEntry: 'stairs', label: 'Down the stairs to the cellar', rep: { district: 'High Street', min: CELLAR_REP }, lockedText: 'Staff only. Ray lets people he trusts down there: get yourself respected on the High Street.' }, { id: 'cellar', x: PUB_CELLAR_X - 0.6, z: -0.7, facing: -1 });
+  add('pub', { id: 'upstairs_stairs', kind: 'door', x: PUB_UPSTAIRS_X, z: -1.6, to: 'pub_room', toEntry: 'stairs', label: 'Up the stairs (Ray’s spare room)', rep: { district: 'High Street', min: ROOM_REP }, lockedText: 'Private. Ray only rents the room to people he knows: get your name known on the High Street.' }, { id: 'upstairs', x: PUB_UPSTAIRS_X, z: -0.7, facing: 1 });
   add('car_park', { id: 'roof_stairs', kind: 'door', x: ROOF_STAIRS_X, z: -1.6, to: 'car_park_roof', toEntry: 'stairs', label: 'Up the stairs to the roof' }, { id: 'roof_stairs', x: ROOF_STAIRS_X - 0.8, z: -0.8, facing: -1 });
 }

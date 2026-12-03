@@ -3778,6 +3778,7 @@ export function exitLocked(ex: ExitDef, progress: Progress): boolean {
   if (ex.custody && progress.save.police.serving) return true;
   if (ex.shop && !progress.isShopOpen(ex.shop)) return true;
   if (ex.requires && !progress.has(ex.requires)) return true;
+  if (ex.rep && repIn(progress, ex.rep.district) < ex.rep.min) return true;
   return !!ex.requiresAll && ex.requiresAll.some((f) => !progress.has(f));
 }
 

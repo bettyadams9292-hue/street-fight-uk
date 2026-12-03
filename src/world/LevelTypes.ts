@@ -141,6 +141,8 @@ export interface ExitDef {
   requires?: string;
   /** Needs all of these flags. */
   requiresAll?: string[];
+  /** Only for a name this good in this district (progress/reputation.ts): someone there has to know you. */
+  rep?: { district: string; min: number };
   /** A shop door: shut while the shop is closed (after a robbery). */
   shop?: string;
   lockedText?: string;

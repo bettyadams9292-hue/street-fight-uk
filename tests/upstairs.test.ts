@@ -1,6 +1,11 @@
 /** Up and down stairs (world/upstairs.ts): the pub's cellar and spare room, the car park's roof. */
 import { LEVELS } from '../src/world/levels';
-import { CELLAR_CHANCE, ROOF_CHANCE, ROOM_PRICE, UP_AND_DOWN } from '../src/world/upstairs';
+import { CELLAR_CHANCE, CELLAR_REP, ROOF_CHANCE, ROOM_PRICE, ROOM_REP, UP_AND_DOWN } from '../src/world/upstairs';
+import { defaultAppearance } from '../src/character/Appearance';
+import { createCharacter, emptyAllocation } from '../src/character/Character';
+import { newSave, Progress } from '../src/progress/Progress';
+import { addRep } from '../src/progress/reputation';
+import { exitLocked } from '../src/world/World';
 
 let passed = 0, failed = 0;
 function test(name: string, fn: () => void): void {
@@ -32,6 +37,19 @@ test('something to find and a fight some nights, a bed for a price', () => {
   }
   assert(CELLAR_CHANCE < ROOF_CHANCE, 'the roof sees more trouble');
   assert(UP_AND_DOWN.pub_room.stations.some((s) => s.id === 'pub_room' && s.label.includes(`£${ROOM_PRICE}`)), 'room');
+});
+
+test('Ray lets you upstairs once he knows you, and down the cellar once he trusts you', () => {
+  const p = new Progress(newSave(createCharacter({ name: 'T', appearance: defaultAppearance(), background: 'estate_scrapper', allocated: emptyAllocation() })));
+  const room = LEVELS.pub.exits.find((e) => e.id === 'upstairs_stairs')!;
+  const cellar = LEVELS.pub.exits.find((e) => e.id === 'cellar_stairs')!;
+  assert(exitLocked(room, p) && exitLocked(cellar, p), 'a stranger gets neither');
+  assert(/High Street/.test(room.lockedText ?? '') && /High Street/.test(cellar.lockedText ?? ''), 'says where to get known');
+  addRep(p, ROOM_REP, 'High Street');
+  assert(!exitLocked(room, p) && exitLocked(cellar, p), 'known: the room');
+  addRep(p, CELLAR_REP - ROOM_REP, 'High Street');
+  assert(!exitLocked(cellar, p), 'respected: the cellar');
+  assert(!exitLocked(LEVELS.car_park.exits.find((e) => e.id === 'roof_stairs')!, p), 'the roof is anyone’s');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
