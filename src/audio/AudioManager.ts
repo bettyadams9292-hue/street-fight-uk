@@ -26,6 +26,9 @@ export class AudioManager {
   private sfx!: GainNode;
   private ambience!: GainNode;
   private music!: GainNode;
+  /** CaliLabs FM (radio/RadioEngine.ts): the radios and the earbuds, under their own volume. */
+  private radio!: GainNode;
+  private unlockHooks: ((ctx: AudioContext, out: GainNode) => void)[] = [];
   private noiseBuffer!: AudioBuffer;
   private ambienceStarted = false;
   private settings: Settings;
@@ -131,11 +134,25 @@ export class AudioManager {
     this.ambience.connect(this.master);
     this.music = this.ctx.createGain();
     this.music.connect(this.master);
+    this.radio = this.ctx.createGain();
+    this.radio.connect(this.master);
     this.master.connect(this.ctx.destination);
     this.noiseBuffer = this.makeNoise(2);
     this.applySettings(this.settings);
     for (const id of this.raw.keys()) this.decode(id);
     this.syncMusic();
+    for (const fn of this.unlockHooks) fn(this.ctx, this.radio);
+  }
+
+  /** The radio's way out (null until audio's allowed): its context and its bus, under Radio volume. */
+  radioOut(): { ctx: AudioContext; out: GainNode } | null {
+    return this.ctx ? { ctx: this.ctx, out: this.radio } : null;
+  }
+
+  /** Called (within the user's first tap) once audio is allowed: the radio primes its players there (iOS). */
+  onUnlock(fn: (ctx: AudioContext, out: GainNode) => void): void {
+    this.unlockHooks.push(fn);
+    if (this.ctx) fn(this.ctx, this.radio);
   }
 
   applySettings(s: Settings): void {
@@ -146,6 +163,7 @@ export class AudioManager {
     this.sfx.gain.setTargetAtTime(s.effectsVolume, t, 0.05);
     this.ambience.gain.setTargetAtTime(s.ambienceVolume * 0.6 * this.ambienceLevel, t, 0.2);
     this.music.gain.setTargetAtTime(s.musicVolume * 0.5, t, 0.2);
+    this.radio.gain.setTargetAtTime((s.radioVolume ?? 0.8) * 0.5, t, 0.2);
   }
 
   private makeNoise(seconds: number): AudioBuffer {

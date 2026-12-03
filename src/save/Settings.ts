@@ -12,6 +12,10 @@ export interface Settings {
   effectsVolume: number; // 0..1
   ambienceVolume: number; // 0..1
   musicVolume: number; // 0..1
+  /** CaliLabs FM: radios and earbuds (songs and stings). */
+  radioVolume: number; // 0..1
+  /** The presenter, idents and adverts on CaliLabs FM, against the songs. */
+  voiceVolume: number; // 0..1
   /** Phones: a short buzz on hits, blocks and knockdowns (Android; iPhone browsers ignore it). */
   vibration: boolean;
   screenShake: boolean;
@@ -35,6 +39,8 @@ export const DEFAULT_SETTINGS: Settings = {
   effectsVolume: 0.9,
   ambienceVolume: 0.5,
   musicVolume: 0.55,
+  radioVolume: 0.8,
+  voiceVolume: 0.9,
   vibration: true,
   screenShake: true,
   quality: 'medium',

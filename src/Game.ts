@@ -3,6 +3,8 @@ import { addRep, REP, repIn, TIER_NAMES, tierOf, type RepTier } from './progress
 import { newRumours, rumourText } from './world/rumours';
 const REP_ORDER: RepTier[] = ['hated', 'disliked', 'unknown', 'known', 'respected', 'legend'];
 import { FIRMS, gbp, newsText, ownedFirms, settleFirms } from './business/firms';
+import { RadioController } from './controllers/RadioController';
+import { radioScreen } from './ui/radioUI';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
 import { dartsScreen, poolScreen } from './ui/pubGamesUI';
@@ -209,6 +211,15 @@ export class Game {
     toast: (t, k) => this.hud.toast(t, k),
     goTo: (area, entry) => this.changeArea(area, entry, this.world?.carry() ?? null),
   });
+  /** CaliLabs FM: the earbuds and the radios at home (controllers/RadioController.ts). */
+  readonly radio = new RadioController({
+    progress: () => this.progress,
+    settings: () => this.settings.get(),
+    inGame: () => !!this.progress && this.state !== 'menu' && this.state !== 'studio',
+    where: () => (this.world ? { area: this.world.level.id, x: this.world.player.pos.x, z: this.world.player.pos.z } : null),
+    fight: () => (!this.world ? 'none' : this.world.activeBoss || this.world.clubBout ? 'big' : this.world.fightOn ? 'fight' : 'none'),
+    down: () => !!this.world?.player.isKO,
+  });
   private readonly police = new PoliceController({
     progress: () => this.progress,
     world: () => this.world,
@@ -238,6 +249,7 @@ export class Game {
   constructor(gameRoot: HTMLElement, private readonly uiRoot: HTMLElement) {
     const s = this.settings.get();
     this.audio = new AudioManager(s);
+    this.audio.onUnlock((ctx, out) => this.radio.engine.attach(ctx, out));
     this.renderer = new GameRenderer(gameRoot, s.quality, s.lighting);
     setHumansEnabled(s.quality !== 'low');
     this.renderer.onFootstep = () => this.audio.step();
@@ -369,6 +381,7 @@ export class Game {
         }
       },
       sound: (kind) => (kind === 'tap' ? this.audio.uiConfirm() : this.audio.uiMove()),
+      radio: () => this.radio,
     });
     this.hud.el.style.display = 'none';
     uiRoot.append(this.hud.el);
@@ -1838,6 +1851,9 @@ export class Game {
         break;
       case 'prep':
         screen = prepScreen(p, close, saved, changed);
+        break;
+      case 'radio':
+        screen = radioScreen(p, this.radio, station?.tab ?? '', close, saved);
         break;
       case 'cash_hatch':
         screen = pawnScreen(p, this.ui, saved, close, { priceMult: 1 / PAWN_HATCH_RATE });
@@ -3635,6 +3651,9 @@ export class Game {
       if (this.world.activeBoss || this.world.clubBout) want = 'boss';
       else if (!INDOOR_THEMES.has(this.world.level.theme) && this.world.level.weather !== 'indoors') want = 'street';
     } else if (this.mode) want = 'street';
+    // CaliLabs FM playing where you can hear it (earbuds, a radio in the room): the game's own street music steps
+    // aside so the two never play over each other. A boss or a club bout keeps its music; the radio goes quiet then.
+    if (want === 'street' && this.radio.audible) want = null;
     this.audio.setMusic(want);
     // No street noise on the menus; faint indoors; under the music outside, so sirens don't drown it.
     const outdoors = !!this.world && !INDOOR_THEMES.has(this.world.level.theme) && this.world.level.weather !== 'indoors';
@@ -3997,6 +4016,7 @@ export class Game {
     }
 
     if (this.state === 'playing') this.house.update();
+    this.radio.tick(realDt, performance.now() / 1000);
     this.updateMusic();
     const player = this.activePlayer;
     const inFight = (this.state === 'playing' || this.state === 'paused' || this.state === 'transition' || this.state === 'editing' || this.state === 'training') && !!player;

@@ -43,7 +43,7 @@ export const ROBBABLE: Record<string, { area: 'clothes_shop' | 'pawn_shop' | 'pu
     counter: 'pawn_counter',
     keeper: 'Mr Kaur',
     // Out of the display cabinets.
-    grab: ['watch_basic', 'watch_silver', 'chain_silver', 'chain_gold', 'ring_signet', 'phone_cheap', 'headphones', 'coin_silver', 'earring_silver', 'smartwatch', 'handheld'].filter((id) => ITEMS[id]),
+    grab: ['watch_basic', 'watch_silver', 'chain_silver', 'chain_gold', 'ring_signet', 'phone_cheap', 'headphones', 'calipods', 'coin_silver', 'earring_silver', 'smartwatch', 'handheld'].filter((id) => ITEMS[id]),
   },
   pub: {
     area: 'pub',

@@ -627,3 +627,8 @@ Metro,Platform,metro platform (planned),"Tiled wall panels, platform edge with t
 Metro,Train,metro train (planned),"Carriage outside with sliding doors, and its inside: seats, poles, grab handles, line-map strip",Not in the game yet (planned),FALSE
 Metro,Transport police and inspector,btp / revenue inspector (planned),A British Transport Police officer look and a revenue inspector look,Not in the game yet (planned),FALSE
 Metro,Metro sounds,metro sfx (planned),"Barrier beep, gate, train arriving and leaving, doors, mind the gap, carriage rumble",Not in the game yet (planned),FALSE
+Radio,CaliLabs micro hi-fi,radio (furniture),"3D model: micro hi-fi on a low stand (unit with display, two speakers)",Built from boxes and cylinders in code (render/propModels.ts); display drawn on a canvas,FALSE
+Radio,CaliPods earbuds,calipods,Inventory icon; a worn model in the ears,Icon painted by code (ui/itemIcons.ts earbuds); not drawn on the character,FALSE
+Radio,Kilowatt presenter lines,public/audio/radio/presenter/*.mp3,"Recorded voice: 60 lines (idents, intros, outros, chat, late night, districts, news); script in docs/radio/SCRIPTS.md",Not recorded: the station runs on songs and instrumental stings until they are,FALSE
+Radio,CaliLabs FM adverts,public/audio/radio/ads/*.mp3,Recorded adverts: 14 fictional brands with jingles and effects; script in docs/radio/SCRIPTS.md,Not recorded: no adverts air until they are,FALSE
+Radio,CaliLabs FM idents,public/audio/radio/jingles/*.mp3,A produced station ident package (voiced and instrumental),Two instrumental stings synthesised by tools/radio/sting.py,FALSE

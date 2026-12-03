@@ -262,7 +262,9 @@ export type StationId =
   // Sully at the Scrap Yard fight club: the card, the title (fightclub/club.ts)
   | 'fight_club'
   // The dealing prep table in the garage (business/dealing.ts)
-  | 'prep';
+  | 'prep'
+  // A CaliLabs radio you own (`tab` is its furniture uid; controllers/RadioController.ts)
+  | 'radio';
 
 /** A non-hostile character standing at a station (shopkeepers, barmen). */
 export interface NpcDef {

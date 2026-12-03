@@ -526,6 +526,20 @@ const DRAW: Record<string, Painter> = {
     g.fillStyle = gloss(g, col, 60, 110);
     for (const x of [26, 102]) { g.beginPath(); g.ellipse(x, 84, 15, 24, 0, 0, Math.PI * 2); g.fill(); }
   },
+  earbuds: (g, col) => {
+    // CaliPods: the open charging case with its status light, the two buds resting in front.
+    g.fillStyle = gloss(g, col, 40, 104); rr(g, 30, 44, 68, 56, 22); g.fill();
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2; g.beginPath(); g.moveTo(32, 62); g.lineTo(96, 62); g.stroke();
+    g.fillStyle = '#c8161f'; g.beginPath(); g.arc(64, 80, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = metalGrad(g, '#9aa0a6', 54, 94, 74, 94); rr(g, 56, 94, 16, 3, 1.5); g.fill();
+    for (const [x, flip] of [[24, 1], [104, -1]] as const) {
+      g.fillStyle = gloss(g, col, 70, 110);
+      g.beginPath(); g.ellipse(x, 82, 11, 12, 0, 0, Math.PI * 2); g.fill();
+      rr(g, x - 4 + flip * 3, 84, 8, 30, 4); g.fill();
+      g.fillStyle = '#2a2d33'; g.beginPath(); g.ellipse(x - flip * 4, 80, 4, 5, 0, 0, Math.PI * 2); g.fill();
+    }
+  },
   console: (g, col) => {
     g.fillStyle = gloss(g, col, 30, 100); rr(g, 22, 34, 84, 54, 8); g.fill();
     g.shadowColor = 'transparent'; g.fillStyle = '#4ad8ff'; g.fillRect(30, 80, 30, 3);
