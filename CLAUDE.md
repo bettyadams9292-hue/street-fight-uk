@@ -397,6 +397,7 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - #152: start screen flicker: the fighter's two drop-shadow filters on a full-height picture moving every frame were re-drawn each frame (flicker on iPhone): gone, a still shade gradient under them instead (`.menu-shot::after`); each shot's pictures are decoded before it fades in (`menuScene.ts`), so nothing shows blank for a frame; the stage is its own isolated layer.
 - UI pass 7 (to merge): clothes shops on a phone held sideways put the rails and the piece you've picked side by side on the left 61%, each scrolling, so the try-on set shows on the right (the grid had covered it, the details off the bottom). The fight result and game-over cards were checked at both sizes and left as they are.
 - Street events (to merge): Living World C4, six events (see Street events).
+- Ground behind the street (to merge): the gaps between buildings had no floor, so their ground was the sky's colour; `LevelView.backdrop` now lays plain ground from the building line back past the backdrop, just under street level, left open over subway stairwells.
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
