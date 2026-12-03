@@ -1,6 +1,8 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
 import { PoliceController } from './controllers/PoliceController';
+import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
+import { humanSpecFor, humansOn } from './render/human/HumanRig';
 import { isSideStreet } from './world/sideStreets';
 import { safeResume } from './progress/resume';
 import { suppliesBody } from './home/supplies';
@@ -957,7 +959,7 @@ export class Game {
       const p = this.progress;
       recordLevel(area, () => new LevelView(resolveLevel(area, p.save), p).dispose());
     }
-    if (levelReady(area)) {
+    if (levelReady(area) && this.ownLookLoaded()) {
       this.enterAreaNow(area, entry, opts);
       then?.();
       return;
@@ -981,7 +983,24 @@ export class Game {
       this.enterAreaNow(area, entry, opts);
       then?.();
     };
-    void prepareLevel(area, PRIORITY.now).then(go);
+    // Your own clothes too (clothes load when first worn): you never turn up half-dressed.
+    void Promise.all([prepareLevel(area, PRIORITY.now), this.loadOwnLook()]).then(go);
+  }
+
+  /** The spec of your own look, for the MakeHuman builder (null with the older models). */
+  private ownSpec(): HumanSpec | null {
+    const a = this.progress?.save.character.appearance;
+    return a && humansOn() ? humanSpecFor(a, false) : null;
+  }
+
+  private ownLookLoaded(): boolean {
+    const s = this.ownSpec();
+    return !s || humanSpecLoaded(s);
+  }
+
+  private loadOwnLook(): Promise<void> {
+    const s = this.ownSpec();
+    return s ? preloadHuman(s).catch(() => undefined) : Promise.resolve();
   }
 
   /** Bumped when a held arrival goes ahead (or another replaces it), so each one happens once. */
@@ -3480,8 +3499,11 @@ export class Game {
     const mode = this.settings.get().touchControls;
     if (mode === 'on') return true;
     if (mode === 'off') return false;
-    return window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
+    // Asked every frame (the tutorial's key names): the media query is made once and read, not built each time.
+    this.coarse ??= window.matchMedia?.('(pointer: coarse)') ?? null;
+    return !!this.coarse?.matches || 'ontouchstart' in window;
   }
+  private coarse: MediaQueryList | null | undefined;
 
   private updateTouchVisibility(): void {
     // Paused, in a panel or placing furniture: nothing to use, so no USE plate or button over it.
