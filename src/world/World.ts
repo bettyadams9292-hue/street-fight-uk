@@ -75,6 +75,8 @@ import {
 
 export const PLAYER_ID = 1;
 const INTERACT_RANGE = 1.35;
+/** Energy a second while you sit on a bench (needs are 0–100). */
+export const SEAT_REST = 0.35;
 const CASH_RANGE = 0.75;
 const ENEMY_CLEAR_FRAMES = 150;
 const DEFEAT_DELAY = 150;
@@ -146,6 +148,7 @@ export interface WorldEvents {
   'deal:sold': { drug: Drug; qty: number; price: number; undercover: boolean };
   /** USE on a street dealer (business/streetDealers.ts): Game shows what you can do. */
   'dealer:talk': { name: string; district: string };
+  'seat:sat': Record<string, never>;
   'addict:ask': { name: string };
   'folk:helped': { item: string; qty: number };
   /** You've put the street dealer down: his stash is on the floor and the corner's yours. */
@@ -296,6 +299,7 @@ export type Interactable =
   | { kind: 'item'; x: number; z: number; label: string; item: GroundItem }
   | { kind: 'container'; x: number; z: number; label: string; container: ContainerDef; empty: boolean }
   | { kind: 'mug'; x: number; z: number; label: string; target: Fighter }
+  | { kind: 'seat'; x: number; z: number; label: string; up: boolean }
   | { kind: 'addict'; x: number; z: number; label: string; target: Fighter }
   /** The passer-by with a job, or the person at the far end of yours (the debtor, the recipient, the buyer). */
   | { kind: 'job'; x: number; z: number; label: string; f: Fighter; role: 'giver' | 'target' }
@@ -1958,7 +1962,26 @@ export class World {
     // you and nothing grabs. In a fight (sparring too) nothing is used: GRAB grabs, or, with nobody in reach, picks up
     // a weapon or item lying at your feet. (LB on a pad sends both; which one counts follows the same rule.)
     const fighting = this.fightOn || !!this.duel;
-    if (fighting) {
+    // Sat on a bench: any move, hit, or USE again gets you up; till then you stay put and rest.
+    if (this.sitting) {
+      const pr = cmd.pressed;
+      const go = fighting || p.isKO || p.state === 'hitstun' || p.state === 'knockdown' || Math.abs(cmd.moveX) > 0.3 || Math.abs(cmd.moveZ) > 0.3 || cmd.use || pr.lp || pr.hp || pr.lk || pr.hk || pr.jump || pr.dodge;
+      if (go) {
+        this.standUp();
+        cmd = { ...cmd, use: false };
+      } else {
+        const s = this.sitting;
+        p.pos.x = s.x;
+        p.pos.z = s.z;
+        const n = this.progress.save.needs;
+        n.energy = Math.min(100, n.energy + SEAT_REST / SIM_HZ);
+        cmd = emptyCommand();
+        this.interactable = { kind: 'seat', x: s.x, z: s.z, label: 'Get up', up: true };
+      }
+    }
+    if (this.sitting) {
+      // (held above)
+    } else if (fighting) {
       this.interactable = null;
       cmd = { ...cmd, use: false };
       if (cmd.pressed.grab && p.isFree && !p.isKO && this.searching <= 0 && !this.enemyInGrabRange()) {
@@ -2896,6 +2919,7 @@ export class World {
       options.push({ kind: 'item', x: it.x, z: it.z, label: `Pick up ${d.name.toLowerCase()}${it.stack.qty > 1 ? ` ×${it.stack.qty}` : ''}`, item: it });
     }
     for (const c of this.level.containers ?? []) options.push({ kind: 'container', x: c.x, z: c.z, label: c.label, container: c, empty: this.isSearched(c) });
+    for (const st of this.seats()) options.push({ kind: 'seat', x: st.x, z: st.z, label: 'Sit down', up: false });
     let best: Interactable | null = null;
     let bestD = Infinity;
     for (const o of options) {
@@ -2903,10 +2927,12 @@ export class World {
       const range = o.kind === 'item' ? 0.95 : INTERACT_RANGE;
       // A door is drawn on the wall behind its exit spot: anywhere in front of it, from the wall out to the spot, counts.
       const ox = o.kind === 'exit' ? Math.max(o.x - 0.55, Math.min(o.x + 0.55, p.pos.x)) : o.x;
-      const oz = o.kind === 'exit' ? Math.max(this.arena.bounds.minZ, Math.min(o.z, p.pos.z)) : o.z;
+      // A bench is used from its front edge (its seat is inside the bench).
+      const oz = o.kind === 'exit' ? Math.max(this.arena.bounds.minZ, Math.min(o.z, p.pos.z)) : o.kind === 'seat' ? o.z + 0.35 : o.z;
       let d = Math.hypot(ox - p.pos.x, (oz - p.pos.z) * 1.2);
       if (o.kind === 'container' && o.empty) d += 0.4; // prefer something useful
       if (o.kind === 'job') d -= 0.25; // the person you came to see, over a door behind them
+      if (o.kind === 'seat') d += 0.3; // a bench is never in the way of a door or a stash
       if (d > range || d >= bestD) continue;
       // No using things through walls.
       if (d > 0.05 && this.arena.lineBlocked(p.pos.x, p.pos.z, ox, oz)) continue;
@@ -3034,6 +3060,54 @@ export class World {
   addictRefuse(): void {
     const c = this.talking();
     if (c) this.addictLeaves(c, ADDICT_SPURNED);
+  }
+
+  // ---- seats (benches on the street, in the Metro, in waiting rooms) ------------------------------------------
+
+  /** Where you're sat, if you are. */
+  sitting: { x: number; z: number } | null = null;
+
+  /** Benches you could sit on now: not at home (the house has its own seats), and not one somebody's on. */
+  private seats(): { x: number; z: number }[] {
+    if (this.level.id === 'home' || this.homeLife || this.progress.save.property.riding) return [];
+    const out: { x: number; z: number }[] = [];
+    for (const pr of this.level.props) {
+      if (pr.kind !== 'bench' || pr.turned) continue;
+      const x = pr.x;
+      const z = pr.z + 0.15;
+      if (this.sim.fighters.some((o) => o !== this.player && !o.isKO && Math.abs(o.pos.x - x) < 0.45 && Math.abs(o.pos.z - z) < 0.4)) continue;
+      out.push({ x, z });
+    }
+    return out;
+  }
+
+  private sitDown(x: number, z: number): void {
+    const p = this.player;
+    this.sitting = { x, z };
+    p.pos.x = x;
+    p.pos.z = z;
+    p.anchored = true;
+    p.activity = 'sit';
+    p.yawOverride = 0;
+    // Passers-by leave it to you.
+    const h = this.hotspots.find((s) => s.kind === 'sit' && Math.abs(s.x - x) < 0.3 && Math.abs(s.z - z) < 0.3);
+    if (h) h.taken = h.slots + 1;
+    this.events.emit('seat:sat', {});
+  }
+
+  standUp(): void {
+    const s = this.sitting;
+    if (!s) return;
+    const p = this.player;
+    this.sitting = null;
+    p.anchored = false;
+    p.activity = null;
+    p.yawOverride = null;
+    // A step off the front of the bench.
+    p.pos.z = s.z + 0.4;
+    this.arena.clamp(p.pos);
+    const h = this.hotspots.find((x) => x.kind === 'sit' && Math.abs(x.x - s.x) < 0.3 && Math.abs(x.z - s.z) < 0.3);
+    if (h) h.taken = 0;
   }
 
   // ---- dealing (business/dealing.ts) ---------------------------------------------------------------------------
@@ -3282,6 +3356,8 @@ export class World {
       case 'mug':
         this.mug(it.target);
         return;
+      case 'seat':
+        if (!it.up) this.sitDown(it.x, it.z);
       case 'addict':
         this.addictTalking = it.target;
         it.target.facing = this.player.pos.x < it.target.pos.x ? -1 : 1;
