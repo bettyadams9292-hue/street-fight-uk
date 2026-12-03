@@ -280,6 +280,11 @@ export interface NpcDef {
   tattoos?: Partial<Record<'leftUpperArm' | 'rightUpperArm' | 'leftForearm' | 'rightForearm' | 'chest' | 'neck', string>>;
   /** Offset from the station point (they stand behind the counter). */
   dz?: number;
+  dx?: number;
+  /** Sat down (on a chair at the station: anchored there) or stood chatting with whoever's next to them. */
+  pose?: 'sit' | 'talk';
+  /** Which way they face (right by default). */
+  facing?: 1 | -1;
 }
 
 export interface StationDef {
