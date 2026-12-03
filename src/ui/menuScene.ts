@@ -13,10 +13,9 @@ const SHOT_MS = 9000;
 const FADE_MS = 1400;
 
 // Always the full-size art: phones have dense screens, and the street on an upright phone is shown far wider than
-// the screen, so the old half-size copies (the -small files) were blown up past their pixels.
-const small = () => false;
-const streetSrc = (i: number) => `/art/menu/street-${i + 1}${small() ? '-small' : ''}.webp`;
-const fighterSrc = (i: number) => `/art/menu/fighter-${i + 1}${small() ? '-small' : ''}.webp`;
+// the screen (the old half-size copies were blown up past their pixels, and are gone).
+const streetSrc = (i: number) => `/art/menu/street-${i + 1}.webp`;
+const fighterSrc = (i: number) => `/art/menu/fighter-${i + 1}.webp`;
 
 /** The nth shot's pairing. Streets and fighters step together; 4 and 5 share no factor, so it takes 20 shots to repeat. */
 export function pairing(n: number): { street: number; fighter: number; dir: 1 | -1 } {

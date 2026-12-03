@@ -18,6 +18,9 @@ import { loadProperty } from './render/props/PropertyLibrary';
 import { loadDoors } from './render/props/DoorLibrary';
 import { loadFlooring } from './render/street/Flooring';
 import { loadKenney } from './render/props/KenneyLibrary';
+import { SETS } from './render/props/modelSet';
+import { usedSetPieces } from './performance/levelAssets';
+import { PRIORITY } from './performance/requests';
 import { loadPolyKit } from './render/kit/PolyKit';
 import { loadTextureFiles } from './render/textureFiles';
 
@@ -116,9 +119,16 @@ const begin = async (): Promise<void> => {
   // sets at once, and its unpacking landed in the first minutes of play as hitches. Now it waits until play has
   // been going a while, then takes one set at a time with a breather between.
   const later = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-  const trickle: AssetTask[] = sets.map((load, i) => async () => {
+  // Only pieces some street or room actually draws: a set's other pieces (bought furniture, grow kit, the parts of
+  // your own home) are listed when you get there (levelAssets.recordLevel) and load then. Loading every piece of
+  // every set used to fetch models nobody would see on this run.
+  const used = usedSetPieces();
+  // Your own car can be left on any street (property/parking.ts), so the cars all come in (under 1 MB).
+  const cars = SETS.get('vehicles');
+  if (cars) used.set('vehicles', [...cars.ids]);
+  const trickle: AssetTask[] = [...used].map(([name, ids], i) => async () => {
     await later(i === 0 ? 0 : 4000);
-    await load();
+    await SETS.get(name)?.prepare(ids, PRIORITY.background);
   });
   const everything = shot ? loadAssetQueue(sets, sets.length).ready : ready.then(() => later(20000)).then(() => loadAssetQueue(trickle, 1).ready);
   if (shot) {

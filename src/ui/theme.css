@@ -298,13 +298,8 @@ kbd, .key {
   gap: 0;
   padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(46px + var(--safe-b)) calc(16px + var(--safe-l));
   background:
-    linear-gradient(0deg, rgba(11, 15, 28, 0.94) 0%, rgba(11, 15, 28, 0.6) 26%, rgba(11, 15, 28, 0) 46%),
-    url('/art/menu-keyart.webp') center 32% / cover no-repeat,
     var(--bg);
   overflow: hidden;
-}
-@media (max-width: 1000px) {
-  .screen.main-menu.keyart { background: linear-gradient(0deg, rgba(11, 15, 28, 0.94) 0%, rgba(11, 15, 28, 0.6) 30%, rgba(11, 15, 28, 0) 52%), url('/art/menu-keyart-small.webp') center 30% / cover no-repeat, var(--bg); }
 }
 .main-menu.keyart .menu-list { width: min(440px, 92vw); min-width: 0; gap: 7px; }
 .main-menu.keyart .menu-btn { font-size: 25px; background: linear-gradient(180deg, rgba(36, 43, 64, 0.92), rgba(27, 33, 51, 0.92)); backdrop-filter: blur(3px); }
