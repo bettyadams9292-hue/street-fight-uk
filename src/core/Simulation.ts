@@ -87,7 +87,7 @@ export class Simulation {
         const b = list[j];
         if (a.isKO || b.isKO || a.state === 'knockdown' || b.state === 'knockdown') continue;
         if (a.grapple?.partner === b) continue;
-        if (a.anchored || b.anchored) continue;
+        if (a.anchored || b.anchored || a.ghost || b.ghost) continue;
         // You and your crew never shove each other about: they step round you instead. Crew mates keep apart.
         // In a fight, though, you're both solid: a crew mate never stands inside you or swings from inside you.
         // Round bodies, the crew mate giving way, so you can't walk through him to get at his man either.

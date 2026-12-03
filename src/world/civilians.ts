@@ -144,8 +144,33 @@ export class CivilianBrain {
     // People don't forget a punch-up the instant it stops.
     if (frame - this.reactedAt < 240) return;
     this.danger = null;
+    this.self.ghost = false;
     if (this.self.stats.hasModifier('civ_hurry')) this.self.stats.removeModifier('civ_hurry');
     if (this.activity === 'flee' || this.activity === 'watch') this.activity = this.standAt ? this.spot?.kind ?? 'walk' : 'walk';
+  }
+
+  /**
+   * A fight is going on between lo and hi: anyone inside it (or within a couple of metres of it) gets out to the
+   * nearer end and past it. With a wall at their back (the end of the street), they go the other way along the back
+   * of the pavement. Watchers keep watching, from outside it.
+   */
+  clearOf(lo: number, hi: number, frame: number): void {
+    const x = this.self.pos.x;
+    const pad = 2.4;
+    if (x < lo - pad || x > hi + pad) return;
+    const b = this.arena.bounds;
+    let out: 1 | -1 = x - lo < hi - x ? -1 : 1;
+    if (out < 0 && lo - pad - 1 < b.minX) out = 1;
+    if (out > 0 && hi + pad + 1 > b.maxX) out = -1;
+    this.reactedAt = frame;
+    this.release();
+    this.activity = 'flee';
+    this.danger = out < 0 ? hi : lo;
+    this.pass = null;
+    this.dir = out;
+    this.hurry(1.9);
+    // Through the fight's bodies, not stuck pushing against them.
+    this.self.ghost = true;
   }
 
   /** Run from something at x. */

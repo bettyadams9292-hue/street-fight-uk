@@ -1,3 +1,4 @@
+import { endGrapple } from '../combat/Grapple';
 import { CELL } from './interiors';
 import { metroVisit, tickMetro, trainAt } from '../travel/metro';
 import { PLATFORM_X0, PLATFORM_X1, STAIRS_X, TRAIN_DOORS } from './metroLevels';
@@ -1249,8 +1250,20 @@ export class World {
       this.knownSaid = true;
       this.events.emit('known:face', { district: this.level.district });
     }
+    // The stretch of street the fight takes up (you, everyone in it, and your crew), as it moves: anyone in it, or
+    // about to walk into it, gets out of it to the nearer end and past (they used to stand between two fighters).
+    let lo = Infinity;
+    let hi = -Infinity;
+    if (!calm) {
+      const in_ = [p, ...this.enemies.filter((e) => !e.isKO && !this.bail?.crew.has(e) && Math.abs(e.pos.x - p.pos.x) < 14), ...this.police.filter((e) => !e.isKO), ...this.crew.map((m) => m.f)];
+      for (const f of in_) {
+        lo = Math.min(lo, f.pos.x);
+        hi = Math.max(hi, f.pos.x);
+      }
+    }
     for (const c of this.civilians) {
       if (calm) c.brain.calm(frame);
+      else if (frame % 10 === c.f.id % 10 && !this.mugged.has(c.f)) c.brain.clearOf(lo, hi, frame);
       if (known && calm && frame % 15 === c.f.id % 15 && c.brain.temper !== 'steady' && c.brain.activity !== 'flee' && Math.abs(c.f.pos.x - p.pos.x) < 2.4 && Math.abs(c.f.pos.z - p.pos.z) < 1.6) c.brain.react(p.pos.x, frame);
       c.f.ambientPose = c.brain.pose;
       this.folk(c, frame, calm);
@@ -1967,7 +1980,8 @@ export class World {
     // USE and GRAB are separate. Out of a fight USE (E, the touch USE button, LB on a pad) uses what's in front of
     // you and nothing grabs. In a fight (sparring too) nothing is used: GRAB grabs, or, with nobody in reach, picks up
     // a weapon or item lying at your feet. (LB on a pad sends both; which one counts follows the same rule.)
-    const fighting = this.fightOn || !!this.duel;
+    // Running off from one counts too (until you're clear), and so does anyone holding you or held by you.
+    const fighting = this.fightOn || !!this.duel || !!this.bail || !!p.grapple || this.enemies.some((e) => !e.isKO && e.target === p && Math.abs(e.pos.x - p.pos.x) < 4);
     // Sat on a bench: any move, hit, or USE again gets you up; till then you stay put and rest.
     if (this.sitting) {
       const pr = cmd.pressed;
@@ -2007,6 +2021,7 @@ export class World {
     // Pussied out: you're off, flat out, whatever you press.
     if (this.bail && frame < this.bail.until) cmd = { ...emptyCommand(), moveX: this.bail.dir, run: true };
     else if (this.bail && this.bail.until > 0) {
+      p.ghost = false;
       this.player.stats.removeModifier('bail_run');
       this.bail.until = 0;
     }
@@ -2305,7 +2320,10 @@ export class World {
     const p = this.player;
     const frame = this.sim.frame;
     const e = this.activeEncounter;
-    const crew = new Set<Fighter>(this.enemies.filter((f) => !f.isKO && (e?.enemies.includes(f) || Math.abs(f.pos.x - p.pos.x) < 9)));
+    // Everyone in it: the fight's own lads, anyone close, and anyone at all who's after you.
+    const crew = new Set<Fighter>(this.enemies.filter((f) => !f.isKO && (e?.enemies.includes(f) || Math.abs(f.pos.x - p.pos.x) < 12 || f.target === p)));
+    // Anyone of theirs holding someone (one of your crew) lets go: they're after the money now.
+    for (const f of crew) if (f.grapple) endGrapple(f.grapple.role === 'holder' ? f : f.grapple.partner, this.sim.bus, 'release');
     // Run away from them: from the middle of the crowd, or towards the open side if they're all one way.
     const mid = [...crew].reduce((a, f) => a + f.pos.x, 0) / Math.max(1, crew.size);
     const b = this.arena.bounds;
@@ -2340,6 +2358,9 @@ export class World {
     p.stats.removeModifier('bail_run');
     p.stats.addModifier({ id: 'bail_run', source: 'bail', stat: 'moveSpeedMult', mul: 1.7 });
     this.bail = { dir, until: frame + Math.round(2.6 * SIM_HZ), crew, doneAt: frame + 7 * SIM_HZ };
+    // Nobody body-blocks the way out: you run through anyone in your path (a lad on the side you ran to stood in
+    // front of you, both pushing, and you were stuck on him).
+    p.ghost = true;
     this.events.emit('bail', { dropped, grudge: dropped === 0 });
     const share = can.share;
     this.bailShare = null;
@@ -2388,6 +2409,7 @@ export class World {
     // Whatever they didn't get to is swept up with them.
     for (let i = this.cash.length - 1; i >= 0; i--) if (this.cash[i].bait) this.cash.splice(i, 1);
     this.player.stats.removeModifier('bail_run');
+    this.player.ghost = false;
     this.bail = null;
   }
 
