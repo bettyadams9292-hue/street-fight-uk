@@ -3361,6 +3361,7 @@ export class World {
         return;
       case 'seat':
         if (!it.up) this.sitDown(it.x, it.z);
+        return;
       case 'addict':
         this.addictTalking = it.target;
         it.target.facing = this.player.pos.x < it.target.pos.x ? -1 : 1;
