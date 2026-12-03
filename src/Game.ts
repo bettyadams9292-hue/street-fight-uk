@@ -1144,6 +1144,8 @@ export class Game {
     if (area !== from || !opts.at) this.hud.showBanner(level.district, level.name);
     this.dealingNews(area);
     this.clubNews();
+    // Something happening on this street (world/events.ts).
+    if (world.eventText) this.hud.notify(world.eventText, world.event === 'scrap' || world.event === 'plain_clothes' ? 'warn' : 'info');
     // First time here: one line pointing out what's on the street (the map has the rest).
     const firstVisit = !p.save.visited.includes(area);
     if (firstVisit) {
@@ -1831,7 +1833,7 @@ export class Game {
         this.hud.toast('Stash Converters: they pay less than Cash Degenerator in the City Centre.', 'info');
         break;
       case 'pawn_counter':
-        screen = pawnScreen(p, this.ui, saved, close, { rob: () => this.robShop('pawn', at ?? { x: 7.2, z: 0.6 }), priceMult: p.shop('pawn').priceMult });
+        screen = pawnScreen(p, this.ui, saved, close, { rob: () => this.robShop('pawn', at ?? { x: 7.2, z: 0.6 }), priceMult: p.priceMult('pawn') });
         break;
       case 'bar':
         screen = barScreen(p, close, saved, () => this.robShop('pub', at ?? { x: 6.5, z: 0.6 }));
@@ -1890,7 +1892,7 @@ export class Game {
         break;
       case 'jeweller_case':
       case 'jeweller_counter':
-        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.shop('jeweller').priceMult);
+        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.priceMult('jeweller'));
         break;
       case 'agent_desk':
       case 'agent_window':
@@ -2935,7 +2937,6 @@ export class Game {
     const at = { x: w.player.pos.x, z: w.player.pos.z };
     const carry = w.carry();
     const area = w.level.id;
-    const shop = p.shop('threads');
     this.enterStudio(p.appearance());
     this.renderer.setStudioFraming('full');
     let framing: StudioFraming = 'full';
@@ -2967,7 +2968,7 @@ export class Game {
           },
           changed: () => this.saveGame(),
           rob: () => this.robShop('threads', at),
-          priceMult: shop.priceMult,
+          priceMult: p.priceMult('threads'),
         },
         back,
       ),

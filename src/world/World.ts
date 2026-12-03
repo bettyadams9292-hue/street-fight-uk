@@ -15,7 +15,8 @@ import { FighterAI } from '../ai/FighterAI';
 import { npc } from '../characters/npcs';
 import { kerbFor } from '../city/street';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
-import { clockOf } from './clock';
+import { clockOf, hourOf, minuteOfDay } from './clock';
+import { HAPPY_MULT, noteEvent, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, type EventId } from './events';
 import { crowdShare } from './daylight';
 import { hoursText, shutText } from './hours';
 import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
@@ -1060,7 +1061,7 @@ export class World {
     const f = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z, appearance: look });
     f.background = true;
     // Who they are (streetFolk.ts), from their own seed so it never shifts anyone else's walk.
-    const kind = !this.progress.save.tutorial.essentialDone ? 'ordinary' : folkKind(this.level.district, hash01(`folk:${seed}`));
+    const kind = !this.progress.save.tutorial.essentialDone ? 'ordinary' : this.event === 'closing_time' && hash01(`drunk:${seed}`) < 0.5 ? 'rough' : folkKind(this.level.district, hash01(`folk:${seed}`));
     const [lo, hi] = STROLL[kind];
     f.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: lo + r.next() * (hi - lo) });
     this.sim.add(f);
@@ -1649,6 +1650,7 @@ export class World {
     if (opts.civilians !== false) {
       this.setUpStreetGiver();
       this.setUpDealer();
+      this.setUpEvent();
     }
 
     if (opts.home) {
@@ -2039,6 +2041,7 @@ export class World {
     this.updateCompanion();
     this.updateInjuries();
     this.updateCivilians();
+    this.updateEvent();
     this.updateDuel();
     this.checkEdgeExits(cmd);
 
@@ -2947,6 +2950,70 @@ export class World {
     return best ?? this.findAddict() ?? this.findPunter() ?? this.findMuggable();
   }
 
+  // ---- street events (world/events.ts) ---------------------------------------------------------------------------
+
+  /** The event on this visit, if any. */
+  event: EventId | null = null;
+  /** Plain clothes about: punters are this much likelier to be police. */
+  private undercoverBoost = 1;
+  /** A scrap kicks off a few seconds after you arrive (frame), not on top of you at the door. */
+  private scrapAt = -1;
+
+  private setUpEvent(): void {
+    const p = this.progress;
+    const lvl = this.level;
+    if (!onStrip(lvl.id) || lvl.deep || !p.save.tutorial.essentialDone) return;
+    const clock = clockOf(p);
+    const doors = lvl.exits.filter((e) => e.kind === 'door').map((e) => e.to);
+    const deals = dealsOnYou(p);
+    const where = { district: lvl.district, doors, carrying: deals.weed + deals.coke + deals.pills > 0 };
+    const e = rollEvent(where, lvl.id, p.save.trips, clock, p.save.events);
+    if (!e) return;
+    this.event = e.id;
+    noteEvent(p.save.events, e.id, lvl.id, clock);
+    const r = new Rng(Math.floor(hash01(`eventspot:${lvl.id}:${p.save.trips}`) * 1e6) + 11);
+    let text = e.text;
+    switch (e.id) {
+      case 'wallet': {
+        const dir = r.next() < 0.5 ? -1 : 1;
+        const b = this.arena.bounds;
+        const x = Math.max(b.minX + 1, Math.min(b.maxX - 1, this.player.pos.x + dir * (6 + r.next() * 8)));
+        this.cash.push({ key: `ev${this.itemSeq++}`, x, z: b.minZ + 0.6 + r.next() * 1.2, amount: 8 + Math.floor(r.next() * 23), def: null });
+        break;
+      }
+      case 'scrap':
+        this.scrapAt = this.sim.frame + 4 * SIM_HZ;
+        break;
+      case 'plain_clothes':
+        this.undercoverBoost = 2;
+        break;
+      case 'sale': {
+        const area = doors.find((d) => SALE_SHOPS[d])!;
+        p.save.events.sale = { shop: SALE_SHOPS[area], until: clock + SALE_MINUTES, mult: SALE_MULT };
+        text = `Sale on at ${SALE_NAMES[area] ?? 'the shop'}: 20% off for the next three hours.`;
+        break;
+      }
+      case 'happy_hour': {
+        const toSeven = (19 - hourOf(clock)) * 60 - (minuteOfDay(clock) % 60);
+        p.save.events.sale = { shop: 'pub', until: clock + Math.max(1, toSeven), mult: HAPPY_MULT };
+        break;
+      }
+      case 'closing_time':
+        break;
+    }
+    this.eventText = text;
+  }
+  /** What's happening, for Game to say once the street's up. */
+  eventText: string | null = null;
+
+  private updateEvent(): void {
+    if (this.scrapAt >= 0 && this.sim.frame >= this.scrapAt) {
+      // Something else going on (a fight, the police): it'll wait.
+      if (this.ambush(2 + (this.lootRng.next() < 0.4 ? 1 : 0))) this.scrapAt = -1;
+      else this.scrapAt = this.sim.frame + 2 * SIM_HZ;
+    }
+  }
+
   // ---- who's who on the street (world/streetFolk.ts) ---------------------------------------------------------
 
   /** Addicts after you: when they started, when they next ask. */
@@ -3190,7 +3257,7 @@ export class World {
     if (!takeFromPockets(p, DRUG_DEFS[it.drug].dealItem, it.qty)) return;
     this.served.add(it.target);
     const h = p.heatIn();
-    const undercover = this.lootRng.next() < undercoverChance(h.police);
+    const undercover = this.lootRng.next() < Math.min(0.9, undercoverChance(h.police) * this.undercoverBoost);
     p.addHeatOf({ police: SALE_HEAT.police * it.qty, street: SALE_HEAT.street * it.qty }, this.level.district);
     if (!this.soldHere || undercover) p.logCrime('dealing', this.level.district);
     this.soldHere = true;

@@ -195,7 +195,7 @@ export function barScreen(progress: Progress, close: () => void, changed: () => 
   return panelScreen('Weatherspoons', progress, (msg, rebuild) => {
     const rows: HTMLElement[] = [h('p', { class: 'hint', text: '"What can I get you? Kitchen\u2019s open till ten. And there\u2019s a first aid kit behind the bar, if you\u2019re after a fight."' })];
     // Ray remembers a robbery: prices go up by the same margin as at JD Streets.
-    const mult = progress.shop('pub').priceMult;
+    const mult = progress.priceMult('pub');
     if (mult > 1) rows.push(h('p', { class: 'warn-line', text: 'Ray hasn\u2019t forgotten. Everything costs you more now.' }));
     for (const m of BAR_MENU) {
       const d = ITEMS[m.id];
