@@ -57,6 +57,7 @@ export const THEMES: Record<Theme, ThemeProfile> = {
   ind_estate: { ...STREET, ground: 'hard', graffiti: 10 },
   factory: { ...STREET, road: false, ground: 'hard', graffiti: 8 },
   precinct: { ...STREET, road: false, ground: 'paving', graffiti: 9 },
+  rooftop: { interior: false, roofed: false, ground: 'concrete', road: false, skyline: 'none', bg: 0x0b0d14, fog: 0.01, graffiti: 0 },
   mall: { interior: false, roofed: true, ground: 'tiles', road: false, skyline: 'none', bg: 0x0a0b0e, fog: 0.012, graffiti: 0 },
   car_park: { interior: false, roofed: true, ground: 'concrete', road: false, skyline: 'none', bg: 0x0a0b0c, fog: 0.028, graffiti: 6 },
   nightlife: { ...STREET, ground: 'paving', skyline: 'city', graffiti: 9, neon: '#ff4ac0' },

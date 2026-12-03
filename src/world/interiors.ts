@@ -229,7 +229,7 @@ const pub: LevelDef = {
     F('poster_frame', 4.0, -2.0, { wallY: 1.8 }),
     F('wall_clock', 6.5, -2.0, { wallY: 2.35 }),
     F('neon_sign', 14.2, -2.0, { wallY: 2.2, colour: '#ffb030' }),
-    F('canvas_art', 18.8, -2.0, { wallY: 1.9 }),
+    F('canvas_art', 26.0, -2.0, { wallY: 1.9 }),
     F('wall_light', 9.0, -2.0, { wallY: 2.1 }),
     F('wall_light', 24.0, -2.0, { wallY: 2.1 }),
     F('trophy_cab', 28.2, -1.78),

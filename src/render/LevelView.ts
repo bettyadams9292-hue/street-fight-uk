@@ -856,6 +856,7 @@ export class LevelView {
     const prof = themeProfile(theme);
     if (prof.interior) return this.interiorGround(front);
     if (prof.roofed) return this.roofedGround(front);
+    if (theme === 'rooftop') return this.rooftopGround(front);
     const depth = front - this.back;
     void depth;
     // Surfaces from the city kit's textures (street/Flooring.ts): each district has its own.
@@ -991,6 +992,81 @@ export class LevelView {
     return toTexture(c, W / 1.6, D / 1.6);
   }
 
+  /**
+   * A flat roof (world/upstairs.ts): felt underfoot, a brick parapet along the front with its coping, and the
+   * town round you lower down: blocks standing up from the streets far below, lit windows after dark. Plain
+   * colours for the far blocks (library textures that far off shimmer on phones).
+   */
+  private rooftopGround(front: number): void {
+    const X0 = this.X0;
+    const X1 = this.X1;
+    const W = X1 - X0;
+    const deck = this.ground(X0, X1, this.back, front + 0.7, surface('Road012A', { tint: '#7a7a7e', rough: 0.95 }));
+    fitUVs(deck);
+    const brick = surface('Bricks041');
+    const coping = surface('Concrete042A', { tint: '#b8b4ac' });
+    const wall = this.box(W, 0.6, 0.3, (X0 + X1) / 2, 0.3, front + 0.85, brick);
+    fitUVs(wall);
+    this.box(W, 0.08, 0.42, (X0 + X1) / 2, 0.64, front + 0.85, coping, false);
+    // The streets a long way down.
+    this.ground(X0 - 120, X1 + 120, front + 1.2, front + 140, this.mat('#0c0e12', 1), -26);
+    this.ground(X0 - 120, X1 + 120, this.back - 160, this.back - 6, this.mat('#0c0e12', 1), -26);
+    // The town: rows of blocks behind and off to the sides, their roofs mostly below this one.
+    const tones = ['#2a2d36', '#30333c', '#26292f', '#353840', '#2c2a2e'];
+    for (const [z0, rise, step] of [[-14, 0, 9], [-34, 6, 12], [-62, 14, 16]] as const) {
+      let x = X0 - 90;
+      while (x < X1 + 90) {
+        const w = step * (0.6 + this.rnd() * 0.7);
+        const top = -10 + rise + this.rnd() * (12 + rise);
+        const h = top + 26;
+        const tex = windowGridTexture(Math.max(2, Math.round(w / 1.6)), Math.max(3, Math.round(h / 2.4)), '#ffcf7a', '#14161c', '#1b1d24', 0.22);
+        const m = new THREE.MeshStandardMaterial({ color: tones[Math.floor(this.rnd() * tones.length)], emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5, roughness: 1 });
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 8 + this.rnd() * 6), m);
+        b.position.set(x + w / 2, top - h / 2, this.back + z0 - this.rnd() * 6);
+        this.group.add(b);
+        x += w + 1.5 + this.rnd() * 4;
+      }
+    }
+  }
+
+  /** The back of a flat roof: the stair core you came up by, plant, a tank, aerials, and the parapet. */
+  private roofFacade(f: FacadeDef): void {
+    const z = this.back;
+    const brick = surface('Bricks041');
+    const coping = surface('Concrete042A', { tint: '#b8b4ac' });
+    const steel = surface('Metal034', { tint: '#8a8e94' });
+    const W = f.x1 - f.x0;
+    // The parapet along the back, with a gap where the stair core stands.
+    const core0 = f.x0;
+    const core1 = f.x0 + 5.2;
+    const run = this.box(f.x1 - core1, 1.0, 0.3, (core1 + f.x1) / 2, 0.5, z - 0.15, brick);
+    fitUVs(run);
+    this.box(f.x1 - core1, 0.08, 0.42, (core1 + f.x1) / 2, 1.04, z - 0.15, coping, false);
+    // The stair core: a brick box with a flat lid, its doorway on the roof.
+    const core = this.box(core1 - core0, 3.0, 3.0, (core0 + core1) / 2, 1.5, z - 1.5, brick);
+    fitUVs(core);
+    this.box(core1 - core0 + 0.3, 0.14, 3.3, (core0 + core1) / 2, 3.07, z - 1.5, coping, false);
+    if (f.label) {
+      const t = signTexture(f.label, '#f2efe8', '#1d2a44', { w: 512, h: 64 });
+      this.box(3.2, 0.42, 0.04, (core0 + core1) / 2 + 0.5, 2.62, z + 0.03, new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }), false);
+    }
+    // A lift motor room and the water tank on its stand, behind the parapet.
+    const motor = this.box(4.2, 2.2, 2.6, f.x0 + W * 0.55, 1.1, z - 1.9, brick);
+    fitUVs(motor);
+    this.box(4.4, 0.12, 2.8, f.x0 + W * 0.55, 2.26, z - 1.9, coping, false);
+    for (const dx of [-0.8, 0.8]) for (const dz of [-0.6, 0.6]) this.box(0.1, 1.2, 0.1, f.x0 + W * 0.8 + dx, 0.6, z - 1.6 + dz, steel, false);
+    this.cyl(1.0, 1.0, 1.6, f.x0 + W * 0.8, 2.0, z - 1.6, steel, 20);
+    // Aerials and a dish.
+    for (const x of [f.x0 + W * 0.3, f.x0 + W * 0.68]) {
+      this.cyl(0.03, 0.03, 2.6, x, 2.3, z - 0.5, steel, 6);
+      this.box(1.2, 0.03, 0.03, x, 3.3, z - 0.5, steel, false);
+      this.box(0.8, 0.03, 0.03, x, 2.9, z - 0.5, steel, false);
+    }
+    this.cyl(0.03, 0.03, 1.5, f.x0 + W * 0.92, 0.75, z - 0.5, steel, 6);
+    const dish = this.cyl(0.3, 0.04, 0.12, f.x0 + W * 0.92, 1.55, z - 0.42, this.mat('#9a9ca2', 0.5, 0.3), 18);
+    dish.rotation.x = Math.PI / 2.6;
+  }
+
   /** Car park decks, the mall and the old tunnels: floor, ceiling, columns along the front. */
   private roofedGround(front: number): void {
     const theme = this.level.theme;
@@ -1116,6 +1192,8 @@ export class LevelView {
         return this.marketHall(f);
       case 'car_park':
         return this.carParkWall(f);
+      case 'roof':
+        return this.roofFacade(f);
       case 'ruin':
         return this.ruin(f);
       case 'platform':

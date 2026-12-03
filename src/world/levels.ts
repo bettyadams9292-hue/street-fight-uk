@@ -5,6 +5,7 @@ import { contactStation } from '../jobs/contacts';
 import type { AreaId } from '../progress/Progress';
 import { DISTRICTS } from './districts';
 import { INTERIORS, fitOut } from './interiors';
+import { UP_AND_DOWN, addUpAndDown } from './upstairs';
 import { deepRoom } from './rooms';
 import type { LevelDef } from './LevelTypes';
 import { FRONT_DOOR_X, HOME_BOUNDS, STAIRWELL, buildHomeLevel } from '../property/home';
@@ -661,7 +662,9 @@ export const LEVELS: Record<AreaId, LevelDef> = {
   property: propertyPlaceholder(),
   // The Brack Metro's stations.
   ...METRO_LEVELS,
+  ...UP_AND_DOWN,
 } as Record<AreaId, LevelDef>;
+addUpAndDown(LEVELS as Record<string, LevelDef>);
 addMetroEntrances(LEVELS as Record<string, LevelDef>);
 // Every property's front door on its street, and the doors into the new places.
 addPropertyDoors(LEVELS);
