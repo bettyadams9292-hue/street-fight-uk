@@ -1325,16 +1325,18 @@ body.fight-on .home-only { display: none !important; }
    in front, the camera circling them (street one way, fighter the other).
    ---------------------------------------------------------------------------- */
 .screen.main-menu.keyart.scene { background: #07080c; align-items: flex-start; justify-content: flex-end; padding-left: calc(5vw + var(--safe-l)); isolation: isolate; }
-.menu-stage { position: absolute; inset: 0; overflow: hidden; z-index: -2; pointer-events: none; }
-.menu-shot { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease-in-out; }
+.menu-stage { position: absolute; inset: 0; overflow: hidden; z-index: -2; pointer-events: none; isolation: isolate; contain: strict; background: #0b0d12; }
+/* The shade the fighter's drop-shadow filter gave, as a still gradient under them: a filter on a full-height picture
+   that moves every frame was re-drawn each frame, and flickered on iPhone. */
+.menu-shot::after { content: ''; position: absolute; left: 66%; bottom: 0; width: 60vh; height: 70vh; translate: -50% 0; background: radial-gradient(ellipse at 50% 80%, rgba(0, 0, 0, 0.45), transparent 65%); pointer-events: none; }
+.menu-shot { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease-in-out; will-change: opacity; backface-visibility: hidden; }
 .menu-shot.on { opacity: 1; }
-.menu-street { position: absolute; inset: -4%; background: center 60% / cover no-repeat; will-change: transform; animation: menu-street-r var(--shot-ms, 10s) linear forwards; }
+.menu-street { position: absolute; inset: -4%; background: center 60% / cover no-repeat; will-change: transform; backface-visibility: hidden; animation: menu-street-r var(--shot-ms, 10s) linear forwards; }
 .menu-shot.dir-l .menu-street { animation-name: menu-street-l; }
 /* The fighter stands on the pavement, right of the menu, lit by the street behind. */
 .menu-fighter {
   position: absolute; left: 66%; bottom: -3vh; height: 100vh; width: auto; max-width: none;
-  translate: -50% 0; will-change: transform;
-  filter: drop-shadow(0 0 28px rgba(0, 0, 0, 0.55)) drop-shadow(-6px 0 18px rgba(214, 30, 30, 0.18));
+  translate: -50% 0; will-change: transform; backface-visibility: hidden;
   animation: menu-fighter-r var(--shot-ms, 10s) linear forwards;
 }
 .menu-shot.dir-l .menu-fighter { animation-name: menu-fighter-l; }
@@ -1366,6 +1368,7 @@ body.fight-on .home-only { display: none !important; }
   /* Phones upright: the fighter stands low, head below the logo and feet at the foot of the screen, and walks the
      camera's way across the screen while the street (much wider than the screen) slides the other way behind. */
   .menu-fighter { left: 50%; height: 70vh; bottom: -1vh; animation-name: menu-fighter-pr; }
+  .menu-shot::after { left: 50%; height: 50vh; }
   .menu-shot.dir-l .menu-fighter { animation-name: menu-fighter-pl; }
   .menu-street { inset: 0 auto 0 50%; width: 178vh; margin-left: -89vh; animation-name: menu-street-pr; }
   .menu-shot.dir-l .menu-street { animation-name: menu-street-pl; }
