@@ -1,5 +1,6 @@
 import { decorate, venueFor } from './ui/venueTheme';
 import { MetroController } from './controllers/MetroController';
+import { addictScreen } from './ui/folkUI';
 import { interp } from './render/interp';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
@@ -1522,6 +1523,8 @@ export class Game {
       ev.on('job:offer', ({ job, name }) => this.jobOffer(job, name)),
       // A street dealer (business/streetDealers.ts): buy off him, tax him or run him off.
       ev.on('dealer:talk', ({ district }) => this.streetDealer(district)),
+      ev.on('addict:ask', ({ name }) => this.addictAsk(name)),
+      ev.on('folk:helped', ({ item, qty }) => this.hud.toast(`A passer-by gave you ${qty} ${item.toLowerCase()}.`, 'item')),
       ev.on('dealer:down', ({ name, district }) => {
         this.hud.toast(`${name}’s down. His stash is on the floor, and ${district} is your corner now.`, 'cash');
         this.saveGame();
@@ -3225,6 +3228,29 @@ export class Game {
   }
 
   /** USE on a street dealer: the screen, and the World's side of what you pick. */
+  /** Someone after money or gear (world/streetFolk.ts). */
+  private addictAsk(him: string): void {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w) return;
+    this.state = 'paused';
+    this.touch.release();
+    this.input.flush();
+    this.updateTouchVisibility();
+    const close = (refused = true) => {
+      if (refused) w.addictRefuse();
+      this.ui.replaceAll(null);
+      this.resume();
+    };
+    this.ui.replaceAll(addictScreen(p, him, w.addictOffer(), (a) => {
+      if (a === 'refuse') return close();
+      if (a === 'sell') w.addictSell();
+      else if (w.addictGive(a.give)) this.audio.coins();
+      close(false);
+      this.saveGame();
+    }, () => close()));
+  }
+
   private streetDealer(district: string): void {
     const p = this.progress;
     const w = this.world;
