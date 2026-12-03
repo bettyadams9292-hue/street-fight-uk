@@ -29,6 +29,9 @@ const found = new Map<string, ShopBrand | null>();
 /** The sign over `area`'s door on the street, if it's a shop. */
 export function shopBrand(area: string | null | undefined): ShopBrand | null {
   if (!area || NOT_SHOPS.has(area) || area.startsWith('metro_')) return null;
+  // A street is never a shop, even where some building's back door opens onto it.
+  const lvl = (LEVELS as Record<string, { deep?: boolean } | undefined>)[area];
+  if (lvl && !lvl.deep && !OWN_SIGN[area]) return null;
   if (found.has(area)) return found.get(area)!;
   let out: ShopBrand | null = null;
   const own = OWN_SIGN[area];

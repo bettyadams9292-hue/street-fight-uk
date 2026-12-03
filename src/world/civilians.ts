@@ -3,6 +3,7 @@ import type { Fighter } from '../fighter/Fighter';
 import type { Arena } from './Arena';
 import type { Rng } from '../core/Rng';
 import type { AreaId } from '../progress/Progress';
+import type { FolkKind } from './streetFolk';
 
 /**
  * Ambient pedestrians. Neutral fighters (they can't be hit and nobody
@@ -66,6 +67,10 @@ export class CivilianBrain {
   /** Where to stand at the spot (offset for pairs and groups). */
   standAt: { x: number; z: number; face: 1 | -1 } | null = null;
   readonly temper: Temper;
+  /** Who they are (world/streetFolk.ts): set by the World when they're made. */
+  kind: FolkKind = 'ordinary';
+  /** Someone they're walking up to (an addict after money or gear): they come to arm's length and stand facing them. */
+  seek: Fighter | null = null;
   /** How much room they like around them (m). */
   readonly space: number;
   /** How long they'll stand blocked before giving up and turning back (frames). */
@@ -238,6 +243,24 @@ export class CivilianBrain {
         if (Math.abs(dz) > 0.1) cmd.moveZ = Math.sign(dz) * 0.5;
       }
       this.track(cmd, frame);
+      return cmd;
+    }
+
+    if (this.seek && this.activity !== 'flee') {
+      const t = this.seek;
+      const dx = t.pos.x - me.pos.x;
+      const dz = t.pos.z - me.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (this.standAt) this.release();
+      me.facing = dx >= 0 ? 1 : -1;
+      if (d > 1.05) {
+        // Straight at them, but round anything in the way.
+        cmd.moveX = Math.abs(dx) > 0.3 ? Math.sign(dx) : dx / 0.3;
+        cmd.moveZ = Math.abs(dz) > 0.15 ? Math.sign(dz) * 0.8 : 0;
+        this.dir = dx >= 0 ? 1 : -1;
+        this.avoidScenery(cmd, frame);
+        this.track(cmd, frame);
+      }
       return cmd;
     }
 
