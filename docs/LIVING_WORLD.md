@@ -98,7 +98,7 @@ The full brief for C: a clock (morning, afternoon, evening, night) that drives l
 
 **E: discovery and progression.** Hidden places found through rumours, phone messages and exploring. District reputation feeding prices, greetings and access. Economy model updates for every new earner. (First step done: reputation per district with prices and greetings, `progress/reputation.ts`; rumours of unfound stashes by name, in Messages, the Heat app and on the map, `world/rumours.ts`; shifts, pub games and reputation printed by the economy model. Access by name: doors can want a name in a district (`ExitDef.rep`): Ray's spare room once you're Known on the High Street, his cellar once you're Respected.)
 
-**F: production polish.** Art and audio passes, a performance pass over the bigger town (draw calls, memory over long sessions), and checks on a real iPhone and iPad (device).
+**F: production polish.** Art and audio passes, a performance pass over the bigger town (draw calls, memory over long sessions), and checks on a real iPhone and iPad (device). (Performance pass, first step done 3 Dec: no leak over long sessions, `tools/perf/soak.py`; casino and pub draw calls and triangles cut. Device checks are Leeko's.)
 
 ## Targets from the brief, and where they stand
 

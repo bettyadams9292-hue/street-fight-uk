@@ -2738,8 +2738,10 @@ export class World {
       appearance: look,
     });
     f.facing = 1;
-    // Behind a counter or in a corner: background people, except someone you might hire (they'll fight beside you).
-    f.background = s.id !== 'recruit' && !n.tattoos;
+    // Behind a counter, in a corner, or sat waiting to be hired: background people, on the lighter body every
+    // passer-by uses. The pub's ten fighters for hire on full bodies were 450k of its 830k triangles a frame; hired,
+    // they're built in full from the next place you go.
+    f.background = !n.tattoos;
     this.sim.add(f);
     const brain = new DummyBrain(f, this.sim.rng);
     brain.mode = 'stand';
