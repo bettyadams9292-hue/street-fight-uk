@@ -54,10 +54,21 @@ export function menuScene(): HTMLElement {
       return;
     }
     stage.dataset.shown = '1';
-    setTimeout(function cut() {
+    setTimeout(async function cut() {
       if (!stage.isConnected) return;
       n++;
       const incoming = shot(n);
+      // Decode both pictures before the shot goes in: on iPhone a picture still decoding when it's shown flashes
+      // blank for a frame or two, which read as the menu flickering.
+      const p = pairing(n);
+      await Promise.all([streetSrc(p.street), fighterSrc(p.fighter)].map((src) => {
+        const im = new Image();
+        im.src = src;
+        return im.decode().catch(() => undefined);
+      }));
+      const img = incoming.querySelector('img');
+      await img?.decode?.().catch(() => undefined);
+      if (!stage.isConnected) return;
       stage.append(incoming);
       // Let the browser lay it out invisible, then fade it in over the old one.
       requestAnimationFrame(() => requestAnimationFrame(() => incoming.classList.add('on')));
