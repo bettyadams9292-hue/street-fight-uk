@@ -421,6 +421,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 
 **Useful while working:** `?shot=area&id=<area>&x=<metres>&calm=1` (a picture anywhere along a street, its fights done); `window.__perf.report()` on localhost or `?perf`; `npx tsx tools/assets/levelDeps.ts` after changing what a level draws; `npx tsx tools/economy/model.ts` after changing a price. Adding a side street is one entry in `SIDE_STREETS` plus its id in `CORE_AREA_IDS`, its build in `DISTRICTS` (`city/street.ts`) and its line in the map's `BLURB` and `TINTS`; `tests/streetGraph.test.ts` tells you if the junction spot is wrong.
 
+- #NN: pussying out and passers-by: running off passes through anyone in the way (`Fighter.ghost`, skipped by `Simulation.separate`) and everyone after you joins the scramble for the cash (anyone within 12 m or targeting you), anyone of theirs holding one of your crew lets go; nothing to USE while you're running off, grappling or someone's on you. Passers-by inside a fight's stretch of street (you, everyone in it, your crew, plus 2.4 m) get out to the nearer end (`CivilianBrain.clearOf`, through the bodies) instead of standing between fighters. `tests/bailPeds.test.ts`.
 ## Open questions and next steps
 
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:

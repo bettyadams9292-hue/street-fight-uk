@@ -149,6 +149,8 @@ export class Fighter {
   target: Fighter | null = null;
   /** Set while in a clinch or on the ground with someone. */
   grapple: GrappleLink | null = null;
+  /** Passes through other bodies (running off from a fight you've bailed on: nobody blocks the way out). */
+  ghost = false;
 
   lastMoveId = '';
   repeatCount = 0;
