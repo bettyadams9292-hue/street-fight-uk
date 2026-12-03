@@ -64,6 +64,8 @@ export interface EventsSave {
   lastArea: Partial<Record<EventId, string>>;
   /** A sale on: which shop, till when (game clock), and how much off. */
   sale?: { shop: string; until: number; mult: number };
+  /** Pub regulars you've played (activities/pubGames.ts), and the day: each plays you once a day. */
+  played?: Record<string, number>;
 }
 
 export function defaultEvents(): EventsSave {
@@ -82,6 +84,10 @@ export function sanitiseEvents(v: unknown): EventsSave {
   }
   const s = r.sale;
   if (s && typeof s.shop === 'string' && num(s.until) !== undefined && typeof s.mult === 'number' && s.mult > 0 && s.mult <= 1) out.sale = { shop: s.shop, until: s.until, mult: s.mult };
+  if (r.played && typeof r.played === 'object') {
+    out.played = {};
+    for (const [k, d] of Object.entries(r.played)) if (typeof d === 'number' && Number.isFinite(d)) out.played[k] = d;
+  }
   return out;
 }
 
