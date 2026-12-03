@@ -135,6 +135,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Saves.** `src/save/SaveStore.ts`: three slots (slot 1 is the old key `sfuk.save.v3`; `hg.save.slot` is the one in use), each with a backup of the last good save, a snapshot every 10 minutes and a checksum (`.sum`). A save that wouldn't load is refused (`lastError`, and `Game.saveGame` shows a notice at most once a minute); loading falls back save → backup → snapshot and says which (`from`). Export and import as a tagged, checksummed file (`exportSlot`, `parseImport`). `ui/savesUI.ts` is the Saves screen (main menu → Saves, Pause → Save). `tests/saves.test.ts`.
 
+**Seats.** Benches (props of kind `bench`, not turned) on streets, Metro platforms and gym and club waiting areas can be sat on: USE "Sit down" from the front edge (`World.seats`, `sitDown`), you sit on the bench itself (`activity` `sit`, anchored, facing out), rest (`SEAT_REST` energy a second), and get up on any move, attack, USE ("Get up") or trouble (`standUp`); a bench someone's on isn't offered, and passers-by leave yours alone. Not at home (the house has its own seats). `tests/seats.test.ts`.
+
 **Heat.** `src/progress/heat.ts`: police, locals and gang heat per district, what raises it (`HEAT`), how fast it cools, and the thresholds. Raise it with `Progress.addHeatOf`, never by writing `save.heat`.
 
 **Loading and performance** (`src/performance/`, PR #98).
@@ -375,6 +377,7 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - Crew solid in a fight (to merge): you and a crew mate were never pushed apart (`Simulation.separate` skipped your side), so in a fight he stood inside you and you could walk through him at his man (57% of a scrap overlapping). In a fight you're now round bodies, the crew mate giving way; out of one he still steps round you. Close to you on the same side of a man, he takes the other depth lane (`fightCmd` in `companions/brain.ts`). `tests/crewSpacing.test.ts`.
 - Metro fixes (to merge): the station was built twice (the frontage is cut round the way out, so `LevelView.metroStation` was asked once a piece), and the second copy's train was never moved: the train that stood at the platform for ever. Built once now. The tunnel mouths are train-sized horseshoes as wide as the trackbed with a concrete ring (were a 2.7 m circle the 3.9 m-high train couldn't fit through).
 - Performance (to merge): the cash and the secrets on the floor shared one map in `LevelView.syncDynamic`, so every frame each threw the other's meshes away and rebuilt them (new geometry, sprites and materials every frame on any street with a stash: all the side streets); the tutorial card no longer forces a page layout every few frames; first load 49.7 MB → 30.3 MB and 859 → 582 requests (see Loading and performance).
+- Seats (to merge): sit on benches in the street, on Metro platforms and in the gyms' and club's waiting areas (see Seats).
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
