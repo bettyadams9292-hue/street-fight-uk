@@ -4537,10 +4537,11 @@ export class LevelView {
     // The street name on a small plate fixed to the corner, as British street names are: white, black lettering, a
     // thin black border, at head height on the building beside the lane, not a board on posts.
     const t = signTexture(name.replace(/^The /, '').toUpperCase(), '#f7f5ee', '#16181c', { w: 512, h: 112 });
-    const px = ex.x - g - 0.75;
-    const pz = this.back + 0.08;
-    this.box(0.98, 0.24, 0.03, px, 2.55, pz - 0.02, this.mat('#16181c', 0.5), false);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.19), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+    // On the street end of the lane's left-hand gable wall (1 m wide), so the plate is always on brick.
+    const px = ex.x - (g - 0.16) - 0.34;
+    const pz = z0 + 0.04;
+    this.box(0.9, 0.22, 0.03, px, 2.55, pz - 0.02, this.mat('#16181c', 0.5), false);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.17), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
     plate.position.set(px, 2.55, pz);
     this.group.add(plate);
     this.building = prev;
@@ -4562,30 +4563,30 @@ export class LevelView {
     if (this.level.deep) return;
     const prev = this.building;
     this.building = 'backdrop';
-    const zf = this.back - 12;
+    // Far enough back to be clear of the deepest kit building (nothing to fight for the same pixels), and plain
+    // colours: a library texture this far off shimmered on phones as the camera moved.
+    const zf = this.back - 16;
     const rnd = new Rng(hash(`${this.level.id}:backdrop`));
-    const mats = ['#6e4536', '#5a3b30', '#7a6a5c', '#5f5a55'].map((c) => {
-      const m = this.mat(c, 0.95);
-      dress(m, c === '#7a6a5c' || c === '#5f5a55' ? 'Concrete034' : 'Bricks005', { tint: c });
-      return m;
-    });
-    const roof = this.mat('#34373c', 0.85);
-    const win = this.mat('#2a2f38', 0.4, 0.1);
-    const lit = this.mat('#ffe2a8', 0.4, 0, { emissive: 0xffd590, emissiveIntensity: 0.6 });
+    const mats = ['#6a4536', '#58392f', '#77695c', '#5d5853', '#6f4b3c'].map((c) => this.mat(c, 1));
+    const roof = this.mat('#33363b', 1);
+    const win = this.mat('#2b3039', 0.6);
+    const lit = this.mat('#e8cf9a', 0.6, 0, { emissive: 0xd8b878, emissiveIntensity: 0.35 });
     const holes = this.level.exits.filter((e) => isJunction(e) || isSubwayStairs(this.level, e)).map((e) => e.x);
     let x = this.X0 - 6;
     while (x < this.X1 + 6) {
       const w = 6 + rnd.next() * 8;
       const xm = x + w / 2;
       if (!holes.some((hx) => Math.abs(hx - xm) < w / 2 + JUNCTION_GAP + 0.5)) {
-        const h = 9 + rnd.next() * 9;
+        const h = 10 + rnd.next() * 9;
         const d = 8;
-        this.box(w - 0.2, h, d, xm, h / 2, zf - d / 2, mats[Math.floor(rnd.next() * mats.length)], false);
-        this.box(w, 0.5, d + 0.2, xm, h + 0.25, zf - d / 2, roof, false);
-        // A few windows on the face that shows.
+        // Each block a little back or forward of its neighbour, so no two faces share a plane.
+        const zb = zf - d / 2 - rnd.next() * 1.2;
+        this.box(w - 0.3, h, d, xm, h / 2, zb, mats[Math.floor(rnd.next() * mats.length)], false);
+        this.box(w - 0.1, 0.4, d + 0.3, xm, h + 0.2, zb, roof, false);
         for (let fy = 3; fy < h - 1.5; fy += 3) for (let fx = x + 1.2; fx < x + w - 1; fx += 2.2) {
           if (rnd.next() < 0.35) continue;
-          this.box(1.0, 1.3, 0.05, fx, fy, zf + 0.03, rnd.next() < 0.18 ? lit : win, false);
+          // Stood well off the wall so the two never fight for the same pixels.
+          this.box(1.0, 1.3, 0.1, fx, fy, zb + d / 2 + 0.2, rnd.next() < 0.18 ? lit : win, false);
         }
       }
       x += w;
