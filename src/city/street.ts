@@ -161,6 +161,8 @@ export interface StreetPlan {
   decals: ShopDecal[];
   /** Every shop unit's front door. */
   shopDoors: ShopDoor[];
+  /** On a back lane: runs of frontage drawn as yard walls and house backs, or the plain back of a club. */
+  backs: { x0: number; x1: number; kind: 'yards' | 'rear'; label: string }[];
   /** Shop stock drawn from the other model sets (see ShopGood). */
   goods: ShopGood[];
   /** Approved British models standing in for the kit's (see APPROVED_STREET): drawn by LevelView, baked per chunk. */
@@ -191,6 +193,12 @@ export interface District {
   solid?: Partial<Record<FacadeKind, string[]>>;
   /** The open-fronted unit its shops are built from. */
   shell?: string;
+  /**
+   * A back lane (side streets): setts from wall to wall and no road, and the backs of terraces and clubs along it
+   * drawn as yard walls, gates and the backs of houses (LevelView.buildBacks), so inside it is the alley you saw
+   * down from the main road.
+   */
+  backLane?: boolean;
 }
 
 /** Add a district the planner should know how to build (the generated towns register theirs). */
@@ -226,16 +234,16 @@ export const DISTRICTS: Partial<Record<AreaId, District>> = {
   territory: { ground: 'yard', tints: DARK, skyline: 'low', lamp: 'hood/cobra-head-street-light', trees: false },
   hq: { ground: 'plaza', tints: COOL, skyline: 'city', lamp: 'nyc/prop-globe-lamp', trees: true },
   // Side streets (world/sideStreets.ts): a back lane, and the towpath along the canal.
-  mill_lane: { ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
+  mill_lane: { backLane: true, ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
   canal_towpath: { ground: 'quay', tints: GRIT, skyline: 'none', lamp: 'hood/cobra-head-street-light', trees: false },
-  tanner_footpath: { ground: 'lane', tints: WARM, skyline: 'low', lamp: 'hood/cobra-head-street-light', trees: true },
-  terrace_walk: { ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
+  tanner_footpath: { backLane: true, ground: 'lane', tints: WARM, skyline: 'low', lamp: 'hood/cobra-head-street-light', trees: true },
+  terrace_walk: { backLane: true, ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
   gasworks_road: { ground: 'yard', tints: GRIT, skyline: 'none', lamp: 'hood/cobra-head-street-light', trees: false },
   railway_arches: { ground: 'yard', tints: DARK, skyline: 'city', lamp: 'nyc/prop-globe-lamp', trees: false },
-  chandlers_lane: { ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
+  chandlers_lane: { backLane: true, ground: 'lane', tints: GRIT, skyline: 'low', lamp: 'nyc/prop-globe-lamp', trees: false },
   coopers_yard: { ground: 'yard', tints: COOL, skyline: 'city', lamp: 'hood/cobra-head-street-light', trees: false },
-  neon_alley: { ground: 'lane', tints: DARK, skyline: 'city', lamp: 'nyc/prop-globe-lamp', trees: false },
-  harrow_cut: { ground: 'yard', tints: DARK, skyline: 'low', lamp: 'hood/cobra-head-street-light', trees: false },
+  neon_alley: { backLane: true, ground: 'lane', tints: DARK, skyline: 'city', lamp: 'nyc/prop-globe-lamp', trees: false },
+  harrow_cut: { backLane: true, ground: 'yard', tints: DARK, skyline: 'low', lamp: 'hood/cobra-head-street-light', trees: false },
 };
 
 /** How far the scenery carries on past an end of the street that has no neighbour. */
@@ -760,7 +768,7 @@ export function planStreet(level: LevelDef): StreetPlan {
   const hasRoad = kerbFor(level) !== null;
   const plan: StreetPlan = {
     area: level.id, back, kerbZ: hasRoad ? KERB_Z : null, front, x0, x1, ground: d.ground,
-    placements: [], blocks: [], signs: [], surfaces: [], solids: [], shopfronts: [], decals: [], shopDoors: [], goods: [], approved: [], propDone: level.props.map(() => false), doors: [],
+    placements: [], blocks: [], signs: [], surfaces: [], solids: [], shopfronts: [], decals: [], shopDoors: [], backs: [], goods: [], approved: [], propDone: level.props.map(() => false), doors: [],
   };
   const rng = new Rng(hash(`street:${level.id}`));
   const put = (model: string, x: number, y: number, z: number, o: Partial<Placement> = {}): void => {
@@ -857,6 +865,10 @@ export function planStreet(level: LevelDef): StreetPlan {
       tile('yard', 'hood/driveway-slab-tile', x0, x1, back, edge - 0.4, { y: -0.05, tint: '#aeb0ac' });
       tile('deck', 'cafe/timber-deck-tile', x0, x1, edge - 0.4, edge, { scale: 2, y: -0.02 });
     }
+    if (d.backLane) {
+      // A back lane: the setts run on out to the front, and no road.
+      tile('cobbles', 'nyc/tile-sidewalk', x0, x1, edge, far + 4, { tint: '#a29d95' });
+    } else {
     plan.surfaces.push({ kind: 'kerb', x0, x1, z0: edge, z1: edge + KERB_DEPTH });
     {
       const s = size('nyc/curb-strip');
@@ -868,6 +880,7 @@ export function planStreet(level: LevelDef): StreetPlan {
     tile('road', 'cars/road-tile', x0, x1, edge + KERB_DEPTH + 4, far + 4, { y: -0.05 });
     plan.blocks.push({ x: (x0 + x1) / 2, y: 0.006, z: edge + KERB_DEPTH + 0.14, w: x1 - x0, h: 0.012, d: 0.07, colour: '#d9b521' });
     plan.blocks.push({ x: (x0 + x1) / 2, y: 0.006, z: edge + KERB_DEPTH + 0.29, w: x1 - x0, h: 0.012, d: 0.07, colour: '#d9b521' });
+    }
   }
 
   // ---- props ------------------------------------------------------------------------------
@@ -963,6 +976,14 @@ export function planStreet(level: LevelDef): StreetPlan {
       const label = f.label && f.label !== 'back' ? f.label : '';
       const doors = level.exits.filter((e) => e.kind === 'door' && e.x > f.x0 && e.x < f.x1).map((e) => e.x);
       const frng = new Rng(hash(`${level.id}:${f.kind}:${Math.round(f.x0 * 10)}`));
+      if (d.backLane && f.kind === 'terrace' && f.label === 'back') {
+        plan.backs.push({ x0: f.x0, x1: f.x1, kind: 'yards', label: '' });
+        continue;
+      }
+      if (d.backLane && label && BACK_OF_HOUSE.test(label)) {
+        plan.backs.push({ x0: f.x0, x1: f.x1, kind: 'rear', label });
+        continue;
+      }
       if (f.kind === 'fence' || f.kind === 'hoarding') {
         fence(f, frng, doors);
       } else if (f.kind === 'house_front') {

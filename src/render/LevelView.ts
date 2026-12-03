@@ -384,6 +384,10 @@ export class LevelView {
       this.buildShopDoors(this.street.shopDoors);
       yield;
       this.buildApproved(this.street.approved);
+      if (this.street.backs.length) {
+        yield;
+        this.buildBacks(this.street.backs);
+      }
     } else this.buildGround();
     yield;
     // Carry the end facades on past the edges so the camera never sees a gap.
@@ -4536,6 +4540,72 @@ export class LevelView {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
     plate.position.set(px, 1.72, pz);
     this.group.add(plate);
+    this.building = prev;
+  }
+
+  /**
+   * A back lane's own side (side streets, `District.backLane`): what you saw down the lane from the main road. Yards:
+   * a 2 m brick wall on the building line with a timber gate into each yard, and the backs of the houses across
+   * their yards behind it, two storeys under slate with drainpipes and a lit window here and there. Rear: the plain
+   * back of a club or a shop, a tall sooty wall with a steel door, its notice over it and a bulkhead light.
+   */
+  private buildBacks(backs: { x0: number; x1: number; kind: 'yards' | 'rear'; label: string }[]): void {
+    const prev = this.building;
+    this.building = 'lane';
+    const z0 = this.back;
+    const brick = this.mat('#7b4737', 0.92);
+    dress(brick, 'Bricks005', { tint: '#7b4737' });
+    const soot = this.mat('#5e3a2e', 0.92);
+    dress(soot, 'Bricks005', { tint: '#5e3a2e' });
+    const coping = this.mat('#8d8a84', 0.9);
+    const slate = this.mat('#3a3d42', 0.8);
+    const glow = this.mat('#ffe2a8', 0.4, 0, { emissive: 0xffd590, emissiveIntensity: 0.9 });
+    const dark = this.mat('#1c1f24', 0.3, 0.1);
+    const iron = this.mat('#17191c', 0.45, 0.5);
+    const gate = this.mat('#3d2e22', 0.85);
+    const steel = this.mat('#4a5058', 0.5, 0.6);
+    for (const b of backs) {
+      const rnd = new Rng(Math.round(b.x0 * 100) + 31);
+      const w = b.x1 - b.x0;
+      if (b.kind === 'rear') {
+        const h = 7.5;
+        this.box(w, h, 0.4, (b.x0 + b.x1) / 2, h / 2, z0 - 0.2, soot, true);
+        this.box(w + 0.1, 0.25, 0.5, (b.x0 + b.x1) / 2, h + 0.12, z0 - 0.2, coping, false);
+        const dx = b.x0 + w * (0.3 + rnd.next() * 0.4);
+        this.box(1.0, 2.1, 0.08, dx, 1.05, z0 + 0.02, steel, false);
+        this.box(0.25, 0.04, 0.06, dx + 0.3, 1.0, z0 + 0.08, iron, false);
+        this.box(0.3, 0.16, 0.12, dx, 2.45, z0 + 0.06, glow, false);
+        const t = signTexture(b.label, '#1a5e2a', '#ffffff', { w: 512, h: 128 });
+        const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.28), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }));
+        plate.position.set(dx, 2.8, z0 + 0.03);
+        this.group.add(plate);
+        // A few small barred windows high up, and pipes.
+        for (let x = b.x0 + 1.5; x < b.x1 - 1; x += 3 + rnd.next() * 2) this.box(0.8, 0.6, 0.05, x, 4.6 + rnd.next() * 1.5, z0 + 0.02, rnd.next() < 0.3 ? glow : dark, false);
+        this.box(0.1, h, 0.1, b.x1 - 0.4, h / 2, z0 + 0.06, iron, false);
+        continue;
+      }
+      // Yards: one per house, 4.2–5.6 m wide.
+      let x = b.x0;
+      while (x < b.x1 - 0.5) {
+        const run = Math.min(b.x1 - x, 4.2 + rnd.next() * 1.4);
+        const xm = x + run / 2;
+        this.box(run, 2.0, 0.26, xm, 1.0, z0 - 0.13, soot, true);
+        this.box(run, 0.08, 0.3, xm, 2.04, z0 - 0.13, coping, false);
+        const gx = x + 0.6 + rnd.next() * (run - 1.8);
+        this.box(0.9, 1.8, 0.05, gx + 0.45, 0.92, z0 + 0.01, gate, false);
+        this.box(0.06, 0.04, 0.08, gx + 0.75, 1.0, z0 + 0.06, iron, false);
+        // The back of the house, across its yard.
+        const h = 6 + rnd.next() * 1.5;
+        const hz = z0 - 2.6 - 2.2;
+        this.box(run - 0.1, h, 4.4, xm, h / 2, hz, rnd.next() < 0.5 ? brick : soot, false);
+        this.box(run, 0.5, 4.6, xm, h + 0.25, hz, slate, false);
+        for (const wy of [2.6, 4.9]) this.box(0.8, 0.9, 0.06, xm + (rnd.next() - 0.5) * (run - 1.6), wy, hz + 2.21, rnd.next() < 0.35 ? glow : dark, false);
+        this.box(0.08, h, 0.08, x + run - 0.3, h / 2, hz + 2.24, iron, false);
+        // A rear extension (the kitchen) out into some yards.
+        if (rnd.next() < 0.5) this.box(Math.min(2.4, run * 0.5), 2.8, 1.6, x + 1.4, 1.4, hz + 2.2 + 0.8, brick, false);
+        x += run;
+      }
+    }
     this.building = prev;
   }
 
