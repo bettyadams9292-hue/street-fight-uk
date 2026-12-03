@@ -20,6 +20,7 @@ import { cycleRow, menuButton } from './controls';
 import { h } from './dom';
 import { firstTitle, titleArt, slugify } from './titles';
 import { icon } from './icons';
+import { shiftRows } from './shiftsUI';
 import { COMPANIONS } from '../companions/companions';
 import type { Screen } from './UIManager';
 
@@ -210,6 +211,7 @@ export function barScreen(progress: Progress, close: () => void, changed: () => 
         }),
       );
     }
+    rows.push(...shiftRows(progress, 'bar', msg, changed));
     if (rob) {
       rows.push(
         confirmRob

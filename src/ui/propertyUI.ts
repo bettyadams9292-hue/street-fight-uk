@@ -1,4 +1,5 @@
 import { priceTier, SHOP_TIER_NAMES, tierLockFor, type ShopTier } from '../items/shopTiers';
+import { shiftRows } from './shiftsUI';
 import type { AreaId, Progress } from '../progress/Progress';
 import {
   BIKES,
@@ -169,7 +170,8 @@ export function furnitureShopBody(progress: Progress, saved: () => void) {
 }
 
 export function furnitureShopScreen(progress: Progress, close: () => void, saved: () => void): Screen {
-  return panelScreen('Sofa So Good', progress, furnitureShopBody(progress, saved), close);
+  const body = furnitureShopBody(progress, saved);
+  return panelScreen('Sofa So Good', progress, (msg, rebuild) => [...body(msg, rebuild), ...shiftRows(progress, 'vans', msg, saved)], close);
 }
 
 function finishesBlock(progress: Progress, room: RoomId, pickRoom: (r: RoomId) => void, msg: (t: string, bad?: boolean) => void, saved: () => void): HTMLElement {
@@ -649,6 +651,7 @@ export function cashierScreen(progress: Progress, close: () => void, saved: () =
       h('h3', { text: 'Your night so far' }),
       h('p', { text: `Staked ${money(c.staked)} · won ${money(c.won)} · ${c.plays} plays · biggest win ${money(c.biggestWin)}${c.prizes.length ? ` · motors won: ${c.prizes.map((id) => (CARS[id] ?? BIKES[id]).name).join(', ')}` : ''}` }),
     ];
+    rows.push(...shiftRows(progress, 'door', msg, saved));
     return rows;
   }, close);
 }
