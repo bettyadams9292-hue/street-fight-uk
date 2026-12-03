@@ -1,3 +1,4 @@
+import { defaultEvents, sanitiseEvents, type EventsSave } from '../world/events';
 import { defaultMetro, sanitiseMetro, type MetroSave } from '../travel/metro';
 import { CLOCK_START, sanitiseClock } from '../world/clock';
 import { clubToClock } from '../fightclub/club';
@@ -132,6 +133,8 @@ export interface GameSave {
   heat: number;
   /** Police, street and gang heat, district by district (progress/heat.ts). */
   districtHeat: HeatMap;
+  /** Street events (world/events.ts): when each last happened, and any sale on. */
+  events: EventsSave;
   /** What the police have on you, newest last (`progress/record.ts`). */
   record: CrimeEntry[];
   /** Bent and straight cops you know, Kerrigan, what's in the property store, crew you owe, your phone at the desk (`progress/cops.ts`). */
@@ -231,6 +234,7 @@ export function newSave(character: PlayerCharacter): GameSave {
     discovered: [],
     heat: 0,
     districtHeat: {},
+    events: defaultEvents(),
     record: [],
     police: defaultPolice(),
     metro: defaultMetro(),
@@ -325,6 +329,7 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     discovered: Array.isArray(r.discovered) ? [...new Set(r.discovered.filter((x): x is string => typeof x === 'string' && !!ITEMS[x]))] : [],
     heat: num(r.heat, 0, 0, 100),
     districtHeat: sanitiseHeatMap(r.districtHeat),
+    events: sanitiseEvents(r.events),
     record: sanitiseRecord(r.record),
     police: defaultPolice(),
     metro: sanitiseMetro(r.metro),
@@ -1033,6 +1038,14 @@ export class Progress {
       const last = Number(k.slice(k.lastIndexOf(':') + 1));
       if (Number.isInteger(last) && k.split(':').length === 4 && last < win) delete this.save.flags[k];
     }
+  }
+
+  /** What a shop charges now: its own mark-up (robbed shops charge more) times any sale or happy hour on. */
+  priceMult(id: string): number {
+    const base = this.shop(id).priceMult;
+    const sale = this.save.events.sale;
+    const clock = this.save.clock ?? 0;
+    return sale && sale.shop === id && clock < sale.until ? base * sale.mult : base;
   }
 
   shop(id: string): ShopState {
