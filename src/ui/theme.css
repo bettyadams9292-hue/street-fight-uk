@@ -3447,3 +3447,18 @@ body.roam .tc2 .tc-use { bottom: calc(var(--safe-b) + 44px + var(--tc-unit, 1) *
 /* Themed panels with a plain-text heading (the home computer): no double red rule under it. */
 .screen.vn-themed.panel-screen > .hub-head h2 { border-bottom: 0 !important; box-shadow: none !important; background: none !important; text-decoration: none !important; }
 .screen.vn-themed.panel-screen > .hub-head h2::after { display: none; }
+
+/* ----------------------------------------------------------------------------
+   UI pass 7: clothes shops (clothesShopScreen). You're trying things on, so the fighter stays in view.
+   Sideways: the rails (grid) and the piece you've picked side by side on the left 62%, the fighter on the right.
+   ---------------------------------------------------------------------------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen.shop-screen:not(.barber-screen) { background: linear-gradient(90deg, rgba(10, 11, 14, 0.96) 0, rgba(10, 11, 14, 0.92) 60vw, rgba(10, 11, 14, 0) 68vw) !important; padding: calc(8px + var(--safe-t)) 0 calc(6px + var(--safe-b)) calc(12px + var(--safe-l)) !important; overflow: hidden; }
+  .screen.shop-screen:not(.barber-screen) > * { width: 61vw !important; }
+  .screen.shop-screen:not(.barber-screen) .shop-body { display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) !important; gap: 10px; min-height: 0; flex: 1 1 auto; }
+  .screen.shop-screen:not(.barber-screen) .item-grid { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)) !important; max-height: calc(100vh - 150px) !important; overflow-y: auto; align-content: start; }
+  .screen.shop-screen:not(.barber-screen) .shop-body > :not(.item-grid) { max-height: calc(100vh - 150px); overflow-y: auto; }
+  .screen.shop-screen:not(.barber-screen) .tier-note, .screen.shop-screen:not(.barber-screen) > p.hint { font-size: 12px; margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .screen.shop-screen:not(.barber-screen) .chips, .screen.shop-screen:not(.barber-screen) .shop-tabs { gap: 5px; margin-bottom: 6px; }
+  .screen.shop-screen:not(.barber-screen) .chip { padding: 5px 11px !important; font-size: 13px !important; }
+}
