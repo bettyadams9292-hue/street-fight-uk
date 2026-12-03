@@ -1890,7 +1890,7 @@ export class Game {
         break;
       case 'jeweller_case':
       case 'jeweller_counter':
-        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' ? 'box' : station?.tab ?? 'ring', p.shop('jeweller').priceMult);
+        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.shop('jeweller').priceMult);
         break;
       case 'agent_desk':
       case 'agent_window':
