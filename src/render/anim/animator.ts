@@ -1,5 +1,6 @@
 import { SIM_HZ } from '../../core/constants';
 import { groundLift } from './ground';
+import { updateDrawPos } from '../interp';
 import { araMocapPose, araPose, mocapClip, mocapStride } from './araPose';
 import { REACTIONS, clipDuration, guardPose, pickClip, reactionPose, strikeClip, strikePose } from './rokoko';
 import type { Fighter, FighterState } from '../../fighter/Fighter';
@@ -174,8 +175,9 @@ export class FighterAnimator {
    * pose, feet and blends carry on, only the position is shifted by how far the new one moved.
    */
   retarget(f: Fighter): void {
-    const dx = f.pos.x - this.f.pos.x;
-    const dz = f.pos.z - this.f.pos.z;
+    updateDrawPos(f);
+    const dx = f.drawPos.x - this.f.drawPos.x;
+    const dz = f.drawPos.z - this.f.drawPos.z;
     this.f = f;
     this.lastX += dx;
     this.lastZ += dz;
@@ -191,12 +193,13 @@ export class FighterAnimator {
   }
 
   constructor(private f: Fighter, private m: Metrics, private traits: Traits, private scale = 1) {
+    updateDrawPos(f);
     this.yaw = f.yawOverride ?? (f.facing * Math.PI) / 2;
-    this.lastX = f.pos.x;
-    this.lastZ = f.pos.z;
+    this.lastX = f.drawPos.x;
+    this.lastZ = f.drawPos.z;
     this.hitSeq = f.hitSeq;
     this.pelvisY = m.hipsY;
-    const mk = (side: Side): Foot => ({ side, x: f.pos.x, z: f.pos.z, yaw: this.yaw, planted: false, w: 0, step: null, lift: 0, roll: 0, heel: 0, rate: 12 });
+    const mk = (side: Side): Foot => ({ side, x: f.drawPos.x, z: f.drawPos.z, yaw: this.yaw, planted: false, w: 0, step: null, lift: 0, roll: 0, heel: 0, rate: 12 });
     this.feet = { l: mk('l'), r: mk('r') };
   }
 
@@ -214,21 +217,23 @@ export class FighterAnimator {
   // ---- frames ------------------------------------------------------------------------------
 
   private toLocal(wx: number, wz: number): [number, number] {
-    const dx = (wx - this.f.pos.x) / this.scale;
-    const dz = (wz - this.f.pos.z) / this.scale;
+    const dx = (wx - this.f.drawPos.x) / this.scale;
+    const dz = (wz - this.f.drawPos.z) / this.scale;
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     return [dx * c - dz * s, dx * s + dz * c];
   }
 
   private toWorld(lx: number, lz: number): [number, number] {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-    return [this.f.pos.x + (lx * c + lz * s) * this.scale, this.f.pos.z + (-lx * s + lz * c) * this.scale];
+    return [this.f.drawPos.x + (lx * c + lz * s) * this.scale, this.f.drawPos.z + (-lx * s + lz * c) * this.scale];
   }
 
   // ---- the frame ---------------------------------------------------------------------------
 
   /** `override`: a pose to use as it is (riding a bike). */
   update(dt: number, time: number, override: Pose | null = null): AnimOutput {
+    updateDrawPos(this.f);
+    if (this.f.target) updateDrawPos(this.f.target);
     const f = this.f;
     dt = Math.min(0.05, Math.max(1e-4, dt));
 
@@ -236,8 +241,8 @@ export class FighterAnimator {
     // 60 Hz steps and a frame can land on none (or two) of them, so speed is measured over the time since the body
     // last moved, not per frame: measured per frame it dropped to zero and back, and the walk flickered with idle.
     this.sinceMove += dt;
-    const dx = f.pos.x - this.lastX;
-    const dz = f.pos.z - this.lastZ;
+    const dx = f.drawPos.x - this.lastX;
+    const dz = f.drawPos.z - this.lastZ;
     const moved = dx !== 0 || dz !== 0;
     if (moved || this.sinceMove > 2.5 / SIM_HZ) {
       const span = Math.max(dt, Math.min(this.sinceMove, 0.1));
@@ -247,8 +252,8 @@ export class FighterAnimator {
       const k = 1 - Math.exp(-28 * span);
       this.vx += (rawX - this.vx) * k;
       this.vz += (rawZ - this.vz) * k;
-      this.lastX = f.pos.x;
-      this.lastZ = f.pos.z;
+      this.lastX = f.drawPos.x;
+      this.lastZ = f.drawPos.z;
       this.sinceMove = 0;
     }
     const jumped = Math.hypot(dx, dz) > 1.2;
@@ -256,7 +261,7 @@ export class FighterAnimator {
 
     // Fighting or just stood about?
     const foe = f.target;
-    const near = !!foe && !foe.isKO && Math.hypot(foe.pos.x - f.pos.x, foe.pos.z - f.pos.z) < 7;
+    const near = !!foe && !foe.isKO && Math.hypot(foe.drawPos.x - f.drawPos.x, foe.drawPos.z - f.drawPos.z) < 7;
     const busy = f.state !== 'idle' && f.state !== 'walk' && f.state !== 'jump';
     // Sprinting drops the guard and runs properly, even mid-fight; the stance snaps back when they stop.
     if (f.running) this.combatHold = 0;
@@ -718,7 +723,7 @@ export class FighterAnimator {
     // Eyes on the opponent.
     const foe = f.target;
     if (foe && this.combat > 0.3 && !lying && f.state !== 'attack') {
-      const [tx, tz] = this.toLocal(foe.pos.x, foe.pos.z);
+      const [tx, tz] = this.toLocal(foe.drawPos.x, foe.drawPos.z);
       if (tz > 0.2) j.head = add(j.head, [0, clamp(Math.atan2(tx, tz), -0.5, 0.5) * 0.8 * this.combat, 0]);
     }
     // Necks have limits.
@@ -865,7 +870,7 @@ export class FighterAnimator {
     this.first = false;
     const aim: Record<Side, Vec3> = { l: lerp3(fkBody.ankle.l, local(fl), fl.w), r: lerp3(fkBody.ankle.r, local(fr), fr.w) };
     // Nothing goes through the floor, planted or not.
-    const upright = ikW > 0.05 && f.pos.y < 0.02;
+    const upright = ikW > 0.05 && f.drawPos.y < 0.02;
     if (upright) for (const s of ['l', 'r'] as Side[]) aim[s][1] = Math.max(aim[s][1], m.ankleH);
     const pelvis: Vec3 = [fkBody.hips[0], fkBody.hips[1], fkBody.hips[2]];
     // Standing on one leg: the weight goes over it.
@@ -980,12 +985,12 @@ export class FighterAnimator {
     let y = d.hitY / this.scale;
     const foe = f.target;
     if (foe && !foe.isKO && !f.grapple) {
-      const [tx, tz] = this.toLocal(foe.pos.x, foe.pos.z);
+      const [tx, tz] = this.toLocal(foe.drawPos.x, foe.drawPos.z);
       if (tz > 0.25 && tz < d.reach + 0.8 && Math.abs(tx) < d.depthTolerance + 0.3) {
         // The surface of the opponent, not their middle and not thin air.
         z = clamp(tz - (foot ? 0.24 : 0.2), d.reach - 0.4, d.reach + 0.1);
         x = clamp(tx, -0.3, 0.3) * 0.85;
-        if (d.height === 'high') y = clamp((1.5 * (foe.appearance.height ?? 1) + foe.pos.y - f.pos.y) / this.scale, y - 0.2, y + 0.2);
+        if (d.height === 'high') y = clamp((1.5 * (foe.appearance.height ?? 1) + foe.drawPos.y - f.drawPos.y) / this.scale, y - 0.2, y + 0.2);
       }
     }
     return [x, y, z];

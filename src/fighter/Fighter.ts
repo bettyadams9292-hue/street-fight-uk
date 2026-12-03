@@ -128,6 +128,10 @@ export class Fighter {
   usingSecondary = false;
 
   pos = { x: 0, y: 0, z: 0 };
+  /** Where they were at the start of the last game step, and where they're drawn this frame: between the two
+   * (render/interp.ts), so movement is smooth on any screen rate, not stepping at the game's 60 Hz. */
+  prevPos: { x: number; y: number; z: number } | null = null;
+  drawPos = { x: 0, y: 0, z: 0 };
   vel = { x: 0, y: 0, z: 0 };
   /** Knockback velocity along x, decays over time. */
   knockVel = 0;

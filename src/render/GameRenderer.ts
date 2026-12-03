@@ -1,5 +1,6 @@
 import { BACKGROUND_POSE_DISTANCE } from '../performance/FrameBudget';
 import { levelReady, prepareLevel } from '../performance/levelAssets';
+import { updateDrawPos } from './interp';
 import { PRIORITY } from '../performance/requests';
 import { addJob, BACKGROUND_BUDGET_MS, runBackground, type JobHandle } from '../performance/scheduler';
 import { PerfStats } from '../performance/perfStats';
@@ -682,6 +683,7 @@ export class GameRenderer {
       this.viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       this.frustum.setFromProjectionMatrix(this.viewProj);
       const tiered = !!this.world && !!focus && !this.studio && !this.deterministicStream;
+      for (const v of this.views.values()) updateDrawPos(v.fighter);
       for (const v of this.views.values()) {
         const f = v.fighter;
         let tier: 0 | 1 | 2 = 0;

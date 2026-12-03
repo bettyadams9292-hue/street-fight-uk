@@ -212,7 +212,7 @@ export class FighterView {
    */
   update(dt: number, time: number, tier: 0 | 1 | 2 = 0): void {
     const f = this.fighter;
-    this.root.position.set(f.pos.x, f.pos.y, f.pos.z);
+    this.root.position.set(f.drawPos.x, f.drawPos.y, f.drawPos.z);
     this.poseElapsed += dt;
     const hidden = tier === 2 && !this.mount && !f.grapple && this.flashTime <= 0;
     // Only distant, non-combat idle characters qualify. Keep root motion at full rate.
