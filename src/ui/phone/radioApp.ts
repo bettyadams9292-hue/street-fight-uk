@@ -77,15 +77,24 @@ export function radioApp(radio: RadioController, state: RadioAppState, rerender:
         h('span', { text: `${list.length} song${list.length === 1 ? '' : 's'}` }),
         h('button', { class: 'rd-chip', onclick: act(() => radio.playTrack(list[0].id, list.map((t) => t.id))) }, 'Play all'),
       ));
-      for (const t of list)
-        body.push(trackRow(t, {
+      for (const t of list) {
+        const row = trackRow(t, {
           playing: tracksMode && playingId === t.id,
           fav: radio.isFavourite(t.id),
           play: act(() => {
             if (radio.playTrack(t.id, list.map((x) => x.id))) state.tab = 'now';
           }),
           favourite: act(() => radio.toggleFavourite(t.id)),
-        }));
+        });
+        row.dataset.track = t.id;
+        body.push(row);
+      }
+      // The song playing moves on by itself: keep its row marked.
+      const first = body[body.length - 1];
+      ticker(first, () => {
+        const now = radio.state().personal.mode === 'tracks' ? radio.personalNow()?.track?.id : null;
+        first.parentElement?.querySelectorAll<HTMLElement>('.rd-row[data-track]').forEach((r) => r.classList.toggle('playing', r.dataset.track === now));
+      });
     }
   } else {
     // Now Playing.
