@@ -34,6 +34,14 @@ export const CIVILIAN_DENSITY: Partial<Record<AreaId, number>> = {
 export const SPAWN_MIN = 11;
 export const SPAWN_MAX = 17;
 export const DESPAWN = 22;
+/** Out together: the share of walkers with a friend alongside. */
+export const PAIR_SHARE = 0.18;
+/** The chance a walker heading towards an open shop goes in. */
+export const SHOP_IN = 0.14;
+/** The share of new walkers who come out of a shop door rather than walking in from off the street. */
+export const SHOP_OUT = 0.3;
+/** A walker's speed at a full stride, for guessing before they've got going (m/s; Fighter WALK_SPEED × a stroll). */
+const WALK_GUESS = 1.4;
 
 /** A place people stop: a shop window, a pub doorway, a bench. */
 export interface Hotspot {
@@ -81,11 +89,31 @@ export class CivilianBrain {
   readonly patience: number;
 
   /** The person being passed, and the side chosen. Kept until they're behind us. */
-  private pass: { id: number; side: 1 | -1; until: number; z: number; forced?: boolean } | null = null;
+  private pass: { id: number; side: 1 | -1; until: number; z: number } | null = null;
+  /** Walking with someone (a pair out together): never treated as someone to get past. */
+  friend: Fighter | null = null;
+  /** The one of a pair who keeps level with the other, on this side of them. */
+  follow: CivilianBrain | null = null;
+  followSide: 1 | -1 = 1;
+  /** Heading into a shop: its door (x) and the building line (z); `arrived` once through it (the World takes them). */
+  goal: { x: number; z: number } | null = null;
+  arrived = false;
+  /** Decided about the shops they pass (each walker considers going in once). */
+  considered = new Set<number>();
+  /** A way round scenery ahead: the line to take, kept until we're past (pastX). */
+  private detour: { z: number | null; pastX: number } | null = null;
+  /** Their own walk: pace (a share of full stride), how much it drifts and how often; sway about the lane. */
+  private readonly paceBase: number;
+  private readonly paceDrift: number;
+  private readonly pacePeriod: number;
+  private readonly swayAmp: number;
+  private readonly swayPeriod: number;
+  private readonly phase: number;
   private sidestep = 0;
   private blockedFrames = 0;
   private waitUntil = 0;
   private stuck = 0;
+  private tracked = false;
   private lastX = 0;
   private lastZ = 0;
   private wanted = false;
@@ -114,6 +142,12 @@ export class CivilianBrain {
     this.temper = t < 0.38 ? 'nervy' : t < 0.68 ? 'nosy' : 'steady';
     this.space = 0.42 + rng.next() * 0.3;
     this.patience = Math.round(50 + rng.next() * 70);
+    this.paceBase = 0.96 + rng.next() * 0.1;
+    this.paceDrift = 0.03 + rng.next() * 0.07;
+    this.pacePeriod = Math.round(360 + rng.next() * 600);
+    this.swayAmp = 0.04 + rng.next() * 0.16;
+    this.swayPeriod = Math.round(780 + rng.next() * 900);
+    this.phase = rng.next() * Math.PI * 2;
     this.lastX = self.pos.x;
     this.lastZ = self.pos.z;
   }
@@ -175,6 +209,8 @@ export class CivilianBrain {
 
   /** Run from something at x. */
   flee(fromX: number): void {
+    this.parted();
+    this.goal = null;
     this.release();
     this.activity = 'flee';
     this.danger = fromX;
@@ -331,100 +367,248 @@ export class CivilianBrain {
     return cmd;
   }
 
-  /** Deal with whoever and whatever is ahead. */
+  /**
+   * Walk on, like a person would: look a few metres ahead, not at your feet. A bin or a bench coming up is
+   * stepped round in good time on a gentle curve; someone coming the other way is passed on our own side
+   * (oncoming and standing people on the left of our way, slower walkers overtaken on the other), chosen early
+   * from where they'll be, not where they are; someone ahead at our pace we just follow. Steering is smooth
+   * (sideways speed in proportion to how far off our line we are), and slowing is gradual, so nobody jerks from
+   * side to side or stops dead unless they're truly boxed in. Each person has their own pace (which drifts a
+   * little as they go) and their own easy sway about their line.
+   */
   private steer(cmd: CommandFrame, frame: number): void {
     const me = this.self;
     const dir = this.dir;
     const b = this.arena.bounds;
-
-    // Finish a pass already begun.
-    if (this.pass) {
-      const o = this.people().find((p) => p.id === this.pass!.id);
-      const along = o ? (o.pos.x - me.pos.x) * dir : -9;
-      // Scenery in the way of the pass: drop it and deal with the scenery first.
-      const walled = this.arena.blocked(me.pos.x + dir * 0.55, me.pos.z, 0.25) || this.arena.blocked(me.pos.x, this.pass.z, 0.25);
-      if (!o || o.isKO || along < -0.45 || along > 3 || frame > this.pass.until || walled) this.pass = null;
+    const lo = b.minZ + 0.2;
+    const hi = this.zMax - 0.2;
+    let speed = this.paceAt(frame);
+    // Out together: keep level with them, a shoulder's width to their side, whatever they're doing.
+    const lead = this.follow;
+    if (lead) {
+      if (lead.self.isKO || lead.activity !== 'walk' || lead.standAt || lead.arrived || this.activity !== 'walk') this.parted();
       else {
-        // They had no choice but to come onto our line (a wall on their other side): give it to them and take the one they left.
-        if (!this.pass.forced && along > 0.4 && Math.abs(o.pos.z - this.pass.z) < 0.35) {
-          const alt = o.pos.z - this.pass.side * (this.space + 0.3);
-          if (alt > b.minZ + 0.15 && alt < this.zMax - 0.15 && !this.arena.blocked(me.pos.x + dir * 0.4, alt, 0.25)) {
-            this.pass.side = (this.pass.side * -1) as 1 | -1;
-            this.pass.z = alt;
-            this.pass.forced = true;
-          }
-        }
-        // The line to walk was fixed when we chose the side, so we never chase someone who drifts.
-        const dz = this.pass.z - me.pos.z;
-        if (Math.abs(dz) > 0.06) cmd.moveZ = Math.sign(dz);
-        // Only ease off while our bodies would actually touch.
-        if (along < 0.7 && Math.abs(o.pos.z - me.pos.z) < 0.32 && Math.abs(dz) > 0.06) cmd.moveX = dir * 0.25;
-        this.avoidScenery(cmd, frame);
+        this.dir = lead.dir;
+        this.laneZ = Math.min(hi, Math.max(lo, lead.self.pos.z + this.followSide * 0.58));
+        const gap = (lead.self.pos.x - me.pos.x) * this.dir;
+        speed = lead.paceAt(frame) * Math.min(1.3, Math.max(0.35, 1 + gap * 0.7));
+      }
+    }
+    // Into a shop: along to the door, then in through it.
+    const g = this.goal;
+    if (g) {
+      const dx = g.x - me.pos.x;
+      if (dx * this.dir < -0.6) this.goal = null;
+      else if (Math.abs(dx) < 1.4) {
+        this.pass = null;
+        this.detour = null;
+        cmd.moveX = Math.max(-1, Math.min(1, dx * 1.6)) * speed;
+        cmd.moveZ = Math.max(-0.8, Math.min(0.8, (g.z - me.pos.z) * 1.6));
+        if (Math.abs(dx) < 0.3 && me.pos.z - g.z < 0.25) this.arrived = true;
         return;
       }
     }
+    // Our line: the lane plus our own sway.
+    let target = Math.min(hi, Math.max(lo, this.laneZ + this.sway(frame)));
 
-    // Nearest person in our path.
-    let near: Fighter | null = null;
-    let nearAlong = 2.4;
-    for (const o of this.people()) {
-      if (o === me || o.isKO) continue;
-      const along = (o.pos.x - me.pos.x) * dir;
-      if (along <= 0.05 || along >= nearAlong) continue;
-      if (Math.abs(o.pos.z - me.pos.z) > this.space + 0.12) continue;
-      near = o;
-      nearAlong = along;
+    // Scenery ahead: a detour planned a couple of metres out, held until we're past it.
+    if (this.detour && (me.pos.x - this.detour.pastX) * dir > 0) {
+      // Past it: carry on along the line we're on now rather than cutting straight back (people don't).
+      this.detour = null;
+      this.keepLine(lo, hi);
+    }
+    if (!this.detour && frame % 6 === this.self.id % 6) this.detour = this.planDetour(target);
+    if (this.detour) {
+      if (this.detour.z === null) {
+        // No way past along the pavement at all: stop a moment, then go back the way we came.
+        this.detour = null;
+        if (this.standAt) this.release();
+        this.waitUntil = frame + 20 + Math.floor(this.rng.next() * 30);
+        this.dir = (dir * -1) as 1 | -1;
+        return;
+      }
+      target = this.detour.z;
     }
 
-    if (near) {
-      const theirPace = near.vel.x * dir;
-      const myPace = Math.max(0.3, Math.abs(me.vel.x));
-      const sameWay = theirPace > 0.25;
-      if (sameWay && theirPace >= myPace * 0.92) {
-        // They're as quick as us: just don't tread on their heels.
-        if (nearAlong < 0.8) cmd.moveX = dir * 0.5;
-      } else {
-        // Oncoming and standing people are passed on our own left; slower walkers are overtaken on the other side.
-        const pref: 1 | -1 = sameWay ? ((dir * -1) as 1 | -1) : dir;
-        const side = this.freeSide(near, pref);
-        if (side) {
-          this.pass = { id: near.id, side, forced: side !== pref, until: frame + 300, z: Math.min(this.zMax - 0.15, Math.max(b.minZ + 0.15, near.pos.z + side * (this.space + 0.3))) };
-          this.blockedFrames = 0;
-          cmd.moveZ = side;
-          if (nearAlong < 0.9) cmd.moveX = dir * 0.3;
-        } else if (sameWay) {
-          // No room to overtake: fall in behind at their pace.
-          cmd.moveX = nearAlong < 1.1 ? dir * Math.min(1, Math.max(0.15, theirPace / myPace) * 0.9) : dir;
-        } else if (nearAlong < 1.3) {
-          // No way round here. Is another part of the pavement clear? Cross to it.
-          const lane = this.clearLane(near);
-          if (lane !== null) {
-            this.laneZ = lane;
-            this.pass = { id: near.id, side: lane > near.pos.z ? 1 : -1, until: frame + 360, z: lane };
-            this.blockedFrames = 0;
-            cmd.moveX = 0;
-            cmd.moveZ = Math.sign(lane - me.pos.z);
-            this.avoidScenery(cmd, frame);
-            return;
-          }
-          // Truly boxed in: stand and wait for a gap, and only turn back when patience runs out.
-          // (Waiting counts as wanting to move, so the stuck check notices if nothing changes.)
-          cmd.moveX = 0;
-          this.wanted = true;
-          this.blockedFrames++;
-          if (this.blockedFrames > this.patience) {
-            this.blockedFrames = 0;
-            this.dir = (dir * -1) as 1 | -1;
+    // People: whoever we'd meet in the next few seconds, nearest first.
+    const pass = this.pass;
+    if (pass) {
+      const o = this.people().find((q) => q.id === pass.id);
+      const along = o ? (o.pos.x - me.pos.x) * dir : -9;
+      if (!o || o.isKO || along < -0.5 || frame > pass.until) {
+        this.pass = null;
+        this.keepLine(lo, hi);
+      }
+      else if (!this.detour) {
+        // The line was chosen when we decided to pass; only move further out if they drift towards it (never
+        // follow them about as they wander, which reads as weaving).
+        const want = o.pos.z + pass.side * (this.space + 0.32);
+        if ((want - pass.z) * pass.side > 0) pass.z = Math.min(hi, Math.max(lo, want));
+        // Pinned to the edge on our side: can't make the gap that way, so go round the other.
+        if (Math.abs(pass.z - want) > 0.2 && along > 0.7) {
+          const other = o.pos.z - pass.side * (this.space + 0.32);
+          if (other >= lo && other <= hi && !this.arena.blocked(me.pos.x + dir * 0.6, other, 0.25)) {
+            pass.side = (pass.side * -1) as 1 | -1;
+            pass.z = other;
           }
         }
+        target = pass.z;
+        // Ease off only while still alongside and not yet out of their way.
+        if (along < 0.8 && Math.abs(o.pos.z - me.pos.z) < 0.42) speed *= 0.45;
       }
-    } else {
-      this.blockedFrames = Math.max(0, this.blockedFrames - 2);
-      // Nothing in the way: drift back to our own lane.
-      const dz = this.laneZ - me.pos.z;
-      if (!this.sidestep && Math.abs(dz) > 0.08) cmd.moveZ = Math.sign(dz) * 0.55;
     }
-    this.avoidScenery(cmd, frame);
+    if (!this.pass) {
+      const t = this.threat();
+      if (t) {
+        const { o, along, sameWay, theirPace, myPace } = t;
+        if (sameWay && theirPace >= myPace * 0.9) {
+          // As quick as us: fall in behind, no closer than a step.
+          speed *= Math.min(1, Math.max(0.3, (along - 0.6) / 0.9));
+        } else {
+          const pref: 1 | -1 = sameWay ? ((dir * -1) as 1 | -1) : dir;
+          const side = this.freeSide(o, pref);
+          if (side) {
+            this.pass = { id: o.id, side, until: frame + 360, z: Math.min(hi, Math.max(lo, o.pos.z + side * (this.space + 0.32))) };
+            this.blockedFrames = 0;
+            target = this.pass.z;
+          } else if (sameWay) {
+            speed *= Math.min(1, Math.max(0.2, theirPace / myPace)) * (along < 1.1 ? 0.9 : 1);
+          } else {
+            // Nowhere to go round them here: another part of the pavement, or slow, wait, and at last turn back.
+            const lane = along < 1.6 ? this.clearLane(o) : null;
+            if (lane !== null) {
+              this.laneZ = lane;
+              this.pass = { id: o.id, side: lane > o.pos.z ? 1 : -1, until: frame + 360, z: lane };
+              target = lane;
+            } else {
+              speed *= Math.min(1, Math.max(0, (along - 0.65) / 1.1));
+              if (along < 0.9) {
+                this.wanted = true;
+                if (++this.blockedFrames > this.patience) {
+                  this.blockedFrames = 0;
+                  this.dir = (dir * -1) as 1 | -1;
+                }
+              }
+            }
+          }
+        }
+      } else this.blockedFrames = Math.max(0, this.blockedFrames - 2);
+    }
+
+    // Smooth steering onto the line.
+    // Getting out of someone's or something's way is a purposeful step; drifting back to our own line is unhurried.
+    const dz = target - me.pos.z;
+    const avoiding = !!this.pass || !!this.detour;
+    const cap = avoiding ? 0.75 : 0.3;
+    cmd.moveZ = Math.abs(dz) < 0.01 ? 0 : Math.max(-cap, Math.min(cap, dz * (avoiding ? 1.4 : 0.9)));
+    // A sharp step across takes a little pace off going forward.
+    cmd.moveX = dir * speed * (1 - Math.min(0.45, Math.abs(cmd.moveZ) * 0.35));
+    // Last word: never walk into something solid just ahead on the line we're on (the detour should have seen it).
+    if (this.arena.blocked(me.pos.x + dir * 0.42, me.pos.z, 0.24)) {
+      cmd.moveX *= 0.2;
+      if (!this.detour && frame % 6 !== this.self.id % 6) this.detour = this.planDetour(me.pos.z);
+    }
+  }
+
+  /** A pair goes their separate ways (one stopped, ran, or went in somewhere). */
+  parted(): void {
+    if (this.follow) this.follow.friend = null;
+    this.follow = null;
+    this.friend = null;
+  }
+
+  /** Make the line we're walking now our lane (after stepping round something), if it's a sensible one. */
+  private keepLine(lo: number, hi: number): void {
+    const z = this.self.pos.z;
+    if (z > lo + 0.15 && z < hi - 0.1) this.laneZ = z;
+  }
+
+  /** Our pace now: our own, drifting slowly (a person walks a little quicker, then a little slower). */
+  private paceAt(frame: number): number {
+    return this.paceBase * (1 + this.paceDrift * Math.sin((frame / this.pacePeriod) * Math.PI * 2 + this.phase));
+  }
+
+  /** Our easy sway about the lane (m): never the same line twice, never a zigzag. */
+  private sway(frame: number): number {
+    return this.swayAmp * Math.sin((frame / this.swayPeriod) * Math.PI * 2 + this.phase * 1.7);
+  }
+
+  /** The first person we'd run into in the next few seconds, if any. */
+  private threat(): { o: Fighter; along: number; sameWay: boolean; theirPace: number; myPace: number } | null {
+    const me = this.self;
+    const dir = this.dir;
+    const myPace = Math.max(0.35, Math.abs(me.vel.x), WALK_GUESS * this.paceBase);
+    let best: { o: Fighter; along: number; sameWay: boolean; theirPace: number; myPace: number } | null = null;
+    let bestT = 2.6;
+    for (const o of this.people()) {
+      if (o === me || o.isKO || o.ghost || o === this.friend) continue;
+      const along = (o.pos.x - me.pos.x) * dir;
+      if (along <= 0.05 || along > 4.2) continue;
+      const theirPace = o.vel.x * dir;
+      const closing = myPace - theirPace;
+      const sameWay = theirPace > 0.25;
+      // When will we be level, and how far apart across the pavement will we be then?
+      const t = closing > 0.05 ? Math.max(0, along - 0.55) / closing : sameWay ? 9 : along / myPace;
+      if (t > bestT) continue;
+      const theirZ = o.pos.z + o.vel.z * Math.min(t, 1.2);
+      if (Math.abs(theirZ - me.pos.z) > this.space + 0.18 && Math.abs(o.pos.z - me.pos.z) > this.space + 0.12) continue;
+      best = { o, along, sameWay, theirPace: Math.max(0, theirPace), myPace };
+      bestT = t;
+    }
+    return best;
+  }
+
+  /**
+   * Is anything solid on our line in the next couple of metres? If so, the nearest line across the pavement that
+   * gets us past it (and is clear from here to there), held until we're past; `z: null` if there's none.
+   */
+  private planDetour(line: number): { z: number | null; pastX: number } | null {
+    const me = this.self;
+    const dir = this.dir;
+    const b = this.arena.bounds;
+    const lo = b.minZ + 0.2;
+    const hi = this.zMax - 0.2;
+    const R = 0.27;
+    let first = -1;
+    let last = -1;
+    for (let k = 1; k <= 9; k++) {
+      const d = 0.3 * k;
+      if (this.arena.blocked(me.pos.x + dir * d, line, R)) {
+        if (first < 0) first = d;
+        last = d;
+      } else if (first >= 0 && d - last > 0.6) break;
+    }
+    if (first < 0) return null;
+    // How far the thing goes on: keep looking past where we stopped.
+    for (let d = last + 0.3; d < last + 3; d += 0.3) {
+      if (!this.arena.blocked(me.pos.x + dir * d, line, R)) break;
+      last = d;
+    }
+    const pastX = me.pos.x + dir * (last + 0.5);
+    let best: number | null = null;
+    let bestScore = Infinity;
+    // Nearest line to ours, but rather the side we're already heading towards than a sudden switch back.
+    const heading = Math.abs(me.vel.z) > 0.15 ? Math.sign(me.vel.z) : 0;
+    const score = (z: number) => Math.abs(z - line) + (heading && Math.sign(z - me.pos.z) === -heading ? 0.3 : 0);
+    for (let z = lo; z <= hi + 1e-6; z += 0.12) {
+      if (score(z) >= bestScore) continue;
+      let ok = true;
+      for (let d = Math.max(0.3, first - 0.6); ok && d <= last + 0.5; d += 0.25) if (this.arena.blocked(me.pos.x + dir * d, z, R)) ok = false;
+      // And the way across to it, over the steps before the obstacle.
+      for (let k = 1; ok && k <= 4; k++) {
+        const f = k / 4;
+        if (this.arena.blocked(me.pos.x + dir * first * f * 0.8, me.pos.z + (z - me.pos.z) * f, R)) ok = false;
+      }
+      // Not into someone standing about there (a browser at a window, a chat by the bench).
+      if (ok)
+        for (const q of this.people()) {
+          if (q === me || q === this.friend || q.isKO || Math.hypot(q.vel.x, q.vel.z) > 0.3) continue;
+          const a = (q.pos.x - me.pos.x) * dir;
+          if (a > first - 0.8 && a < last + 0.8 && Math.abs(q.pos.z - z) < this.space + 0.2) ok = false;
+        }
+      if (ok) (best = z), (bestScore = score(z));
+    }
+    return { z: best, pastX };
   }
 
   /** Which side of someone is open: the preferred one if it is, else the other, else neither (0). */
@@ -496,6 +680,14 @@ export class CivilianBrain {
     if (cmd.moveX !== 0 || cmd.moveZ !== 0) this.wanted = true;
     if (frame % 45 !== 0) return;
     const me = this.self;
+    // The first look only notes where we are: someone who's just set off hasn't had a chance to move yet.
+    if (!this.tracked) {
+      this.tracked = true;
+      this.lastX = me.pos.x;
+      this.lastZ = me.pos.z;
+      this.wanted = false;
+      return;
+    }
     const moved = Math.hypot(me.pos.x - this.lastX, me.pos.z - this.lastZ);
     this.lastX = me.pos.x;
     this.lastZ = me.pos.z;

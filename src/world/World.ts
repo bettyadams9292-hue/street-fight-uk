@@ -21,7 +21,7 @@ import { clockOf, hourOf, minuteOfDay } from './clock';
 import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEvent, PATROL_CALL, PATROL_SECONDS, PAY_DAY_CASH, PAY_DAY_CROWD, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, SUNDAY_CROWD, VAN_GOODS, type EventId } from './events';
 import { crowdShare } from './daylight';
 import { hoursText, shutText } from './hours';
-import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
+import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, PAIR_SHARE, SHOP_IN, SHOP_OUT, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
 import type { CrewOrder } from '../companions/brain';
@@ -57,6 +57,7 @@ import { DRUG_DEFS, DRUGS, dealingOpen, dealsOnYou, recordSale, SALE_HEAT, stree
 import { stripAreaOf } from '../jobs/jobs';
 import { checkJob, completeJob, jobStep, objectiveOf, spotIn, streetJob, STREET_CHANCE, TARGET_ARCH, timeLeft, type ActiveJob, type Job, type JobPaid } from '../jobs/jobs';
 import { isSubwayStairs, onStrip, stripIndex } from './strip';
+import { isOpenAt } from './hours';
 import { BOOST_COOLDOWN, BOOSTS_PER_BOSS, BOOSTS_PER_FIGHT, HOTBAR_COOLDOWN, hotbarView, refillHotbar, type HotbarSlot } from '../items/hotbar';
 import { bossDropValue, lootTableFor, rollLoot } from '../items/loot';
 import type { AreaId, Progress } from '../progress/Progress';
@@ -1028,6 +1029,13 @@ export class World {
     for (let i = 0; i < Math.ceil(cap / 2); i++) this.spawnCivilian();
   }
 
+  /** Shop doors open now that people go in and out of (not houses, not shut shops). */
+  private shopDoors(): { x: number }[] {
+    const clock = clockOf(this.progress);
+    if (this.level.theme === 'mall') return [];
+    return this.level.exits.filter((e) => e.kind === 'door' && e.to !== 'property' && !isSubwayStairs(this.level, e) && isOpenAt(e.to, clock) && !this.arena.blocked(e.x, this.arena.bounds.minZ + 0.3, 0.25));
+  }
+
   /** Pedestrians' front limit (the kerb on streets with a road). */
   private civMaxZ = Infinity;
 
@@ -1046,9 +1054,15 @@ export class World {
     let x: number;
     let z: number;
     const spot = free.length && rng.next() < 0.5 ? free[Math.floor(rng.next() * free.length)] : null;
+    // Or out of a shop door, near enough to see them step out.
+    const doors = spot ? [] : this.shopDoors().filter((d) => Math.abs(d.x - p.pos.x) > 2.5 && Math.abs(d.x - p.pos.x) < SPAWN_MAX);
+    const door = doors.length && rng.next() < SHOP_OUT ? doors[Math.floor(rng.next() * doors.length)] : null;
     if (spot) {
       x = spot.x;
       z = spot.z;
+    } else if (door) {
+      x = door.x;
+      z = b.minZ + 0.3;
     } else {
       const side = rng.next() < 0.5 ? -1 : 1;
       x = p.pos.x + side * (SPAWN_MIN + rng.next() * (SPAWN_MAX - SPAWN_MIN));
@@ -1078,10 +1092,35 @@ export class World {
     const brain = new CivilianBrain(f, this.arena, r, this.civLanes, 'walk', () => this.sim.fighters, this.civMaxZ);
     brain.kind = kind;
     if (spot) brain.claim(spot, spot.taken, this.sim.frame);
-    else brain.dir = x < p.pos.x ? 1 : -1;
+    else if (door) {
+      brain.dir = rng.next() < 0.5 ? 1 : -1;
+      brain.considered.add(door.x);
+    } else brain.dir = x < p.pos.x ? 1 : -1;
     if (this.activeEncounter) brain.react(p.pos.x, this.sim.frame);
     this.brains.set(f, brain);
     this.civilians.push({ f, brain });
+    // Some are out together: a friend walking alongside, at their pace.
+    if (!spot && !door && kind !== 'addict' && this.civilians.length < this.civCap && rng.next() < PAIR_SHARE) {
+      const side: 1 | -1 = z + 0.58 < this.civLanes[this.civLanes.length - 1] + 0.3 ? 1 : -1;
+      const z2 = z + side * 0.58;
+      if (!this.arena.blocked(x, z2, 0.3) && z2 < this.civMaxZ && z2 > b.minZ + 0.25) {
+        const seed2 = Math.floor(rng.next() * 1e6);
+        const r2 = new Rng(seed2);
+        const f2 = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z: z2, appearance: npc(this.level.id, seed2 % NPC_POOL).appearance });
+        f2.background = true;
+        f2.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: f.stats.moveSpeedMultiplier });
+        this.sim.add(f2);
+        const b2 = new CivilianBrain(f2, this.arena, r2, this.civLanes, 'walk', () => this.sim.fighters, this.civMaxZ);
+        b2.kind = kind === 'rough' ? 'rough' : 'ordinary';
+        b2.dir = brain.dir;
+        b2.follow = brain;
+        b2.followSide = side;
+        b2.friend = f;
+        brain.friend = f2;
+        this.brains.set(f2, b2);
+        this.civilians.push({ f: f2, brain: b2 });
+      }
+    }
   }
 
   // ---- the Metro ---------------------------------------------------------------------------------------------
@@ -1277,11 +1316,42 @@ export class World {
       c.f.ambientPose = c.brain.pose;
       this.folk(c, frame, calm);
       // Walkers passing a free hotspot sometimes stop there.
-      if (c.brain.activity === 'walk' && frame % 20 === c.f.id % 20) {
-        const h = this.hotspots.find((s) => s.taken < s.slots && Math.abs(s.x - c.f.pos.x) < 0.6);
-        if (h && this.lootRng.next() < 0.35 && !this.sim.fighters.some((o) => o !== c.f && Math.abs(o.pos.x - h.x) < 0.5 && Math.abs(o.pos.z - h.z) < 0.4 && !this.civilians.some((q) => q.f === o && q.brain.spot === h))) c.brain.claim(h, h.taken, frame);
+      // (One of a pair doesn't wander off on their own; the one leading stops with their friend, or not at all.)
+      if (c.brain.activity === 'walk' && !c.brain.follow && !c.brain.goal && frame % 20 === c.f.id % 20) {
+        const mate = c.brain.friend ? this.civilians.find((q) => q.f === c.brain.friend) : undefined;
+        const need = mate ? 2 : 1;
+        const h = this.hotspots.find((s) => s.slots - s.taken >= need && (mate ? s.kind === 'chat' || s.kind === 'group' : true) && Math.abs(s.x - c.f.pos.x) < 0.6);
+        if (h && this.lootRng.next() < 0.35 && !this.sim.fighters.some((o) => o !== c.f && o !== mate?.f && Math.abs(o.pos.x - h.x) < 0.5 && Math.abs(o.pos.z - h.z) < 0.4 && !this.civilians.some((q) => q.f === o && q.brain.spot === h))) {
+          c.brain.claim(h, h.taken, frame);
+          if (mate) {
+            mate.brain.parted();
+            mate.brain.claim(h, h.taken, frame);
+            // They leave together too: the stop ends for both at once.
+            mate.brain.until = c.brain.until;
+          }
+        }
       }
     }
+    // Gone into a shop: through the door and off the street.
+    for (let i = this.civilians.length - 1; i >= 0; i--) {
+      const c = this.civilians[i];
+      if (!c.brain.arrived) continue;
+      for (const o of this.civilians) if (o.brain.follow === c.brain) o.brain.parted();
+      this.removeCivilian(i);
+    }
+    // Now and then a walker heading towards an open shop goes in (each thinks about each door once).
+    if (calm && frame % 20 === 0)
+      for (const c of this.civilians) {
+        const br = c.brain;
+        if (br.activity !== 'walk' || br.goal || br.standAt || br.follow || br.kind === 'addict') continue;
+        for (const d of this.shopDoors()) {
+          const ahead = (d.x - c.f.pos.x) * br.dir;
+          if (ahead < 2 || ahead > 9 || br.considered.has(d.x)) continue;
+          br.considered.add(d.x);
+          if (hash01(`shopper:${c.f.id}:${d.x}:${this.progress.save.trips}`) < SHOP_IN) br.goal = { x: d.x, z: this.arena.bounds.minZ + 0.25 };
+          break;
+        }
+      }
     if (frame % 30 !== 0) return;
     for (let i = this.civilians.length - 1; i >= 0; i--) {
       const f = this.civilians[i].f;

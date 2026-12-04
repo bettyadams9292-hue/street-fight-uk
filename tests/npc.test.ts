@@ -10,6 +10,12 @@ import { Rng } from '../src/core/Rng';
 import { defaultAttributes } from '../src/stats/Stats';
 import { getStyle } from '../src/data/styles';
 import { Simulation } from '../src/core/Simulation';
+import { defaultAppearance } from '../src/character/Appearance';
+import { createCharacter, emptyAllocation } from '../src/character/Character';
+import { newSave, Progress } from '../src/progress/Progress';
+import { World } from '../src/world/World';
+import { emptyCommand } from '../src/input/Commands';
+import { LEVELS } from '../src/world/levels';
 
 let passed = 0;
 let failed = 0;
@@ -141,6 +147,42 @@ test('on real streets: little stalling, few about-turns, nobody walking through 
   assert(m.turnsPerMin < 1.8, `${m.turnsPerMin.toFixed(2)} about-turns per pedestrian-minute`);
   assert(m.overlapPerMin < 0.05, `overlapping ${m.overlapPerMin.toFixed(2)} s per pedestrian-minute`);
   assert(m.metresPerMin > 36, `only ${m.metresPerMin.toFixed(1)} m walked per pedestrian-minute`);
+  // More like people (4 Dec): they look ahead, steer smoothly, and don't stop dead or weave.
+  assert(m.stopsPerMin < 0.4, `${m.stopsPerMin.toFixed(2)} dead stops per pedestrian-minute`);
+  assert(m.weavesPerMin < 3.5, `${m.weavesPerMin.toFixed(2)} quick side-to-side reversals per pedestrian-minute`);
+  assert(m.bumpsPerMin < 0.08, `${m.bumpsPerMin.toFixed(2)} brushes per pedestrian-minute`);
+  assert(m.sceneryPerMin < 0.05, `${m.sceneryPerMin.toFixed(2)} s per pedestrian-minute pressed against scenery`);
+  assert(m.paceSpread > 0.15, `everyone walks at the same pace (spread ${m.paceSpread.toFixed(2)} m/s)`);
+});
+
+test('on real streets: some walk in pairs and stay together; people go into the shops and come out of them', () => {
+  let pairFrames = 0, together = 0, gone = 0, intoShops = 0, outOfShops = 0;
+  for (const area of ['high_street', 'city', 'market', 'estate']) for (const seed of [1, 2, 3]) {
+    const p = new Progress(newSave(createCharacter({ name: 'T', appearance: defaultAppearance('male'), background: 'estate_scrapper', allocated: emptyAllocation() })));
+    p.save.clock = 12 * 60;
+    const lvl = (LEVELS as Record<string, (typeof LEVELS)[keyof typeof LEVELS]>)[area];
+    const b = lvl.bounds;
+    const w = new World(lvl, p, { entry: lvl.entries[0].id, at: { x: (b.minX + b.maxX) / 2, z: b.maxZ - 0.3 }, seed, keepCleared: (lvl.encounters ?? []).map((e) => e.id) });
+    let prev = new Map<number, CivilianBrain>();
+    for (let i = 0; i < 60 * 60; i++) {
+      w.step(emptyCommand());
+      const now = new Map<number, CivilianBrain>();
+      for (const c of w.civilians) {
+        now.set(c.f.id, c.brain);
+        if (!prev.has(c.f.id) && i > 0 && c.f.pos.z < b.minZ + 0.45) outOfShops++;
+        const l = c.brain.follow;
+        if (l && l.activity === 'walk') {
+          pairFrames++;
+          if (Math.hypot(l.self.pos.x - c.f.pos.x, l.self.pos.z - c.f.pos.z) < 1.5) together++;
+        }
+      }
+      for (const [id, br] of prev) if (!now.has(id)) (gone++, br.goal && intoShops++);
+      prev = now;
+    }
+  }
+  assert(pairFrames > 600, `hardly anyone out together (${pairFrames} frames)`);
+  assert(together / pairFrames > 0.85, `pairs drift apart (${((100 * together) / pairFrames).toFixed(0)}% of the time together)`);
+  assert(intoShops > 0 && outOfShops > 0, `shops: ${intoShops} in, ${outOfShops} out`);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
