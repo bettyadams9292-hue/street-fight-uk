@@ -440,6 +440,7 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
       list([
         'They charge you with what you did where they caught you. If you did nothing there, they use the worst things you’ve done anywhere.',
         'Anything stolen on you is taken, into the property store.',
+        'A blade on you (a knife, a machete, a broken bottle), in your hand or your pockets, is taken too and is a charge of its own: possession of a bladed article. Bats, bars and the rest are only taken if they’re stolen.',
         'Your phone goes in a bag at the custody desk. No cabs and no maps till you walk out of the station.',
         'The worst charge sets the bail. Every other charge adds half again, every time you’ve been nicked before makes it dearer, and stolen goods add a bit on top.',
       ]),

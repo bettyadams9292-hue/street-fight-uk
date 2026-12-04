@@ -3876,6 +3876,8 @@ export class Game {
     this.hud.setPrompt(text, sub, interact);
     document.body.classList.toggle('can-use', interact);
     this.touch.setUse(interact ? useLabel : null);
+    const held = this.world?.player.weapon;
+    this.touch.setWeapon(held ? held.data : null);
   }
 
   // ---- the first fight teaches the buttons ------------------------------------------

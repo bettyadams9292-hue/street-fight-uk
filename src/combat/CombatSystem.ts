@@ -49,6 +49,19 @@ export function hitSphereOf(f: Fighter, m: ActiveMove): HitSphere {
 }
 
 /**
+ * A weapon hits along its length, not only at its tip: a pole, bat or mop swung at someone standing close still
+ * connects (the head is past them, the shaft isn't). Spheres from just in front of the hand out to the tip.
+ */
+export function weaponSpheresOf(f: Fighter, m: ActiveMove): HitSphere[] {
+  const tip = hitSphereOf(f, m);
+  if (!isWeaponMove(m.data) || m.data.reach <= 0.8) return [tip];
+  const out = [tip];
+  const step = 0.3;
+  for (let r = m.data.reach - step; r >= 0.5; r -= step) out.push({ ...tip, x: f.pos.x + f.facing * r, r: Math.max(0.22, tip.r * 0.85) });
+  return out;
+}
+
+/**
  * Sphere vs the target's vertical body capsule in the X/Y plane,
  * plus a depth (Z) tolerance check for 2.5D lane alignment.
  */
@@ -79,11 +92,12 @@ export function resolveCombat(fighters: Fighter[], frame: number, bus: EventBus<
     }
     if (attacker.grapple) continue;
 
-    const sphere = hitSphereOf(attacker, m);
+    const spheres = weaponSpheresOf(attacker, m);
     for (const target of fighters) {
       if (target === attacker || target.team === attacker.team || target.team === 'neutral' || attacker.team === 'neutral') continue;
       if (target.isInvulnerable || m.hitTargets.has(target.id)) continue;
-      if (!sphereHitsFighter(sphere, target, m.data.depthTolerance)) continue;
+      const sphere = spheres.find((sp) => sphereHitsFighter(sp, target, m.data.depthTolerance));
+      if (!sphere) continue;
       m.hitTargets.add(target.id);
       m.connected = true;
       if (m.data.kind === 'grab') resolveGrab(attacker, target, m, frame, bus);

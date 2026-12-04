@@ -18,7 +18,8 @@ import {
   sargeOnDuty,
   STRAIGHT_SARGE,
 } from '../progress/cops';
-import { CRIME_SEVERITY } from '../progress/record';
+import { CRIME_SEVERITY, logCrime } from '../progress/record';
+import { WEAPONS } from '../combat/Weapons';
 import type { Progress } from '../progress/Progress';
 import { LEVELS } from './levels';
 import {
@@ -55,11 +56,34 @@ export function stolenValue(p: Progress): number {
   return v;
 }
 
+/** A blade (knife, machete, a broken bottle) is something you're carrying, not just something you're holding. */
+const isBlade = (id: string): boolean => {
+  const w = ITEMS[id]?.weapon;
+  return !!w && WEAPONS[w].cls === 'blade';
+};
+
+/**
+ * Blades on you when you're nicked: taken off you, and a charge of their own (in the UK a blade in public is an
+ * offence whatever you did with it). Bats, bars and the rest are only seized if they're stolen.
+ */
+export function takeBlades(p: Progress): ItemStack[] {
+  const s = p.save;
+  const out: ItemStack[] = [];
+  if (s.held && isBlade(s.held.id)) {
+    out.push(s.held);
+    s.held = null;
+  }
+  for (let i = s.inventory.length - 1; i >= 0; i--) if (isBlade(s.inventory[i].id)) out.push(...s.inventory.splice(i, 1));
+  return out;
+}
+
 /** Booked in: stolen goods seized, the charges read out, bail set. Counts as an arrest. */
 export function book(p: Progress): Booking {
   const district = p.here ?? 'City Centre';
-  const seizedValue = stolenValue(p);
-  const taken = p.takeStolen();
+  const blades = takeBlades(p);
+  if (blades.length) logCrime(p.save.record, 'bladed_article', district, p.save.trips);
+  const seizedValue = stolenValue(p) + blades.reduce((n, b) => (b.stolen ? n + (ITEMS[b.id]?.value ?? 0) * b.qty : n), 0);
+  const taken = [...blades, ...p.takeStolen()];
   const seized = taken.reduce((n, x) => n + x.qty, 0);
   // Into the property store: this time's haul replaces the last (that's long gone to auction).
   if (taken.length) p.save.police.seized = taken;

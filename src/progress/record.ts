@@ -5,10 +5,10 @@
  * (docs/POLICE_PLAN.md).
  */
 
-export type Crime = 'mugging' | 'assault' | 'robbery' | 'assault_police' | 'bribery' | 'dealing' | 'fare_evasion';
+export type Crime = 'mugging' | 'assault' | 'robbery' | 'assault_police' | 'bribery' | 'dealing' | 'fare_evasion' | 'bladed_article';
 
 /** How serious each crime is: the worst on the sheet sets the bail. */
-export const CRIME_SEVERITY: Record<Crime, number> = { mugging: 1, assault: 2, robbery: 3, assault_police: 4, bribery: 2, dealing: 3, fare_evasion: 1 };
+export const CRIME_SEVERITY: Record<Crime, number> = { mugging: 1, assault: 2, robbery: 3, assault_police: 4, bribery: 2, dealing: 3, fare_evasion: 1, bladed_article: 2 };
 
 /** How the charge reads on the sheet. */
 export const CRIME_NAME: Record<Crime, string> = {
@@ -19,6 +19,7 @@ export const CRIME_NAME: Record<Crime, string> = {
   bribery: 'Attempting to bribe an officer',
   dealing: 'Possession with intent to supply',
   fare_evasion: 'Fare evasion on the Metro',
+  bladed_article: 'Possession of a bladed article in public',
 };
 
 export interface CrimeEntry {
