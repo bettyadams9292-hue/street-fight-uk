@@ -4,7 +4,7 @@
  * its own idea of what's playing. A live line (`ticker`) keeps the time and progress moving while it's on screen.
  */
 import { h } from './dom';
-import { clockText, TRACK, trackLength, type Track } from '../radio/library';
+import { clockText, libraryTracks, trackLength, type Track } from '../radio/library';
 import type { NowPlaying, RadioController } from '../controllers/RadioController';
 import type { Progress } from '../progress/Progress';
 import { panelScreen } from './hub';
@@ -107,15 +107,28 @@ export function radioScreen(p: Progress, radio: RadioController, uid: string, cl
     };
     const rows: HTMLElement[] = [];
     const n = radio.deviceNow(uid);
-    // The display.
-    rows.push(h('div', { class: `rd-deck${d.on ? ' on' : ''}` },
-      art(n?.art ?? LOGO, 'rd-deck-art'),
-      h('div', { class: 'rd-deck-text' },
-        h('small', { text: !d.on ? 'Standby' : d.mode === 'live' ? 'CaliLabs FM · 98.4' : 'My music' }),
-        h('b', { text: n ? n.title : 'Off' }),
-        h('span', { text: n ? n.sub : 'Turn it on to listen.' }),
-      ),
-    ));
+    // The display: kept up to date while it's open (a new song, an advert, Kilowatt on the mic).
+    const deck = h('div', { class: `rd-deck${d.on ? ' on' : ''}` });
+    const drawDeck = (m: NowPlaying | null) =>
+      deck.replaceChildren(
+        art(m?.art ?? LOGO, 'rd-deck-art'),
+        h('div', { class: 'rd-deck-text' },
+          h('small', { text: !d.on ? 'Standby' : d.mode === 'live' ? `CaliLabs FM · 98.4${m && m.kind !== 'song' ? ` · ${kindLabel(m)}` : ''}` : 'My music' }),
+          h('b', { text: m ? m.title : 'Off' }),
+          h('span', { text: m ? m.sub : 'Turn it on to listen.' }),
+        ),
+      );
+    drawDeck(n);
+    let shown = n ? `${n.title}|${n.sub}` : '';
+    ticker(deck, () => {
+      const m = radio.deviceNow(uid);
+      const key = m ? `${m.title}|${m.sub}` : '';
+      if (key === shown) return;
+      shown = key;
+      drawDeck(m);
+      deck.parentElement?.querySelectorAll<HTMLElement>('.rd-row[data-track]').forEach((r) => r.classList.toggle('playing', r.dataset.track === m?.track?.id));
+    });
+    rows.push(deck);
     if (d.on && n) rows.push(progressBar(() => radio.deviceNow(uid)));
     // Power, source, skip.
     rows.push(h('div', { class: 'rd-controls' },
@@ -134,15 +147,18 @@ export function radioScreen(p: Progress, radio: RadioController, uid: string, cl
     }));
     if (radio.earbudsIn() && radio.output() === 'earbuds')
       rows.push(h('p', { class: 'rd-note', text: 'Your CaliPods are playing, so you won’t hear the radio over them. Stop them in the phone’s CaliLabs FM app.' }));
-    // Pick a song.
-    rows.push(h('div', { class: 'job-sec', text: 'Play a song' }));
-    for (const t of Object.values(TRACK)) {
-      const playing = d.on && d.mode === 'tracks' && n?.track?.id === t.id;
-      rows.push(trackRow(t, { playing, fav: false, play: act(() => {
-        radio.devicePlay(uid, t.id);
-        msg(`Playing ${t.title}.`);
-      }) }));
-    }
+    // Pick a song: your own music only. CaliLabs FM is a live broadcast, so there's nothing to choose there.
+    if (d.on && d.mode === 'tracks') {
+      rows.push(h('div', { class: 'job-sec', text: 'My music' }));
+      for (const t of libraryTracks()) {
+        const row = trackRow(t, { playing: n?.track?.id === t.id, fav: false, play: act(() => {
+          radio.devicePlay(uid, t.id);
+          msg(`Playing ${t.title}.`);
+        }) });
+        row.dataset.track = t.id;
+        rows.push(row);
+      }
+    } else if (d.on) rows.push(h('p', { class: 'rd-small', text: 'Live on CaliLabs FM: songs, Kilowatt and the adverts as they go out. Switch to My music to pick your own songs.' }));
     return rows;
   }, close);
 }
