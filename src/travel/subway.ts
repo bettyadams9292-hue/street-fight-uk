@@ -59,6 +59,13 @@ export function stopsBetween(from: StationId, to: StationId): StationId[] {
 
 // ---- fares ------------------------------------------------------------------------------------------------------
 
+/** A ride takes this many game minutes a stop, plus the wait for the doors (`METRO_BOARD_MINUTES`). */
+export const METRO_MINUTES_A_STOP = 2;
+export const METRO_BOARD_MINUTES = 1;
+export function metroMinutes(stops: number): number {
+  return METRO_BOARD_MINUTES + Math.max(1, stops) * METRO_MINUTES_A_STOP;
+}
+
 /** Pay-as-you-go: a fare by the zones you cross. Dearer than a bus, much cheaper than a cab (ui/hub.ts CAB_*). */
 export const FARE_BASE = 2.4;
 export const FARE_PER_ZONE = 0.9;

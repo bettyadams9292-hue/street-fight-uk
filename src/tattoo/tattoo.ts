@@ -8,6 +8,7 @@
  * You pay for what changes. Prices are a walk-in studio's: small pieces £40–£80, a chest piece or a full sleeve
  * a few hundred.
  */
+import { passMinutes } from '../world/clock';
 import { INK_COLOURS, LABELS, TATTOO_DESIGNS, TATTOO_SLOTS, type CharacterAppearance, type TattooDesign, type TattooSlot } from '../character/Appearance';
 import type { Progress } from '../progress/Progress';
 
@@ -95,7 +96,10 @@ export function inkName(colour: string): string {
   return INK_NAMES[i] ?? 'Custom';
 }
 
-export type InkResult = { ok: true; total: number } | { ok: false; reason: string };
+export type InkResult = { ok: true; total: number; minutes: number } | { ok: false; reason: string };
+
+/** Time on the bed (game minutes): a piece, a sleeve, a laser session, re-inking one. */
+export const BED_MINUTES = { piece: 60, sleeve: 180, laser: 30, reink: 40 } as const;
 
 /**
  * Pay and have it done: pocket money first, then the card. Written to your own look
@@ -115,7 +119,20 @@ export function getInk(p: Progress, wanted: Ink): InkResult {
   const sameWork = TATTOO_SLOTS.every((s) => now.tattoos[s] === wanted.tattoos[s]);
   if (!q.lines.length && sameWork) return { ok: false, reason: 'That’s what you’ve already got.' };
   if (!p.pay(q.total)) return { ok: false, reason: `That’s £${q.total}. Cash on you first, then your card.` };
+  // Time on the bed: the clock moves on while Shaz works (an old piece is lasered before a new one goes on).
+  let minutes = 0;
+  for (const slot of TATTOO_SLOTS) {
+    const was = now.tattoos[slot];
+    const to = wanted.tattoos[slot];
+    if (was === to) {
+      if (to !== 'none' && wanted.inkColour.toLowerCase() !== now.inkColour.toLowerCase()) minutes += BED_MINUTES.reink;
+      continue;
+    }
+    if (was !== 'none') minutes += BED_MINUTES.laser;
+    if (to !== 'none') minutes += to === 'sleeve' ? BED_MINUTES.sleeve : BED_MINUTES.piece;
+  }
+  passMinutes(p, minutes);
   a.tattoos = { ...wanted.tattoos };
   a.inkColour = wanted.inkColour;
-  return { ok: true, total: q.total };
+  return { ok: true, total: q.total, minutes };
 }

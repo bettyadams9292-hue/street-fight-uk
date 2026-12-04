@@ -216,13 +216,15 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
   if (page === 'time') {
     const list = (items: string[]) => h('ul', {}, ...items.map((t) => h('li', { text: t })));
     return article('Time of day', 'The town runs on its own clock, shown beside your money and on your phone. A new game starts at eight on a Monday morning.',
-      infobox('The day', [['Morning', '06:00–12:00'], ['Afternoon', '12:00–18:00'], ['Evening', '18:00–22:00'], ['Night', '22:00–06:00'], ['A day', '24 minutes of play']]),
+      infobox('The day', [['Morning', '06:00–12:00'], ['Afternoon', '12:00–18:00'], ['Evening', '18:00–22:00'], ['Night', '22:00–06:00'], ['A day', 'about an hour of play']]),
       sec('What moves it on'),
       list([
-        'Playing: a minute on the clock for every second out there.',
+        'Playing: the clock keeps pace with your feet. A walk is about 5 km/h on the clock, a run about 10, so ten minutes is a street or so on foot and a mile about twenty minutes walking.',
         `A night’s sleep in your own bed: you wake at 0${WAKE_HOUR}:00 the next morning. Sleep in the daytime and it’s eight hours.`,
         'A lie down: an hour.',
         `A cab, a drive or a lift home: about ${RIDE_MINUTES_A_MILE} minutes a mile.`,
+        'The Metro: a couple of minutes a stop.',
+        'A haircut (25 minutes, longer with a beard or colour), a tattoo (an hour, a sleeve three), and shifts: their own time.',
       ]),
       sec('What reads it'),
       list([

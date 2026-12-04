@@ -6,6 +6,7 @@
  * You pay for what changes: picking what you've already got costs nothing. Prices are a real
  * barber's, about £10–£45 a job, so a fresh look is pocket money once the first fights are won.
  */
+import { passMinutes } from '../world/clock';
 import { FACIAL_HAIR, HAIR_COLOURS, HAIR_STYLES, LABELS, type BodyType, type CharacterAppearance, type FacialHair, type HairStyle } from '../character/Appearance';
 import type { Progress } from '../progress/Progress';
 
@@ -98,7 +99,10 @@ export function quote(now: Cut, wanted: Cut): { lines: QuoteLine[]; total: numbe
   return { lines, total: lines.reduce((n, l) => n + l.price, 0) };
 }
 
-export type CutResult = { ok: true; total: number } | { ok: false; reason: string };
+export type CutResult = { ok: true; total: number; minutes: number } | { ok: false; reason: string };
+
+/** Time in the chair (game minutes): a cut, a beard, a colour, the greys. */
+export const CHAIR_MINUTES = { hair: 25, beard: 15, colour: 45, greys: 30 } as const;
 
 /**
  * Pay and have it done: pocket money first, then the card (as every shop). The change is to your own look
@@ -114,10 +118,13 @@ export function getCut(p: Progress, wanted: Cut): CutResult {
   const q = quote(now, wanted);
   if (!q.lines.length) return { ok: false, reason: 'That’s what you’ve already got.' };
   if (!p.pay(q.total)) return { ok: false, reason: `That’s £${q.total}. Cash on you first, then your card.` };
+  // Time in the chair: the town's clock moves on while Vinny works.
+  const minutes = (wanted.hair !== now.hair ? CHAIR_MINUTES.hair : 0) + (wanted.facialHair !== now.facialHair ? CHAIR_MINUTES.beard : 0) + (wanted.hairColour.toLowerCase() !== now.hairColour.toLowerCase() ? CHAIR_MINUTES.colour : 0) + (!sameGrey(wanted.greying, now.greying) ? CHAIR_MINUTES.greys : 0);
+  passMinutes(p, minutes);
   // In place: the save and the fighter the game holds share this object.
   a.hair = wanted.hair;
   a.facialHair = wanted.facialHair;
   a.hairColour = wanted.hairColour;
   if (!sameGrey(wanted.greying, now.greying)) a.greying = greyOf(wanted.greying).amount;
-  return { ok: true, total: q.total };
+  return { ok: true, total: q.total, minutes };
 }

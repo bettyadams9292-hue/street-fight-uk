@@ -194,7 +194,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
     if (pg === 'datetime') {
       const c = clockOf(p);
       out.push(group([row({ label: '24-Hour Time', end: toggle(true, () => {}, '24-Hour Time') }), row({ label: 'Set Automatically', end: toggle(true, () => {}, 'Set Automatically') }), row({ label: 'Time Zone', value: 'Brack' })]));
-      out.push(group([row({ label: 'Now', value: `${dayName(c)}, day ${dayOf(c)}, ${timeText(c)}` })], undefined, 'The town’s clock: a day passes in 24 minutes of play.'));
+      out.push(group([row({ label: 'Now', value: `${dayName(c)}, day ${dayOf(c)}, ${timeText(c)}` })], undefined, 'The town’s clock: a day passes in about an hour of play.'));
     }
     if (pg === 'display') {
       out.push(group([h('div', { class: 'st-appear' }, h('div', { class: 'st-mode light' }, h('i', {}), h('span', { text: 'Light' }), h('small', { text: 'Not on this phone' })), h('div', { class: 'st-mode dark on' }, h('i', {}), h('span', { text: 'Dark' }), h('em', {})))], 'Appearance'));

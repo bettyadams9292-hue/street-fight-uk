@@ -1,3 +1,4 @@
+import { durationText } from '../world/clock';
 /**
  * Ink & Iron (tattoo/tattoo.ts): your fighter on the studio set, shirt off. Pick a place, then a design, each
  * tried on as you tap it; lasering one off is a tile too, and the Ink tab re-inks everything in a colour. The bill
@@ -89,7 +90,7 @@ export function tattooScreen(progress: Progress, ui: UIManager, a: TattooActions
           bad = true;
           return build();
         }
-        message = `${STUDIO.artist}: “Keep it clean and out of the sun for a fortnight.” Paid £${r.total}.`;
+        message = `${STUDIO.artist}: “Keep it clean and out of the sun for a fortnight.” Paid £${r.total}, ${durationText(r.minutes)} on the bed.`;
         bad = false;
         wanted = inkOf(progress.save.character.appearance);
         a.changed();
