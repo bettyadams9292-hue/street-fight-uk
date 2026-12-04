@@ -12,7 +12,7 @@ import { recover } from '../training/gym';
 import { treatInjury } from '../condition/condition';
 import type { HouseFxSpec } from '../render/HouseFX';
 import type { Screen } from '../ui/UIManager';
-import { choiceScreen, recipeScreen, storeScreen } from '../ui/kitchenUI';
+import { choiceScreen, recipeScreen, storeScreen, waitScreen } from '../ui/kitchenUI';
 import { HouseActivity, type Step } from './activity';
 import { attention, eat, needLabel, needsModifierKey, tickNeeds, type NeedKey } from './needs';
 import { missing, takeFrom, useIngredients, putInto, type Recipe } from './recipes';
@@ -107,13 +107,28 @@ export class HouseController {
       case 'tv':
         return this.watchTv();
       case 'bed':
-        return this.host.panel((close) => choiceScreen('Bed', p, close, `Energy: ${needLabel('energy', p.save.needs.energy).label.toLowerCase()}. Sleeping doesn’t move the clock on: nothing you’re in the middle of is missed.`, [
+        return this.host.panel((close) => choiceScreen('Bed', p, close, `Energy: ${needLabel('energy', p.save.needs.energy).label.toLowerCase()}. Sleeping moves the clock on, not your businesses: nothing you’re in the middle of is missed.`, [
           { name: 'Sleep', text: 'Wake up rested: full energy, training fatigue gone, injuries a level better, crew rested.', button: 'Sleep', go: () => (close(), this.bed('sleep', station)) },
           { name: 'Have a lie down', text: '+35 energy, takes the edge off fatigue, a bit of health back.', button: 'Lie down', go: () => (close(), this.bed('nap', station)) },
+          { name: 'Wait a while', text: 'Sit on the end of the bed till a time of day: the morning, midday, the evening, night.', button: 'Wait', go: () => (close(), this.waitMenu()) },
         ]));
       case 'bath_cabinet':
         return this.freshen(station);
     }
+  }
+
+  /** Wait a while at home (world/waiting.ts): the clock runs on, needs move as that time would. */
+  waitMenu(): void {
+    const p = this.host.progress();
+    if (!p) return;
+    this.host.panel((close) => waitScreen('Wait a while', p, close, true, (text, ok) => {
+      close();
+      this.host.toast(text, ok ? 'info' : 'warn');
+      if (ok) {
+        this.host.refresh();
+        this.host.save();
+      }
+    }));
   }
 
   // ---- running -----------------------------------------------------------------------

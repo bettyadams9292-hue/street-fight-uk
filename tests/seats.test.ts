@@ -34,7 +34,7 @@ for (const id of ['high_street', 'metro_high_street', 'boxing_gym']) {
     for (let i = 0; i < 60 * 10; i++) w.step(emptyCommand());
     assert(w.sitting && Math.abs(w.player.pos.x - bench.x) < 0.01, 'stays sat');
     assert(p.save.needs.energy > 42, `rests (${p.save.needs.energy.toFixed(1)})`);
-    assert(w.interactable?.kind === 'seat' && w.interactable.label === 'Get up', 'USE says Get up');
+    assert(w.interactable?.kind === 'seat' && w.interactable.label === 'Wait or get up', 'USE says Wait or get up');
     const c = emptyCommand();
     c.moveX = 1;
     w.step(c);
@@ -44,7 +44,7 @@ for (const id of ['high_street', 'metro_high_street', 'boxing_gym']) {
   });
 }
 
-test('USE again gets you up; a hit gets you up; not at home', () => {
+test('USE again asks to wait or get up; standUp gets you up; a hit gets you up', () => {
   const lvl = LEVELS.high_street;
   const bench = lvl.props.find((p) => p.kind === 'bench')!;
   const p = progress();
@@ -55,8 +55,12 @@ test('USE again gets you up; a hit gets you up; not at home', () => {
   w.step(emptyCommand());
   w.step(use());
   assert(w.sitting, 'sat');
+  let asked = 0;
+  w.events.on('seat:wait', () => asked++);
   w.step(use());
-  assert(!w.sitting, 'USE stood you up');
+  assert(w.sitting && asked === 1, 'USE asked (wait or get up) and kept you sat');
+  w.standUp();
+  assert(!w.sitting, 'Get up stood you up');
   w.step(emptyCommand());
   w.step(use());
   assert(w.sitting, 'sat again');
