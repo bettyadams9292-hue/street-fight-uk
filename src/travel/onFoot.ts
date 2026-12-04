@@ -8,6 +8,7 @@
  * one is small, so walking stays worth doing all game. Rolls come from the street, the trip and the journey (`hash01`),
  * never the fight's RNG, so a reload doesn't change them.
  */
+import { ambushScale, storyStage } from '../world/encounterScale';
 import type { AreaId, Progress } from '../progress/Progress';
 import { CLEAN_DISTRICTS, ROUGH_DISTRICTS } from '../progress/cops';
 import { LEVELS } from '../world/levels';
@@ -32,7 +33,8 @@ export function ambushChance(p: Progress, area: AreaId): number {
   const d = lv.district;
   const base = ROUGH_DISTRICTS.has(d) ? AMBUSH_ROUGH : CLEAN_DISTRICTS.has(d) ? AMBUSH_CLEAN : AMBUSH_BASE;
   const gang = p.heatIn(d).gang / 100;
-  return Math.min(AMBUSH_MAX, base + AMBUSH_GANG * gang);
+  // Rarer while you're starting out (world/encounterScale.ts).
+  return Math.min(AMBUSH_MAX, base + AMBUSH_GANG * gang) * ambushScale(storyStage(p));
 }
 
 /** The chance of at least one fight on the whole way (`path`: the streets you'll cross, as `route` gives them). */
