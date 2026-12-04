@@ -2165,6 +2165,8 @@ export class World {
     const s = this.progress.save;
     const w = this.player.weapon;
     if (!w) {
+      // Let go of (dropped, thrown, broken): remember whether it was stolen, so what lands on the floor still is.
+      if (s.held) this.letGoStolen = !!s.held.stolen;
       s.held = null;
       return;
     }
@@ -2175,6 +2177,9 @@ export class World {
       s.held = this.progress.newStack(id, 1, { hits: w.hits, stolen, mods: w.mods });
     } else s.held.hits = w.hits;
   }
+
+  /** Whether the weapon you last let go of was stolen (a thrown or dropped stolen weapon stays stolen). */
+  private letGoStolen = false;
 
   private collectDroppedWeapons(): void {
     for (const f of this.sim.fighters) {
@@ -2187,7 +2192,8 @@ export class World {
         continue;
       }
       if (w.data.breaks && w.hits <= 1 && f !== this.player) continue; // nearly done anyway
-      this.dropOnGround(this.progress.newStack(weaponItemId(w.data.id), 1, { hits: w.hits, mods: w.mods }), f.pos.x - f.facing * 0.4, f.pos.z);
+      const stolen = f === this.player ? this.letGoStolen || undefined : undefined;
+      this.dropOnGround(this.progress.newStack(weaponItemId(w.data.id), 1, { hits: w.hits, mods: w.mods, stolen }), f.pos.x - f.facing * 0.4, f.pos.z);
     }
   }
 
@@ -2198,7 +2204,7 @@ export class World {
       if (!f.thrownWeapon) continue;
       const t = f.thrownWeapon;
       f.thrownWeapon = null;
-      this.projectiles.push({ key: `p${this.itemSeq++}`, weapon: t.data, hits: t.hits, thrower: f, x: f.pos.x + f.facing * 0.4, y: 1.3, z: f.pos.z, vx: f.facing * 13, spin: 0, life: 50 });
+      this.projectiles.push({ key: `p${this.itemSeq++}`, weapon: t.data, hits: t.hits, thrower: f, x: f.pos.x + f.facing * 0.4, y: 1.3, z: f.pos.z, vx: f.facing * 13, spin: 0, life: 50, stolen: f === this.player ? this.letGoStolen || undefined : undefined });
     }
   }
 

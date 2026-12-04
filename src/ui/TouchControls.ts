@@ -120,6 +120,24 @@ export class TouchControls {
     }
   }
 
+  /**
+   * With a weapon in hand the buttons say what they do with it: PUNCH and HARD HIT swing it, GRAB throws it (if it
+   * can be thrown) or drops it. Without one they go back to their own words.
+   */
+  setWeapon(w: { throwable: boolean } | null): void {
+    const say = (cls: string, text: string) => {
+      const el = this.el.querySelector<HTMLElement>(`.touch-btn.${cls}`);
+      const cap = el?.querySelector('small');
+      if (!el || !cap || cap.textContent === text) return;
+      cap.textContent = text;
+      el.setAttribute('aria-label', text);
+    };
+    say('lp', w ? 'Swing' : 'Punch');
+    say('hp', w ? 'Heavy' : 'Hard hit');
+    say('grab', w ? (w.throwable ? 'Throw' : 'Drop') : 'Grab');
+    this.el.classList.toggle('armed-weapon', !!w);
+  }
+
   /** What USE would do now (null hides it): from the game's interactable, in plain words. */
   setUse(label: string | null): void {
     this.usePill.classList.toggle('on', !!label);
