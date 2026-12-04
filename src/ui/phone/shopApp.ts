@@ -7,14 +7,11 @@
  * processing, then a tick.
  */
 import type { Progress } from '../../progress/Progress';
-import { CASES, type PhoneSave } from '../../progress/phoneApps';
+import { CASES, PODS_ART, caseArt, duoArt, type PhoneSave } from '../../progress/phoneApps';
 import { buyFurniture } from '../../property/state';
 import { FURNITURE } from '../../property/catalogue';
 import { h } from '../dom';
-import { objectIconUrl } from '../itemIcons';
-
-let pods = '';
-const PODS = () => (pods ||= objectIconUrl('calipods'));
+const PODS = () => PODS_ART;
 
 export const CALIPODS_PRICE = 129;
 
@@ -64,7 +61,7 @@ export function shopApp(d: ShopDeps): ShopView {
       h('div', { class: 'sh-grid' },
         card('pods', 'CaliPods', 'Wireless earbuds', `£${CALIPODS_PRICE}`, PODS(), 'pods'),
         card('hifi', 'Micro hi-fi', 'For the house', `£${hifi.price}`, ICON('speaker'), 'hifi'),
-        card('case', 'Cases', `${CASES.length} colours`, `From £${Math.min(...CASES.filter((c) => c.price).map((c) => c.price))}`, ICON('phone'), 'cases'),
+        card('case', 'Cases', `${CASES.length} colours`, `From £${Math.min(...CASES.filter((c) => c.price).map((c) => c.price))}`, '/art/calilabs/case-hero.webp', 'cases'),
       ),
       h('div', { class: 'sh-perks' },
         h('div', {}, h('b', { text: 'Free delivery' }), h('span', { text: 'Straight to you, every time.' })),
@@ -106,11 +103,12 @@ export function shopApp(d: ShopDeps): ShopView {
     const c = CASES.find((k) => k.id === caseId) ?? CASES[1];
     const wearing = ph().case === c.id;
     const have = owned(c.id);
-    const phone = h('div', { class: 'sh-stage case' }, h('span', { class: 'sh-mock', style: `--case:${c.colour};--edge:${c.edge}` }, h('i', {})));
+    // Leeko's product shots: the case on its own, and on the CaliLabs Duo folded.
+    const phone = h('div', { class: 'sh-stage case' }, h('img', { class: 'sh-case', src: caseArt(c.id), alt: `${c.name} case` }), h('img', { class: 'sh-duo', src: duoArt(c.id), alt: `${c.name} case on the CaliLabs Duo` }));
     return h('div', { class: 'sh-page in prod' }, back, phone,
       h('h1', { text: `${c.name} case` }),
-      h('div', { class: 'sh-swatches' }, ...CASES.map((k) => h('button', { class: `sh-sw${k.id === c.id ? ' on' : ''}`, style: `--case:${k.colour};--edge:${k.edge}`, 'aria-label': k.name, onclick: () => ((caseId = k.id), draw(false)) }))),
-      h('p', { class: 'sh-lead', text: 'Soft-touch silicone, raised edges round the screen and the camera. Your phone’s frame takes its colour.' }),
+      h('div', { class: 'sh-swatches' }, ...CASES.map((k) => h('button', { class: `sh-sw${k.id === c.id ? ' on' : ''}${owned(k.id) ? ' have' : ''}`, style: `--case:${k.colour};--edge:${k.edge}`, 'aria-label': k.name, onclick: () => ((caseId = k.id), draw(false)) }))),
+      h('p', { class: 'sh-lead', text: 'Rugged CaliLabs armour: raised edges round the screens and cameras, a hinge guard for the Duo. Your phone’s frame takes its colour.' }),
       buyBar(c.price ? `£${c.price}` : 'Free', wearing ? 'On your phone' : have ? 'Put it on' : 'Buy', wearing, () => {
         if (have) return putOn(c.id);
         checkout(`${c.name} case`, c.price, () => {

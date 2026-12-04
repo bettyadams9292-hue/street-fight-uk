@@ -44,7 +44,11 @@ export function hgItemIcon(id: string): string | null {
   return f ? `/icons/hg/${f}.webp` : null;
 }
 
+/** Items with Leeko's own product art. */
+const ART: Record<string, string> = { calipods: '/art/calilabs/calipods.webp' };
+
 export function itemIconUrl(id: string, colourOverride?: string): string {
+  if (ART[id]) return ART[id];
   const hg = hgItemIcon(id);
   if (hg) return hg;
   // A rendered icon shows the model's own colours, so a recoloured item keeps the painted one.

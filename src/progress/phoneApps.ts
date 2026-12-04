@@ -224,13 +224,20 @@ export function wallpaperCss(id: string | undefined): string {
 
 /** Cases for the phone, sold in the CaliLabs app. The frame takes the case's colour. */
 export const CASES: readonly { id: string; name: string; price: number; colour: string; edge: string }[] = [
-  { id: 'graphite', name: 'Graphite', price: 0, colour: '#3a3b40', edge: '#55565c' },
-  { id: 'red', name: 'Signal Red', price: 25, colour: '#9e1018', edge: '#d0353c' },
-  { id: 'navy', name: 'Midnight Navy', price: 25, colour: '#14224d', edge: '#34488a' },
-  { id: 'forest', name: 'Forest', price: 25, colour: '#123d2c', edge: '#2d6b52' },
-  { id: 'sand', name: 'Sand', price: 30, colour: '#8a7a5e', edge: '#b9a684' },
-  { id: 'gold', name: 'Gold', price: 60, colour: '#8a6a1c', edge: '#d9b24a' },
+  { id: 'graphite', name: 'Black', price: 0, colour: '#2b2b2e', edge: '#4c4c50' },
+  { id: 'stone', name: 'Stone', price: 25, colour: '#b7b2a8', edge: '#dcd7cc' },
+  { id: 'olive', name: 'Olive', price: 25, colour: '#4d5b33', edge: '#73844f' },
+  { id: 'navy', name: 'Navy', price: 25, colour: '#25386c', edge: '#4460a6' },
+  { id: 'red', name: 'Red', price: 25, colour: '#a3161c', edge: '#d43a40' },
+  { id: 'purple', name: 'Purple', price: 30, colour: '#5c2d95', edge: '#8c5dcb' },
+  { id: 'pink', name: 'Pink', price: 30, colour: '#d9739f', edge: '#f2a7c7' },
+  { id: 'yellow', name: 'Yellow', price: 30, colour: '#d4ac17', edge: '#f2d35a' },
 ];
+
+/** The CaliLabs product shots (Leeko's art, public/art/calilabs). */
+export const caseArt = (id: string) => `/art/calilabs/case-${id}.webp`;
+export const duoArt = (id: string) => `/art/calilabs/duo-${id}.webp`;
+export const PODS_ART = '/art/calilabs/calipods.webp';
 
 /** The battery: full when you wake at seven, about 4% an hour down from there. */
 export function batteryPct(clockMinutes: number): number {
