@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { defaultAppearance } from '../src/character/Appearance';
 import { createCharacter, emptyAllocation } from '../src/character/Character';
 import { newSave, Progress, sanitiseSave } from '../src/progress/Progress';
-import { APPS, STARTER_APPS, STORE_APPS, downloadMs, install, installed, sanitisePhone, uninstall } from '../src/progress/phoneApps';
+import { APPS, BANK_APP_MB, CAPACITY_MB, CASES, GALLERY, STARTER_APPS, STORE_APPS, batteryPct, downloadMs, install, installed, roomFor, sanitisePhone, storage, uninstall, wallpaperCss } from '../src/progress/phoneApps';
 import { FAVOURITES, HOME, search, searchIndex, splitUrl, stories, typed } from '../src/ui/phone/browserApp';
 import { ARTICLES } from '../src/ui/phone/wikiApp';
 import { PROPERTY_LIST } from '../src/realty/catalogue';
@@ -48,14 +48,14 @@ test('downloads take a second or two, longer for bigger apps', () => {
 test('every store app has a listing (what it does, who made it)', () => {
   for (const a of APPS.filter((x) => !x.system)) assert(a.about && a.does.length >= 2 && a.dev && a.sizeMb > 0, a.id);
 });
-test('the address bar: a site goes there, words search Gargle', () => {
+test('the address bar: a site goes there, words search Bong', () => {
   assert(typed('graftwiki.co.uk') === 'graftwiki.co.uk', 'site');
   assert(typed('https://www.duber.co.uk/') === 'www.duber.co.uk/', 'with scheme');
   assert(typed('how do I cool off').startsWith(`${HOME}/search?q=`), 'words');
   assert(typed('') === HOME, 'empty goes home');
   assert(splitUrl('www.GraftWiki.co.uk/wiki/heat').join('|') === 'graftwiki.co.uk|wiki/heat', 'split');
 });
-test('Gargle finds every wiki article, every home and the sites by their own words', () => {
+test('Bong finds every wiki article, every home and the sites by their own words', () => {
   const p = fresh();
   const idx = searchIndex(p);
   for (const a of ARTICLES) assert(idx.some((x) => x.url === `graftwiki.co.uk/wiki/${a.id}`), a.id);
@@ -78,11 +78,41 @@ test('the Echo writes what has happened: the next boss before, the beaten one af
   assert(new Set(after.map((s) => s.id)).size === after.length, 'ids unique');
   for (const s of after) assert(s.head && s.stand && s.body.length, s.id);
 });
+test('storage: the phone holds every app in the store with room to spare, and says so', () => {
+  const p = fresh();
+  p.save.bank = 'califax';
+  for (const id of STORE_APPS) assert(roomFor(p, 9999) || install(p, id) || installed(p, id), id);
+  const st = storage(p);
+  assert(st.used + st.free === CAPACITY_MB, 'parts add up');
+  assert(st.free > 500, `still ${st.free} MB free with everything on`);
+  assert(!roomFor(p, st.free + 1) && roomFor(p, st.free), 'room is exactly what is free');
+  const before = storage(p).free;
+  uninstall(p, 'radio');
+  assert(storage(p).free > before, 'deleting frees space');
+  assert(BANK_APP_MB > 0, 'banks take room too');
+});
+test('wallpaper, brightness, case and Airplane Mode are kept and checked on load', () => {
+  const s = sanitisePhone({ apps: [], wallpaper: 'cl-ember', brightness: 0.1, airplane: true, cases: ['red', 'nonsense'], case: 'red', quiet: ['jobs'] });
+  assert(s.wallpaper === 'cl-ember' && s.brightness === 0.35 && s.airplane && s.case === 'red', JSON.stringify(s));
+  assert(s.cases!.includes('graphite') && s.cases!.includes('red') && !s.cases!.includes('nonsense'), 'cases');
+  const bad = sanitisePhone({ apps: [], wallpaper: 'nope', case: 'gold' });
+  assert(bad.wallpaper === 'street-3' && bad.case === 'graphite', 'a case you never bought is not on');
+  for (const g of GALLERY) assert(wallpaperCss(g.id).length > 10, g.id);
+  assert(CASES[0].price === 0 && CASES.every((c) => /^#/.test(c.colour)), 'cases');
+});
+test('the battery: full at seven, down through the day, never flat', () => {
+  assert(batteryPct(7 * 60) === 100, 'full on waking');
+  assert(batteryPct(19 * 60) < batteryPct(12 * 60), 'down through the day');
+  assert(batteryPct(6 * 60 + 59) >= 5, 'never flat');
+});
 test('wired in: Surf in the dock, GraftWiki opens in Surf, the store installs with a download', () => {
   const phone = readFileSync('src/ui/phone/Phone.ts', 'utf8');
   assert(phone.includes("const DOCK: readonly AppKey[] = ['messages', 'map', 'browser', 'store']"), 'dock');
   assert(phone.includes('graftwiki.co.uk/wiki/'), 'openWiki goes through Surf');
   assert(phone.includes('downloadMs(') && phone.includes('uninstall('), 'store install and remove');
+  assert(phone.includes('roomFor(p, need)'), 'the store checks for room');
+  assert(APPS.some((a) => a.id === 'shop' && a.system) && APPS.some((a) => a.id === 'photos' && a.system), 'CaliLabs shop and Photos on every phone');
+  assert(readFileSync('src/ui/phone/shopApp.ts', 'utf8').includes("p.giveItem('calipods')") || readFileSync('src/ui/phone/shopApp.ts', 'utf8').includes("pr.giveItem('calipods')"), 'CaliPods from the shop');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

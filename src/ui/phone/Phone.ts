@@ -28,7 +28,10 @@ import { COMPANIONS } from '../../companions/companions';
 import { kerriganCool, kerriganGearBack, seizedValue, type Favour } from '../../world/custody';
 import { type WikiDeps, type WikiPage } from './wikiApp';
 import { browserApp, newBrowser, type BrowserState, type BrowserView } from './browserApp';
-import { APP, APPS, STORE_APPS, downloadMs, install, installed, uninstall, type AppKey } from '../../progress/phoneApps';
+import { APP, APPS, CASES, STORE_APPS, batteryPct, downloadMs, install, installed, mbText, roomFor, storage, uninstall, wallpaperCss, BANK_APP_MB, type AppKey } from '../../progress/phoneApps';
+import { settingsApp } from './settingsApp';
+import { shopApp } from './shopApp';
+import { photosApp } from './photosApp';
 import { CONTACT_IDS, CONTACTS, contactOpen, failJob, objectiveOf, standingWith, tierOf, timeLeft, type ActiveJob } from '../../jobs/jobs';
 
 export interface PhoneMessage {
@@ -82,7 +85,7 @@ export interface PhoneDeps {
   radio(): RadioController;
 }
 
-export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'browser' | 'firms' | 'radio';
+export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'browser' | 'firms' | 'radio' | 'settings' | 'shop' | 'photos';
 
 interface AppDef {
   id: string;
@@ -97,8 +100,6 @@ interface AppDef {
 
 /** A centred bar for your name: right of centre for good, left for bad. */
 const repBar = (v: number): string => (v >= 0 ? `left:50%;width:${v / 2}%` : `left:${50 + v / 2}%;width:${-v / 2}%;background:#e8333a`);
-/** CaliPods in the CaliStore. */
-export const CALIPODS_PRICE = 129;
 const ICON = (f: string) => `/icons/hg/${f}.webp`;
 
 /** The control nearest `from` in a direction, by where they are on screen (ties to the one most in line). */
@@ -138,6 +139,9 @@ export class Phone {
   /** Surf: its history and where you were, kept while the phone's away. */
   private browser: BrowserState = newBrowser();
   private browserView: BrowserView | null = null;
+  /** Settings, the CaliLabs shop and Photos: their own views, kept while they're open (each has its own Back). */
+  private view: { app: AppId; el: HTMLElement; back(): boolean } | null = null;
+  private airplane: HTMLElement;
   /** CaliStore: the list, or one app's page. */
   private storePage: AppKey | 'bank:califax' | 'bank:lloyds' | null = null;
   /** Apps downloading now (real time; the phone pauses play). */
@@ -155,6 +159,7 @@ export class Phone {
 
   constructor(private d: PhoneDeps) {
     this.clock = h('span', { class: 'ph-time' });
+    this.airplane = h('span', { class: 'ph-plane', 'aria-label': 'Airplane Mode' });
     this.screen = h('div', { class: 'ph-screen' });
     this.el = h(
       'div',
@@ -164,7 +169,7 @@ export class Phone {
         'div',
         { class: 'ph-device' },
         h('div', { class: 'ph-bezel' },
-          h('div', { class: 'ph-status' }, this.clock, h('span', { class: 'ph-island' }), h('span', { class: 'ph-sig' }, h('i'), h('i'), h('i'), h('i')), h('span', { class: 'ph-batt' }, h('i'))),
+          h('div', { class: 'ph-status' }, this.clock, h('span', { class: 'ph-island' }), this.airplane, h('span', { class: 'ph-sig' }, h('i'), h('i'), h('i'), h('i')), h('span', { class: 'ph-batt' }, h('i'))),
           this.screen,
           // The Duo's fold, down the middle of the unfolded screen (only drawn when it's unfolded: .phone.duo).
           h('span', { class: 'ph-crease', 'aria-hidden': 'true' }),
@@ -187,6 +192,7 @@ export class Phone {
   open(app: AppId = 'home'): void {
     if (!this.d.progress()) return;
     this.app = app;
+    this.restyle();
     this.render();
     this.tick();
     this.openNow = true;
@@ -232,6 +238,7 @@ export class Phone {
   back(): void {
     if (this.app === 'embed' && this.d.hosting()) this.d.closeHosted();
     else if (this.app === 'browser' && this.browserView?.back()) return;
+    else if (this.view && this.view.app === this.app && this.view.back()) return;
     else if (this.app === 'store' && this.storePage) ((this.storePage = null), this.render());
     else if (this.app === 'home' && this.editing) this.setEditing(false);
     else if (this.app !== 'home') this.go('home');
@@ -268,6 +275,7 @@ export class Phone {
   private go(app: AppId): void {
     this.d.sound('tap');
     if (app !== 'home') this.editing = false;
+    if (this.view && this.view.app !== app) this.view = null;
     if (app !== 'embed') {
       this.d.host(null);
       this.unwatch();
@@ -343,6 +351,7 @@ export class Phone {
     const p = this.d.progress();
     const t = p ? timeText(clockOf(p)) : '';
     if (this.clock.textContent !== t) this.clock.textContent = t;
+    if (p) this.restyle();
   }
 
   private render(): void {
@@ -352,6 +361,7 @@ export class Phone {
     this.el.classList.toggle('full', this.app !== 'home');
     if (this.app === 'map') return this.renderMap();
     if (this.app === 'browser') return this.renderBrowser();
+    if (this.app === 'settings' || this.app === 'shop' || this.app === 'photos') return this.renderView(this.app);
     if (this.app === 'radio') return this.renderRadio();
     const view = this.app === 'home' ? this.homeScreen() : this.appScreen(this.app);
     this.screen.replaceChildren(view);
@@ -371,6 +381,51 @@ export class Phone {
     this.browserView = null;
     if (this.openNow) this.go('browser');
     else this.open('browser');
+  }
+
+  /** Settings, the shop and Photos: built once when opened, kept while you're in them. */
+  private renderView(app: 'settings' | 'shop' | 'photos'): void {
+    if (this.view?.app === app && this.screen.contains(this.view.el)) return;
+    const p = () => this.d.progress()!;
+    const tap = () => this.d.sound('tap');
+    const restyle = () => this.restyle();
+    const saved = () => this.d.saved();
+    const v = app === 'settings'
+      ? settingsApp({ progress: p, atHome: () => this.d.atHome(), podsIn: () => this.d.radio().earbudsIn(), openGame: () => this.launch(() => this.d.openSettings(), 'Hard Graft'), restyle, saved, sound: tap, place: () => {
+        const here = this.d.here();
+        return here ? place(here.area).name : 'Brack';
+      } })
+      : app === 'shop'
+        ? shopApp({ progress: p, saved, sound: tap, restyle })
+        : photosApp({ phone: () => (p().save.phone ??= { apps: [] }), setWallpaper: (id) => ((p().save.phone!.wallpaper = id), restyle(), saved(), tap()), sound: tap });
+    this.view = { app, ...v };
+    const titled = app !== 'settings';
+    this.screen.replaceChildren(h('div', { class: `ph-appview view-${app}` },
+      titled ? h('div', { class: 'ph-bar' }, h('button', { class: 'ph-back', 'aria-label': 'Back', onclick: () => this.back() }, h('img', { src: ICON('arrow_left'), alt: '' })), h('b', { text: app === 'shop' ? 'CaliLabs' : 'Photos' })) : null,
+      h('div', { class: 'ph-viewbody' }, v.el),
+      app === 'settings' ? h('button', { class: 'st-exit', 'aria-label': 'Home screen', onclick: () => this.go('home') }) : null,
+    ));
+    this.screen.dataset.app = app;
+  }
+
+  /** The phone's look from the save: wallpaper, brightness, the case's colour, Airplane Mode and the battery. */
+  private restyle(): void {
+    const p = this.d.progress();
+    if (!p) return;
+    const ph = p.save.phone ?? { apps: [] };
+    this.screen.style.setProperty('--wall', wallpaperCss(ph.wallpaper));
+    this.screen.style.setProperty('--dim', String(Math.max(0, 1 - (ph.brightness ?? 1)) * 0.75));
+    const c = CASES.find((k) => k.id === ph.case) ?? CASES[0];
+    this.el.style.setProperty('--case', c.colour);
+    this.el.style.setProperty('--case-edge', c.edge);
+    this.airplane.classList.toggle('on', !!ph.airplane);
+    this.el.classList.toggle('airplane', !!ph.airplane);
+    const pct = batteryPct(clockOf(p));
+    const bar = this.el.querySelector<HTMLElement>('.ph-batt i');
+    if (bar && bar.style.width !== `${pct}%`) {
+      bar.style.width = `${pct}%`;
+      bar.classList.toggle('low', pct <= 20);
+    }
   }
 
   /** Surf: the browser keeps its page (and the page its scroll) when the phone refreshes under it. */
@@ -447,7 +502,9 @@ export class Phone {
       map: () => this.go('map'),
       browser: () => this.go('browser'),
       store: () => ((this.storePage = null), this.go('store')),
-      settings: () => this.launch(() => this.d.openSettings(), 'Settings'),
+      settings: () => this.go('settings'),
+      shop: () => this.go('shop'),
+      photos: () => this.go('photos'),
       me: () => this.launch(() => this.d.openMe('character'), 'Me'),
       cabs: () => this.go('cabs'),
       jobs: () => this.go('jobs'),
@@ -458,7 +515,7 @@ export class Phone {
       firms: () => ((this.firmSaid = ''), this.go('firms')),
     };
     return APPS.map((a) => ({
-      id: a.id, name: a.name, icon: a.icon, open: open[a.id],
+      id: a.id, name: a.name, icon: a.icon, open: open[a.id], img: a.id === 'photos' ? '/art/menu/street-3.webp' : undefined,
       badge: a.id === 'messages' ? unread : a.id === 'store' ? () => this.storeDot() : undefined,
     }));
   }
@@ -581,6 +638,13 @@ export class Phone {
   /** Get an app: it goes on the phone now, and downloads on screen (store button and home icon fill a ring). */
   private getApp(id: AppKey | 'bank:califax' | 'bank:lloyds'): void {
     const p = this.d.progress()!;
+    // Room for it? (A Duo has room for every app in the store, but the check is the phone's, not the store's.)
+    const need = id.startsWith('bank:') ? (p.save.bank ? 0 : BANK_APP_MB) : APP[id as AppKey].sizeMb;
+    if (!roomFor(p, need)) {
+      this.storeSaid = `Not enough storage: ${APP[id as AppKey]?.name ?? 'this app'} needs ${mbText(need)}. Delete an app in Settings → General → Phone Storage.`;
+      return this.render();
+    }
+    this.storeSaid = '';
     if (id.startsWith('bank:')) {
       const bank = id.slice(5) as 'califax' | 'lloyds';
       if (!chooseBank(p, bank)) return;
@@ -629,7 +693,7 @@ export class Phone {
   // ---- apps --------------------------------------------------------------------------------------
 
   private appScreen(app: AppId): HTMLElement {
-    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', browser: 'Surf', firms: 'Business', radio: 'CaliLabs FM' };
+    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', browser: 'Surf', settings: 'Settings', shop: 'CaliLabs', photos: 'Photos', firms: 'Business', radio: 'CaliLabs FM' };
     const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : app === 'firms' ? this.firms() : this.house();
     return h(
       'div',
@@ -817,26 +881,10 @@ export class Phone {
     };
     section('Banking', ['bank:califax', 'bank:lloyds']);
     section('Apps for your phone', apps);
-    // CaliLabs' own kit: the earbuds the radio app plays through, delivered (pockets, or the stash if they're full).
-    const owned = p.owns('calipods');
-    out.push(h('h3', { class: 'cs-h', text: 'CaliLabs accessories' }));
-    out.push(h('div', { class: 'cs-list' }, h('div', { class: 'cs-row' },
-      h('span', { class: 'ph-appicon logo', style: 'background:#141416' }, h('img', { src: ICON('calilabs_fm'), alt: '', draggable: 'false' })),
-      h('div', { class: 'cs-what' }, h('b', { text: 'CaliPods' }), h('span', { text: owned ? 'You’ve got a pair. Wear them (Earbuds slot) to listen.' : 'Wireless earbuds for CaliLabs FM and your music.' })),
-      h('button', { class: 'cs-get price', disabled: owned, onclick: (e: Event) => {
-        e.stopPropagation();
-        if (!p.pay(CALIPODS_PRICE)) {
-          this.storeSaid = `£${CALIPODS_PRICE}: not enough on you or in your account.`;
-          return this.render();
-        }
-        const over = p.giveItem('calipods');
-        if (over) p.stashNew(over.id, over.qty);
-        this.storeSaid = over ? 'Delivered to your stash at home (pockets full).' : 'In your pockets. Wear them from Pockets & bag.';
-        this.d.saved();
-        this.d.sound('tap');
-        this.render();
-      } }, owned ? 'Owned' : `£${CALIPODS_PRICE}`),
-    )));
+    // CaliLabs' own products are in their own app now.
+    out.push(h('button', { class: 'cs-promo', onclick: () => this.go('shop') }, h('img', { src: ICON('cali_labs'), alt: '' }), h('span', {}, h('b', { text: 'CaliPods, the hi-fi and cases' }), h('small', { text: 'In the CaliLabs app on your home screen' })), h('i', {})));
+    const st = storage(p);
+    out.push(h('p', { class: 'cs-space', text: `${mbText(st.free)} free on your phone` }));
     if (this.storeSaid) out.push(h('p', { class: 'ph-small ph-said', text: this.storeSaid }));
     return out;
   }
@@ -845,7 +893,7 @@ export class Phone {
     if (id.startsWith('bank:')) {
       const b = BANKS[id.slice(5) as 'califax' | 'lloyds'];
       const pitch = BANK_PITCH[b.id];
-      return { name: b.name, tagline: pitch.tagline, headline: 'Open a bank account in a minute', dev: b.name, category: 'Finance', size: 84, rating: b.id === 'califax' ? 4.6 : 4.5, ratings: b.id === 'califax' ? '284K' : '197K', about: `${pitch.tagline} Getting the app opens your account; switching banks is free.`, does: pitch.perks };
+      return { name: b.name, tagline: pitch.tagline, headline: 'Open a bank account in a minute', dev: b.name, category: 'Finance', size: BANK_APP_MB, rating: b.id === 'califax' ? 4.6 : 4.5, ratings: b.id === 'califax' ? '284K' : '197K', about: `${pitch.tagline} Getting the app opens your account; switching banks is free.`, does: pitch.perks };
     }
     const a = APP[id as AppKey];
     const headlines: Partial<Record<AppKey, string>> = { radio: 'The sound of the streets, live', heat: 'Know how hot it is before you go', house: 'Your house, from your phone', firms: 'Be your own boss', jobs: 'Work that pays cash', cabs: 'Get there in a Duber', crew: 'Keep your crew close' };

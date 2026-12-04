@@ -1,5 +1,5 @@
 /**
- * Surf, the phone's web browser, and the town's web: Gargle (the search engine and home page), GraftWiki, Wrongmove,
+ * Surf, the phone's web browser, and the town's web: Bong (the search engine and home page), GraftWiki, Wrongmove,
  * the Brack Evening Echo, CaliLabs FM, Duber and the Brack Metro. Every page is drawn from the game itself (the
  * wiki's articles, the property list and today's prices, the stories of what you've done, the station's running
  * order, the fares), so nothing on the web is out of step with the town.
@@ -49,11 +49,11 @@ export function newBrowser(url = HOME): BrowserState {
   return { history: [{ url, scroll: 0 }], at: 0, wiki: {} };
 }
 
-export const HOME = 'gargle.co.uk';
+export const HOME = 'bong.co.uk';
 const money = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 const ICON = (f: string) => `/icons/hg/${f}.webp`;
 
-/** The sites on Gargle's front page, in order. */
+/** The sites on Bong's front page, in order. */
 export const FAVOURITES: { url: string; name: string; mark: string; bg: string; fg: string; icon?: string }[] = [
   { url: 'graftwiki.co.uk', name: 'GraftWiki', mark: 'W', bg: '#ffffff', fg: '#202122' },
   { url: 'brackecho.co.uk', name: 'Evening Echo', mark: 'E', bg: '#b3121b', fg: '#ffffff' },
@@ -63,7 +63,7 @@ export const FAVOURITES: { url: string; name: string; mark: string; bg: string; 
   { url: 'brackmetro.gov.uk', name: 'Brack Metro', mark: 'M', bg: '#1d3f8f', fg: '#ffffff' },
 ];
 
-const SITE_NAME: Record<string, string> = { 'gargle.co.uk': 'Gargle', ...Object.fromEntries(FAVOURITES.map((f) => [f.url, f.name])) };
+const SITE_NAME: Record<string, string> = { 'bong.co.uk': 'Bong', ...Object.fromEntries(FAVOURITES.map((f) => [f.url, f.name])) };
 
 /** Domain and path of a url ("graftwiki.co.uk/wiki/heat" → ["graftwiki.co.uk", "wiki/heat"]). */
 export function splitUrl(url: string): [string, string] {
@@ -72,7 +72,7 @@ export function splitUrl(url: string): [string, string] {
   return i < 0 ? [u.toLowerCase(), ''] : [u.slice(0, i).toLowerCase(), u.slice(i + 1)];
 }
 
-/** What you typed in the address bar: a site if it looks like one, otherwise a Gargle search. */
+/** What you typed in the address bar: a site if it looks like one, otherwise a Bong search. */
 export function typed(text: string): string {
   const t = text.trim();
   if (!t) return HOME;
@@ -89,7 +89,7 @@ export interface Hit {
   site: string;
 }
 
-/** Everything Gargle knows about: the sites, every wiki article, every property, every song, today's stories. */
+/** Everything Bong knows about: the sites, every wiki article, every property, every song, today's stories. */
 export function searchIndex(p: Progress): (Hit & { words: string })[] {
   const out: (Hit & { words: string })[] = [];
   const add = (url: string, title: string, snippet: string, words = '') => out.push({ url, title, snippet, site: splitUrl(url)[0], words: `${title} ${snippet} ${words}`.toLowerCase() });
@@ -109,7 +109,7 @@ export function searchIndex(p: Progress): (Hit & { words: string })[] {
 
 const money2 = (n: number) => `£${n.toFixed(2)}`;
 
-/** Gargle's answer to a search: every word must be somewhere in the result. Best titles first. */
+/** Bong's answer to a search: every word must be somewhere in the result. Best titles first. */
 export function search(p: Progress, q: string): Hit[] {
   const words = q.toLowerCase().split(/[^a-z0-9£']+/).filter((w) => w.length > 1);
   if (!words.length) return [];
@@ -225,11 +225,15 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
   const where = h('span', { class: 'sf-where' });
   const field = h('input', { class: 'sf-field', type: 'search', enterkeyhint: 'go', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search or enter website name' }) as HTMLInputElement;
   const suggest = h('div', { class: 'sf-suggest' });
-  const btn = (cls: string, label: string, onclick: () => void) => h('button', { class: `sf-btn ${cls}`, 'aria-label': label, onclick }, h('i', {}));
+  const btn = (cls: string, label: string, onclick: () => void) => {
+    const b = h('button', { class: `sf-btn ${cls}`, 'aria-label': label, onclick });
+    b.append(icon(TOOL[cls]));
+    return b;
+  };
   const backBtn = btn('back', 'Back', () => back());
   const fwdBtn = btn('fwd', 'Forward', () => forward());
   const reloadBtn = btn('reload', 'Reload', () => load(state.history[state.at].url, false));
-  const homeBtn = btn('home', 'Gargle home', () => go(HOME));
+  const homeBtn = btn('home', 'Bong home', () => go(HOME));
   const pill = h('div', { class: 'sf-pill', role: 'button', tabindex: '0', onclick: () => edit(true) }, lock, where, reloadBtn, field, progress);
   const bar = h('div', { class: 'sf-bar' }, backBtn, fwdBtn, pill, homeBtn);
   const root = h('div', { class: 'sf' }, view, bar, suggest);
@@ -260,7 +264,7 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
     const sites = FAVOURITES.filter((f) => !qq || f.name.toLowerCase().includes(qq) || f.url.includes(qq));
     const hits = qq.length > 1 ? search(d.progress(), qq).slice(0, 4) : [];
     suggest.replaceChildren(
-      ...(qq ? [h('button', { class: 'sf-sug search', onclick: () => submit(q) }, h('i', {}), h('span', { text: `Search Gargle for “${q.trim()}”` }))] : []),
+      ...(qq ? [h('button', { class: 'sf-sug search', onclick: () => submit(q) }, h('i', {}), h('span', { text: `Search Bong for “${q.trim()}”` }))] : []),
       ...sites.map((f) => h('button', { class: 'sf-sug', onclick: () => (edit(false), go(f.url)) }, fav(f, 'mini'), h('span', {}, h('b', { text: f.name }), h('small', { text: f.url })))),
       ...hits.map((x) => h('button', { class: 'sf-sug', onclick: () => (edit(false), go(x.url)) }, h('i', { class: 'doc' }), h('span', {}, h('b', { text: x.title }), h('small', { text: x.url })))),
     );
@@ -343,7 +347,7 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
   function render(url: string): HTMLElement {
     const [dom, path] = splitUrl(url);
     const p = d.progress();
-    if (dom === 'gargle.co.uk') return path.startsWith('search') ? results(p, decodeURIComponent((path.split('q=')[1] ?? '').replace(/\+/g, ' '))) : gargleHome(p);
+    if (dom === 'bong.co.uk') return path.startsWith('search') ? results(p, decodeURIComponent((path.split('q=')[1] ?? '').replace(/\+/g, ' '))) : bongHome(p);
     if (dom === 'graftwiki.co.uk') return wiki(path);
     if (dom === 'wrongmove.co.uk') return path.startsWith('property/') ? listing(p, path.slice(9)) : homes(p);
     if (dom === 'brackecho.co.uk') return path ? story(p, path) : echo(p);
@@ -353,9 +357,9 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
     return notFound(dom);
   }
 
-  // ---- Gargle ----
-  function gargleLogo(big = true): HTMLElement {
-    return h('span', { class: `gg-logo${big ? ' big' : ''}`, 'aria-label': 'Gargle' }, ...'Gargle'.split('').map((c, i) => h('b', { class: `c${i}`, text: c })));
+  // ---- Bong ----
+  function bongLogo(big = true): HTMLElement {
+    return h('span', { class: `gg-logo${big ? ' big' : ''}`, 'aria-label': 'Bong' }, ...'Bong'.split('').map((c, i) => h('b', { class: `c${i}`, text: c })));
   }
   function searchBox(value = ''): HTMLElement {
     const input = h('input', { class: 'gg-input', type: 'search', placeholder: 'Search or type a web address', value, enterkeyhint: 'search', 'aria-label': 'Search' }) as HTMLInputElement;
@@ -365,11 +369,12 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
     });
     return h('form', { class: 'gg-box', onsubmit: (e: Event) => (e.preventDefault(), submit(input.value)) }, h('i', {}), input);
   }
-  function gargleHome(p: Progress): HTMLElement {
+  function bongHome(p: Progress): HTMLElement {
     const top = stories(p)[0];
     const c = clockOf(p);
     return h('div', { class: 'gg-home' },
-      gargleLogo(),
+      bongLogo(),
+      h('p', { class: 'gg-tag', text: 'Search the town' }),
       searchBox(),
       h('div', { class: 'gg-favs' }, ...FAVOURITES.map((f) => h('button', { class: 'gg-fav', onclick: () => go(f.url) }, fav(f), h('span', { text: f.name })))),
       top ? h('button', { class: 'gg-card', onclick: () => go(`brackecho.co.uk/${top.id}`) },
@@ -383,7 +388,7 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
   function results(p: Progress, q: string): HTMLElement {
     const hits = search(p, q);
     return h('div', { class: 'gg-results' },
-      h('div', { class: 'gg-rhead' }, h('button', { class: 'gg-mini', onclick: () => go(HOME), 'aria-label': 'Gargle home' }, gargleLogo(false)), searchBox(q)),
+      h('div', { class: 'gg-rhead' }, h('button', { class: 'gg-mini', onclick: () => go(HOME), 'aria-label': 'Bong home' }, bongLogo(false)), searchBox(q)),
       h('p', { class: 'gg-count', text: hits.length ? `About ${hits.length} result${hits.length === 1 ? '' : 's'} (0.${2 + (q.length % 6)}${q.length % 10} seconds)` : '' }),
       ...(hits.length
         ? hits.map((x) => h('div', { class: 'gg-hit' },
@@ -532,12 +537,29 @@ export function browserApp(d: BrowserDeps, state: BrowserState): BrowserView {
   }
 
   function notFound(dom: string): HTMLElement {
-    return h('div', { class: 'sf-404' }, h('b', { text: 'Surf can’t open the page' }), h('p', { text: `Surf can’t find the server at “${dom}”.` }), h('button', { class: 'sf-appbtn plain', onclick: () => go(typed(dom.replace(/\.(co\.uk|com|fm|gov\.uk)$/, ''))) }, h('span', { text: 'Search Gargle instead' })));
+    return h('div', { class: 'sf-404' }, h('b', { text: 'Surf can’t open the page' }), h('p', { text: `Surf can’t find the server at “${dom}”.` }), h('button', { class: 'sf-appbtn plain', onclick: () => go(typed(dom.replace(/\.(co\.uk|com|fm|gov\.uk)$/, ''))) }, h('span', { text: 'Search Bong instead' })));
   }
 
   syncChrome();
   draw(true);
   return { el: root, back, go };
+}
+
+/** Toolbar glyphs, drawn as a phone's browser draws them (24×24, stroked). */
+const TOOL: Record<string, string> = {
+  back: 'M15 4.5 7.5 12l7.5 7.5',
+  fwd: 'M9 4.5l7.5 7.5L9 19.5',
+  reload: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v5h-5',
+  home: 'M3.5 11 12 3.8l8.5 7.2M6 9.2V20h4.5v-5.5h3V20H18V9.2',
+};
+function icon(d: string): SVGSVGElement {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.setAttribute('viewBox', '0 0 24 24');
+  el.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  el.append(p);
+  return el;
 }
 
 function fav(f: (typeof FAVOURITES)[number], size: 'big' | 'mini' = 'big'): HTMLElement {
