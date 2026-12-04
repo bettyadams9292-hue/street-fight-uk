@@ -50,7 +50,7 @@ export const WAIT_STEP = 10;
 export const WAIT_WEAR_AN_HOUR = 0.15;
 
 export type NeedStop = 'hunger' | 'bladder' | 'hygiene';
-const STOP_TEXT: Record<NeedStop, string> = {
+export const STOP_TEXT: Record<NeedStop, string> = {
   hunger: 'You need to eat.',
   bladder: 'You need the toilet.',
   hygiene: 'You need a wash.',
@@ -70,36 +70,81 @@ export type WaitResult =
   | { ok: false; reason: string; stopped: NeedStop | null };
 
 /**
- * Let up to `minutes` go by sat down, a step at a time. The needs move as that time would, and faster the longer
- * you sit (`WAIT_WEAR_AN_HOUR`); energy comes back a little. If a need gets too bad on the way (`WAIT_LIMITS`) the
- * wait stops there and says so ("You need the toilet."); the time already sat has gone. Refused outright if one is
- * already too bad.
+ * A wait in progress, a `WAIT_STEP` at a time, so the game can play it out as a fast-forward (ui/fastForward.ts):
+ * each step the needs wear as that time would (home's gentler rates indoors), faster the longer you've sat
+ * (`WAIT_WEAR_AN_HOUR`), energy comes back a little, and the clock moves on. A need crossing `WAIT_LIMITS` stops it.
  */
-export function waitFor(p: Progress, minutes: number, home: boolean): WaitResult {
+export class WaitRun {
+  done = 0;
+  stopped: NeedStop | null = null;
+  readonly startClock: number;
+  constructor(readonly p: Progress, readonly total: number, readonly home: boolean) {
+    this.startClock = clockOf(p);
+  }
+
+  get finished(): boolean {
+    return this.stopped !== null || this.done >= this.total;
+  }
+
+  /** One step on. */
+  step(): void {
+    if (this.finished) return;
+    const n = this.p.save.needs;
+    const step = Math.min(WAIT_STEP, this.total - this.done);
+    const wear = 1 + (WAIT_WEAR_AN_HOUR * (this.done + step / 2)) / 60;
+    const energy = n.energy;
+    // In play seconds, as the needs are kept; energy rested instead of spent.
+    tickNeeds(n, (step / CLOCK_RATE) * wear, { home: this.home, fighting: false });
+    n.energy = Math.min(100, energy + (WAIT_REST_AN_HOUR * step) / 60);
+    passMinutes(this.p, step);
+    this.done += step;
+    this.stopped = needStop(this.p);
+  }
+
+  /** Straight to the end (or to the need that stops it). */
+  finish(): void {
+    while (!this.finished) this.step();
+  }
+
+  /** What to tell you, once it's over. */
+  result(): WaitResult {
+    const now = timeText(clockOf(this.p));
+    if (this.stopped) return { ok: true, minutes: this.done, stopped: this.stopped, text: `${STOP_TEXT[this.stopped]} Gave up waiting at ${now}, after ${durationText(this.done)}.` };
+    const n = this.p.save.needs;
+    const warn = n.bladder > 70 ? ' You’ll need the toilet soon.' : n.hunger < 30 ? ' You’re getting hungry.' : '';
+    return { ok: true, minutes: this.done, stopped: null, text: `Waited ${durationText(this.done)}. It’s ${now}.${warn}` };
+  }
+}
+
+/** Start a wait, or say why you can't (a need already too bad, or nothing to wait for). */
+export function beginWait(p: Progress, minutes: number, home: boolean): WaitRun | { ok: false; reason: string; stopped: NeedStop | null } {
   const m = Math.max(0, Math.min(WAIT_MAX, Math.round(minutes)));
   if (!m) return { ok: false, reason: 'Nothing to wait for.', stopped: null };
   const first = needStop(p);
   if (first) return { ok: false, reason: STOP_TEXT[first], stopped: first };
-  const n = p.save.needs;
-  let done = 0;
-  let stopped: NeedStop | null = null;
-  while (done < m) {
-    const step = Math.min(WAIT_STEP, m - done);
-    const wear = 1 + (WAIT_WEAR_AN_HOUR * (done + step / 2)) / 60;
-    const energy = n.energy;
-    // In play seconds, as the needs are kept; energy rested instead of spent.
-    tickNeeds(n, (step / CLOCK_RATE) * wear, { home, fighting: false });
-    n.energy = Math.min(100, energy + (WAIT_REST_AN_HOUR * step) / 60);
-    passMinutes(p, step);
-    done += step;
-    stopped = needStop(p);
-    if (stopped) break;
-  }
-  const now = timeText(clockOf(p));
-  if (stopped) return { ok: true, minutes: done, stopped, text: `${STOP_TEXT[stopped]} Gave up waiting at ${now}, after ${durationText(done)}.` };
-  const warn = n.bladder > 70 ? ' You’ll need the toilet soon.' : n.hunger < 30 ? ' You’re getting hungry.' : '';
-  return { ok: true, minutes: done, stopped: null, text: `Waited ${durationText(done)}. It’s ${now}.${warn}` };
+  return new WaitRun(p, m, home);
 }
+
+/** The whole wait at once (tests, and anywhere there's no screen to play it on). */
+export function waitFor(p: Progress, minutes: number, home: boolean): WaitResult {
+  const run = beginWait(p, minutes, home);
+  if (!(run instanceof WaitRun)) return run;
+  run.finish();
+  return run.result();
+}
+
+/** How long the fast-forward plays (real seconds): longer waits a little longer, never a drag. */
+export function ffSeconds(minutes: number): number {
+  return Math.max(1.8, Math.min(4.2, 1.5 + (minutes / 60) * 0.2));
+}
+
+/** The need's name and its art, for the fast-forward's rows. */
+export const NEED_ROWS: { key: 'hunger' | 'bladder' | 'hygiene' | 'energy'; name: string; icon: string; stop?: NeedStop }[] = [
+  { key: 'hunger', name: 'Hunger', icon: '/icons/hg/badge/food.webp', stop: 'hunger' },
+  { key: 'bladder', name: 'Toilet', icon: '/icons/hg/badge/toilet.webp', stop: 'bladder' },
+  { key: 'hygiene', name: 'Hygiene', icon: '/icons/hg/badge/shower.webp', stop: 'hygiene' },
+  { key: 'energy', name: 'Energy', icon: '/icons/hg/badge/sleep.webp' },
+];
 
 /** How a wait would go, without waiting: how long you'd last and what would stop you (for the wait screen). */
 export function previewWait(p: Progress, minutes: number, home: boolean): { minutes: number; stopped: NeedStop | null } {
