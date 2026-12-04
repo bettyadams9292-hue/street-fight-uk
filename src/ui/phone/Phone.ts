@@ -179,7 +179,7 @@ export class Phone {
       ),
     );
     // Wider than tall (a desktop, or a phone held sideways): the phone lays out wide. On a desktop or tablet it's the
-    // CaliLabs Duo, unfolded (a fold and a punch-hole camera); on a mobile it's the CaliPhone turned sideways (no fold).
+    // CaliPhone Duo, unfolded (a fold and a punch-hole camera); on a mobile it's the CaliPhone turned sideways (no fold).
     this.el.classList.add(phoneModel() === 'phone' ? 'caliphone' : 'calduo');
     const fold = () => this.el.classList.toggle('duo', window.innerWidth > window.innerHeight);
     fold();

@@ -1,6 +1,6 @@
 /**
  * Which phone you've got, from what you're playing on: a mobile (a touch screen no wider than a phone's on its short
- * side) has the CaliPhone, a desktop or a tablet the CaliLabs Duo, the folding one. Decided once per run: turning
+ * side) has the CaliPhone, a desktop or a tablet the CaliPhone Duo, the folding one. Decided once per run: turning
  * a phone sideways doesn't make it a Duo (it lays out wide, but it's still the CaliPhone, no fold).
  * The shop sells cases for your model, and Settings names it.
  */
@@ -20,5 +20,5 @@ export function phoneModel(): PhoneModel {
   return (cached ??= typeof window === 'undefined' ? 'duo' : detectModel());
 }
 
-export const MODEL_NAME: Record<PhoneModel, string> = { phone: 'CaliPhone', duo: 'CaliLabs Duo' };
+export const MODEL_NAME: Record<PhoneModel, string> = { phone: 'CaliPhone', duo: 'CaliPhone Duo' };
 export const modelName = (): string => MODEL_NAME[phoneModel()];

@@ -178,7 +178,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
     if (pg === 'about') {
       const st = storage(p);
       const apps = 8 + (ph().apps?.length ?? 0) + (p.save.bank ? 1 : 0);
-      out.push(group([row({ label: 'Name', value: `${name}’s ${modelName().replace('CaliLabs ', '')}` }), row({ label: 'CaliLabsOS Version', value: '7.2' }), row({ label: 'Model Name', value: modelName() }), row({ label: 'Serial Number', value: serial(name) })]));
+      out.push(group([row({ label: 'Name', value: `${name}’s ${modelName().replace('CaliPhone ', '')}` }), row({ label: 'CaliLabsOS Version', value: '7.2' }), row({ label: 'Model Name', value: modelName() }), row({ label: 'Serial Number', value: serial(name) })]));
       out.push(group([row({ label: 'Songs', value: String(TRACKS.length) }), row({ label: 'Photos', value: String(GALLERY.filter((g) => g.src).length) }), row({ label: 'Applications', value: String(apps) }), row({ label: 'Capacity', value: mbText(CAPACITY_MB) }), row({ label: 'Available', value: mbText(st.free) })]));
       out.push(group([row({ label: 'Network', value: ph().airplane ? 'Airplane Mode' : 'CaliMobile' }), row({ label: 'Carrier', value: 'CaliMobile 5G' })]));
     }
