@@ -2322,7 +2322,7 @@ export class Game {
     const r = ROOMS[room];
     const at: PlacedAt =
       prev ?? suggestSpot(p.save.property, def, room, uid) ?? { room, x: Math.round(((r.x0 + r.x1) / 2) * 10) / 10, z: def.mount === 'wall' ? wallZ(def) : -1.2, rot: 0 };
-    this.openEditor('home', uid, piece.id, piece.colour, def.name, def.mount === 'wall', piece.free ? 0 : Math.floor(def.price / 2), at, prev);
+    this.openEditor('home', uid, piece.id, piece.colour, def.name, def.mount === 'wall', piece.keep ? -1 : piece.free ? 0 : Math.floor(def.price / 2), at, prev);
   }
 
   /** Same for a piece of basement equipment. */
@@ -2366,7 +2366,7 @@ export class Game {
         btn(space === 'home' ? 'Place' : 'Install', () => this.confirmPlacing(), 'ok'),
         btn('Cancel', () => this.endPlacing('cancel'), 'quiet'),
         btn('Store', () => this.endPlacing('store')),
-        btn(resale > 0 ? `Sell £${resale}` : 'Get rid', () => this.endPlacing('sell'), 'bad'),
+        resale < 0 ? null : btn(resale > 0 ? `Sell £${resale}` : 'Get rid', () => this.endPlacing('sell'), 'bad'),
       ),
       h('div', { class: 'editor-keys', text: 'Arrows/WASD move · Q/E turn · Shift = bigger steps · Enter place · Esc cancel · Delete store' }),
     );

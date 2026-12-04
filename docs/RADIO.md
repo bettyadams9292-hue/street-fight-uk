@@ -56,9 +56,9 @@ Adverts are for made-up businesses only (the game's own brands), never real ones
 
 ## Recording
 
-All 60 of Kilowatt's lines and all 14 adverts are recorded (3 Dec 2026). His voice is an original design made in Leeko's ElevenLabs account from Leeko's brief (East London MLE, naturally deep and husky, laid back, pirate-radio, not any real person): voice **Kilowatt**, id `nV6NdNKyR0e5kdnexCyI`, read with the `eleven_v4` model. He reads the adverts too.
+All of Kilowatt's lines and all 14 adverts are recorded (3 Dec 2026; twelve song intros and six street-life jokes added 4 Dec). His voice is an original design made in Leeko's ElevenLabs account from Leeko's brief (East London MLE, naturally deep and husky, laid back, pirate-radio, not any real person): voice **Kilowatt**, id `nV6NdNKyR0e5kdnexCyI`, read with the `eleven_v4` model. He reads the adverts too.
 
-They were recorded in batches, several lines a take with a pause between (`tools/radio/kilowatt_takes.json` lists each take's lines in order), and cut into one file per clip by `python3 tools/radio/split_takes.py <folder of downloaded takes>` (cut at the longest pauses, trimmed, -16 LUFS, 44.1 kHz mono mp3). To redo a line: record it on its own in ElevenLabs with the same voice and model, save it over `public/audio/radio/<presenter|ads>/<id>.mp3`, and run `tools/radio/scan.py`.
+They were recorded in batches, several lines a take with a pause between (`tools/radio/kilowatt_takes.json` lists each take's lines in order), and cut into one file per clip by `python3 tools/radio/split_takes.py <folder of downloaded takes> [take ids]` (cut where each `[pause]` starts when the take's word timings were saved in its `cuts`, otherwise at the longest pauses; trimmed, -16 LUFS, 44.1 kHz mono mp3). To redo a line: record it on its own in ElevenLabs with the same voice and model, save it over `public/audio/radio/<presenter|ads>/<id>.mp3`, and run `tools/radio/scan.py`.
 
 Licence: the lines were made on ElevenLabs' free plan, which (as far as we know) doesn't cover commercial use. Fine while the game is a personal project; before selling it, re-record on a paid plan.
 

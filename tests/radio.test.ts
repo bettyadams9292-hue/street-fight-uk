@@ -15,7 +15,9 @@ import { createCharacter, emptyAllocation } from '../src/character/Character';
 import { newSave, Progress } from '../src/progress/Progress';
 import { ITEMS, WEAR_SLOTS } from '../src/items/items';
 import { FURNITURE } from '../src/property/catalogue';
-import { furnitureStations } from '../src/property/home';
+import { furnitureStations, giveRadio } from '../src/property/home';
+import { resolveLevel } from '../src/property/levels';
+import { sellFurniture, storeFurniture, placeFurniture } from '../src/property/state';
 import { DEFAULT_SETTINGS } from '../src/save/Settings';
 import { LOOT } from '../src/items/loot';
 
@@ -302,6 +304,27 @@ test('the radio: furniture you buy and place, its own station, heard only near i
   s.where = { area: 'home', x: -9, z: 0.5 };
   run(1);
   assert(!r.wanted, 'off is off');
+});
+
+test('every house has its own radio from the start: in the living room, movable, never sold', () => {
+  const p = fresh();
+  resolveLevel('home' as never, p.save);
+  const mine = p.save.property.furniture.filter((f) => f.id === 'radio');
+  assert(mine.length === 1 && mine[0].keep && mine[0].at?.room === 'living', `one kept radio in the living room: ${JSON.stringify(mine)}`);
+  assert(furnitureStations(p.save.property).some((st) => st.id === 'radio' && st.tab === mine[0].uid), 'you can use it');
+  const r = sellFurniture(p, mine[0].uid);
+  assert(!r.ok && p.save.property.furniture.includes(mine[0]), 'can’t be sold');
+  assert(storeFurniture(p, mine[0].uid).ok && mine[0].at === null, 'can be put away');
+  assert(placeFurniture(p, mine[0].uid, { room: 'living', x: -11.75, z: 3, rot: 3 } as never).ok, 'and put out again somewhere else');
+  resolveLevel('home' as never, p.save);
+  assert(p.save.property.furniture.filter((f) => f.id === 'radio').length === 1, 'given once, not again on the next visit');
+  // An old save with a dressed house and no radio gets one too.
+  const old = fresh();
+  old.save.property.dressed = true;
+  giveRadio(old.save.property);
+  assert(old.save.property.furniture.some((f) => f.id === 'radio' && f.keep), 'old saves too');
+  const back = JSON.parse(JSON.stringify(old.save.property));
+  assert(back.furniture.find((f: { id: string }) => f.id === 'radio').keep === true && back.radio === true, 'saved');
 });
 
 test('your earbuds come first: the radio in the room is turned down for you, not turned off', () => {

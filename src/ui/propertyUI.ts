@@ -224,7 +224,7 @@ export function plannerBody(progress: Progress, saved: () => void, place: (uid: 
         menuButton('Move', () => place(f.uid, room), undefined, 'small'),
         menuButton('Colour', () => ((recolour = recolour === f.uid ? null : f.uid), rebuild()), undefined, 'small'),
         menuButton('Store', () => result(storeFurniture(progress, f.uid), `${def.name} put away`, msg, saved), undefined, 'small'),
-        menuButton(f.free ? 'Get rid of it' : `Sell ${money(furnitureValue(f))}`, () => {
+        f.keep ? null : menuButton(f.free ? 'Get rid of it' : `Sell ${money(furnitureValue(f))}`, () => {
           const r = sellFurniture(progress, f.uid);
           if (r.ok) {
             saved();
@@ -245,7 +245,7 @@ export function plannerBody(progress: Progress, saved: () => void, place: (uid: 
         h('div', { class: 'shop-row' }, h('div', { class: 'what' }, h('b', { text: def.name }), h('span', { text: 'In its box' })),
           h('div', { class: 'row-actions' },
             menuButton('Place', () => place(f.uid, room), undefined, 'small'),
-            menuButton(f.free ? 'Get rid of it' : `Sell ${money(furnitureValue(f))}`, () => {
+            f.keep ? null : menuButton(f.free ? 'Get rid of it' : `Sell ${money(furnitureValue(f))}`, () => {
               const r = sellFurniture(progress, f.uid);
               if (r.ok) {
                 saved();

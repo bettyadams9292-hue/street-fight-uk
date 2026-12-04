@@ -33,6 +33,19 @@ export const TRACKS: readonly Track[] = [
   { id: 'whompa_stompa', title: 'Whompa Stompa', artist: 'Leeko', file: '/audio/song_whompa_stompa.mp3', art: '/art/radio/whompa_stompa.webp', genre: 'Grime', explicit: false, radio: true },
   { id: 'bottle_shop_philosopher', title: 'Bottle Shop Philosopher', artist: 'Leeko', file: '/audio/song_bottle_shop_philosopher.mp3', art: '/art/radio/bottle_shop_philosopher.webp', genre: 'UK rap', explicit: false, radio: true },
   { id: 'bella_and_stella', title: 'Bella and Stella', artist: 'Leeko', file: '/audio/song_bella_and_stella.mp3', art: '/art/radio/bella_and_stella.webp', genre: 'UK rap', explicit: false, radio: true },
+  // Leeko's next twelve (4 Dec 2026). Genres and explicit flags are guesses again: Leeko to check.
+  { id: 'no_handouts', title: "No Handouts", artist: 'Leeko', file: '/audio/song_no_handouts.mp3', art: '/art/radio/no_handouts.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'council_estate_royalty', title: "Council Estate Royalty", artist: 'Leeko', file: '/audio/song_council_estate_royalty.mp3', art: '/art/radio/council_estate_royalty.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'mouth_full_of_trouble', title: "Mouth Full of Trouble", artist: 'Leeko', file: '/audio/song_mouth_full_of_trouble.mp3', art: '/art/radio/mouth_full_of_trouble.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'whos_that_then', title: "Who's That Then?", artist: 'Leeko', file: '/audio/song_whos_that_then.mp3', art: '/art/radio/whos_that_then.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'say_less', title: "Say Less", artist: 'Leeko', file: '/audio/song_say_less.mp3', art: '/art/radio/say_less.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'last_bus_home', title: "Last Bus Home", artist: 'Leeko', file: '/audio/song_last_bus_home.mp3', art: '/art/radio/last_bus_home.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'no_visitors', title: "No Visitors", artist: 'Leeko', file: '/audio/song_no_visitors.mp3', art: '/art/radio/no_visitors.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'estate_politics', title: "Estate Politics", artist: 'Leeko', file: '/audio/song_estate_politics.mp3', art: '/art/radio/estate_politics.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'loose_talk', title: "Loose Talk", artist: 'Leeko', file: '/audio/song_loose_talk.mp3', art: '/art/radio/loose_talk.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'all_mouth', title: "All Mouth", artist: 'Leeko', file: '/audio/song_all_mouth.mp3', art: '/art/radio/all_mouth.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'bomboclaat_christmas', title: "Bomboclaat Christmas", artist: 'Leeko', file: '/audio/song_bomboclaat_christmas.mp3', art: '/art/radio/bomboclaat_christmas.webp', genre: 'UK rap', explicit: true, radio: true },
+  { id: 'high_street_stories', title: "High Street Stories (NE28)", artist: 'Leeko', file: '/audio/song_high_street_stories.mp3', art: '/art/radio/high_street_stories.webp', genre: 'UK rap', explicit: false, radio: true },
 ];
 
 export const TRACK: Readonly<Record<string, Track>> = Object.fromEntries(TRACKS.map((t) => [t.id, t]));

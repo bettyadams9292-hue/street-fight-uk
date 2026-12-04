@@ -150,7 +150,8 @@ export function furnitureStations(prop: PropertySave): StationDef[] {
     else if (f.id === 'radio') {
       // Every radio is its own (its own station, power, volume and what it's playing): one station each.
       const p = front(0.3);
-      out.push({ id: 'radio', x: p.x, z: f.at.z >= FRONT_FLOOR_Z ? p.z : Math.min(0.5, p.z), label: 'RADIO|CaliLabs FM', tab: f.uid });
+      // Used from the walkway in front of it (it's small, and often has a coffee table or a chair before it).
+      out.push({ id: 'radio', x: p.x, z: f.at.z >= FRONT_FLOOR_Z ? p.z : 0.5, label: 'RADIO|CaliLabs FM', tab: f.uid });
     }
   }
   return out;
@@ -443,6 +444,26 @@ export function relayHouse(prop: PropertySave): void {
     if (checkPlacement(prop, FURNITURE.bedside, d.at).ok) prop.furniture.push({ uid: `f${prop.seq++}`, id: d.id, colour: d.colour, at: { ...d.at }, free: true });
   }
   prop.laid = 2;
+}
+
+/**
+ * Every house has its own CaliLabs radio from the start (new games and old saves alike, once): on the floor in the
+ * living room, against the back wall between the sofa and the telly, or the first of a few spots that's clear. It moves, stores and recolours like any
+ * piece, but it's part of the house (`keep`), so it can't be sold. Nowhere clear: it waits in its box to be placed.
+ */
+const RADIO_SPOTS: PlacedAt[] = [
+  { room: 'living', x: -11.0, z: -2.05, rot: 0 },
+  { room: 'living', x: -11.75, z: 3, rot: 3 },
+  { room: 'kitchen', x: 1.5, z: -2.05, rot: 0 },
+  { room: 'bedroom', x: -16.4, z: -2.05, rot: 0 },
+];
+export function giveRadio(prop: PropertySave): void {
+  if (prop.radio) return;
+  prop.radio = true;
+  if (prop.furniture.some((f) => f.id === 'radio' && f.keep)) return;
+  const def = FURNITURE.radio;
+  const at = RADIO_SPOTS.find((s) => checkPlacement(prop, def, s).ok) ?? null;
+  prop.furniture.push({ uid: `f${prop.seq++}`, id: 'radio', colour: def.colours[0], at: at && { ...at }, free: true, keep: true });
 }
 
 /** Put the house's dressing out, once per save (new games and old saves alike). */

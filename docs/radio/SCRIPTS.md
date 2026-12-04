@@ -28,6 +28,18 @@ Deliver: mp3 (or WAV to convert), mono or stereo, 44.1 or 48 kHz, no music under
 | ✓ | `public/audio/radio/presenter/in_proper.mp3` | This next one is proper. Don’t argue with me, just listen. |
 | ✓ | `public/audio/radio/presenter/in_rewind.mp3` | If this one doesn’t get a rewind I’m handing in my headphones. |
 | ✓ | `public/audio/radio/presenter/in_hgpo.mp3` | This is for anyone who’s ever done a double shift and still had to walk home. Leeko. Hard Graft Pays Off. *(for “Hard Graft Pays Off”)* |
+| ✓ | `public/audio/radio/presenter/in_no_handouts.mp3` | Nobody’s giving you nothing round here. Leeko. No Handouts. *(for “No Handouts”)* |
+| ✓ | `public/audio/radio/presenter/in_royalty.mp3` | This one’s for the top floor kings. Council Estate Royalty, Leeko. *(for “Council Estate Royalty”)* |
+| ✓ | `public/audio/radio/presenter/in_trouble.mp3` | Some man just can’t keep quiet. Mouth Full of Trouble. *(for “Mouth Full of Trouble”)* |
+| ✓ | `public/audio/radio/presenter/in_whos_that.mp3` | Knock at the door this late? Who’s That Then. Leeko. *(for “Who's That Then?”)* |
+| ✓ | `public/audio/radio/presenter/in_say_less.mp3` | Don’t need to explain this one. Say Less. *(for “Say Less”)* |
+| ✓ | `public/audio/radio/presenter/in_last_bus.mp3` | Missed it again, didn’t you. Last Bus Home, from Leeko. *(for “Last Bus Home”)* |
+| ✓ | `public/audio/radio/presenter/in_no_visitors.mp3` | Curtains shut, phone off. No Visitors. *(for “No Visitors”)* |
+| ✓ | `public/audio/radio/presenter/in_politics.mp3` | Who runs the block, who runs their mouth. Estate Politics. *(for “Estate Politics”)* |
+| ✓ | `public/audio/radio/presenter/in_loose_talk.mp3` | Careful what you say on the stairs, bruv. Loose Talk. *(for “Loose Talk”)* |
+| ✓ | `public/audio/radio/presenter/in_all_mouth.mp3` | Big talk, no graft. You know the type. All Mouth. *(for “All Mouth”)* |
+| ✓ | `public/audio/radio/presenter/in_christmas.mp3` | Tinsel up, heating off. Bomboclaat Christmas, from Leeko. *(for “Bomboclaat Christmas”)* |
+| ✓ | `public/audio/radio/presenter/in_high_street.mp3` | Every bench on the High Street’s got a story. High Street Stories. *(for “High Street Stories (NE28)”)* |
 | ✓ | `public/audio/radio/presenter/in_backstreet.mp3` | Late one, wet pavements, hood up. Leeko with Backstreet Mood. *(for “Backstreet Mood”)* |
 
 ## Out of a song
@@ -63,6 +75,12 @@ Deliver: mp3 (or WAV to convert), mono or stereo, 44.1 or 48 kHz, no music under
 | ✓ | `public/audio/radio/presenter/joke_nan.mp3` | My nan listens to this show. Hi Nan. Turn it down, Nan, the walls are thin. |
 | ✓ | `public/audio/radio/presenter/joke_licence.mp3` | People keep asking if we’ve got a licence. We’ve got a lot of things. Next tune. |
 | ✓ | `public/audio/radio/presenter/joke_fried.mp3` | Had a Codfather for my tea. Sat in the studio now smelling like a chip pan. Living the dream. |
+| ✓ | `public/audio/radio/presenter/joke_phone.mp3` | Man got his phone nicked on the High Street. Still had us on. Respect to the thief, good taste. |
+| ✓ | `public/audio/radio/presenter/joke_chain.mp3` | If someone asks you the time and you’ve got a gold chain on, mate, just keep walking. |
+| ✓ | `public/audio/radio/presenter/joke_sock.mp3` | Hiding your wallet in your sock is not a plan, bruv. Everyone knows about the sock. |
+| ✓ | `public/audio/radio/presenter/joke_bus.mp3` | Heard a geezer got mugged, then the mugger missed his bus. Karma’s got a timetable. |
+| ✓ | `public/audio/radio/presenter/joke_oldbill.mp3` | Old Bill asked if I’d seen anything. I’m on the radio, mate. I’ve seen nothing. |
+| ✓ | `public/audio/radio/presenter/joke_ranoff.mp3` | Shout out to the man who ran off mid-scrap and dropped his cash. Hero to the pigeons. |
 
 ## Into an ad break
 
