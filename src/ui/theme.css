@@ -1758,7 +1758,7 @@ body.phone-on .hud-buttons { opacity: 0.35; pointer-events: none; }
   .pm-app .pm-svg { cursor: grab; }
   .pm-back { top: 38px; }
 }
-/* ---- Maps on a big phone (Phone.ts .phone.full): the phone comes to the middle of the screen and grows, so the map
+/* ---- Apps on a big phone (Phone.ts .phone.full, every app but the home screen): the phone comes to the middle of the screen and grows, so the map
    has room but it's still the phone in your hand (bezel, notch, status bar). Upright and unfolded (duo) alike. ---- */
 .phone.full .ph-device { right: 50%; bottom: 50%; translate: 50% 50%; transform-origin: 50% 130%;
   width: min(460px, calc(100vw - 24px - var(--safe-l) - var(--safe-r)), calc((100dvh - 24px - var(--safe-t) - var(--safe-b)) / 1.75));

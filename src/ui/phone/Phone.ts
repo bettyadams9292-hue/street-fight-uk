@@ -275,6 +275,7 @@ export class Phone {
       box,
     ));
     this.screen.dataset.app = 'embed';
+    this.el.classList.add('full');
     embedPortraitRules();
     this.unwatch();
     this.unwatch = markNarrow(box);
@@ -332,8 +333,8 @@ export class Phone {
   private render(): void {
     if (this.app === 'embed') return;
     this.picked = null;
-    // Maps takes the whole screen (the phone grows to fill it, like a maps app in the hand); everything else is the phone.
-    this.el.classList.toggle('full', this.app === 'map');
+    // In an app the phone comes to the middle of the screen and grows; on its home screen it sits in the corner.
+    this.el.classList.toggle('full', this.app !== 'home');
     if (this.app === 'map') return this.renderMap();
     if (this.app === 'wiki') return this.renderWiki();
     if (this.app === 'radio') return this.renderRadio();
