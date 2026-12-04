@@ -1,3 +1,4 @@
+import { waitScreen } from './ui/kitchenUI';
 import { decorate, venueFor } from './ui/venueTheme';
 import { addRep, REP, repIn, TIER_NAMES, tierOf, type RepTier } from './progress/reputation';
 import { newRumours, rumourText } from './world/rumours';
@@ -1571,6 +1572,7 @@ export class Game {
       // A street dealer (business/streetDealers.ts): buy off him, tax him or run him off.
       ev.on('dealer:talk', ({ district }) => this.streetDealer(district)),
       ev.on('addict:ask', ({ name }) => this.addictAsk(name)),
+      ev.on('seat:wait', () => this.benchWait()),
       ev.on('folk:helped', ({ item, qty }) => this.hud.toast(`A passer-by gave you ${qty} ${item.toLowerCase()}.`, 'item')),
       ev.on('dealer:down', ({ name, district }) => {
         this.hud.toast(`${name}’s down. His stash is on the floor, and ${district} is your corner now.`, 'cash');
@@ -3362,6 +3364,31 @@ export class Game {
 
   /** USE on a street dealer: the screen, and the World's side of what you pick. */
   /** Someone after money or gear (world/streetFolk.ts). */
+  /** USE sat on a bench: wait a while (world/waiting.ts), or get up. */
+  private benchWait(): void {
+    const p = this.progress;
+    const w = this.world;
+    if (!p || !w || !w.sitting) return;
+    this.state = 'paused';
+    this.touch.release();
+    this.input.flush();
+    this.updateTouchVisibility();
+    const close = () => {
+      this.ui.replaceAll(null);
+      this.resume();
+    };
+    this.ui.replaceAll(waitScreen('On the bench', p, close, false, (text, ok, stopped) => {
+      close();
+      // A need got too bad: you're up off the bench and told why.
+      if (stopped) w.standUp();
+      this.hud.toast(text, ok ? 'info' : 'warn');
+      if (ok || stopped) {
+        this.world?.player && p.applyModifiers(this.world.player, this.world.difficulty);
+        this.saveGame();
+      }
+    }, { name: 'Get up', text: 'Back on your feet.', button: 'Get up', go: () => (w.standUp(), close()) }));
+  }
+
   private addictAsk(him: string): void {
     const p = this.progress;
     const w = this.world;

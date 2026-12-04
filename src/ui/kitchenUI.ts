@@ -1,3 +1,5 @@
+import { clockOf, durationText, period, timeText } from '../world/clock';
+import { previewWait, stopLine, waitChoices, waitFor, type NeedStop } from '../world/waiting';
 import { ITEMS } from '../items/items';
 import { takeStack, type ItemStack } from '../items/Inventory';
 import type { Progress } from '../progress/Progress';
@@ -191,4 +193,26 @@ export function needsBars(needs: Record<NeedKey, number>): HTMLElement {
       h('span', { class: 'need-label', text: l.label }),
     );
   }));
+}
+
+/**
+ * Wait a while (world/waiting.ts): sat on a bench or at home, let the clock run on to a time of day. `waited` gets
+ * the result's line; `extra` adds a row of its own at the end (the bench's Get up).
+ */
+export function waitScreen(title: string, p: Progress, close: () => void, home: boolean, waited: (text: string, ok: boolean, stopped: NeedStop | null) => void, extra?: { name: string; text: string; button: string; go: () => void }): Screen {
+  const now = clockOf(p);
+  const rows = waitChoices(now).map((c) => {
+    // Say up front if a need would cut it short: the longer you sit, the faster they go.
+    const pre = previewWait(p, c.minutes, home);
+    return {
+      name: c.label,
+      text: pre.stopped ? `${durationText(c.minutes)}. ${stopLine(pre.stopped, pre.minutes)}` : `${durationText(c.minutes)}. Hungrier the longer you sit; you’ll rest a bit.`,
+      button: 'Wait',
+      go: () => {
+        const r = waitFor(p, c.minutes, home);
+        waited(r.ok ? r.text : r.reason, r.ok && !r.stopped, r.stopped);
+      },
+    };
+  });
+  return choiceScreen(title, p, close, `It’s ${timeText(now)}, ${period(now)}. Let the time go by till something’s open, or dark, or light again. If you need to eat or the toilet, you’ll have to get up.`, extra ? [...rows, extra] : rows);
 }

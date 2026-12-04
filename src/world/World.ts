@@ -159,6 +159,8 @@ export interface WorldEvents {
   /** USE on a street dealer (business/streetDealers.ts): Game shows what you can do. */
   'dealer:talk': { name: string; district: string };
   'seat:sat': Record<string, never>;
+  /** USE while sat on a bench: wait a while or get up. */
+  'seat:wait': Record<string, never>;
   'addict:ask': { name: string };
   'folk:helped': { item: string; qty: number };
   /** You've put the street dealer down: his stash is on the floor and the corner's yours. */
@@ -2072,7 +2074,9 @@ export class World {
     // Sat on a bench: any move, hit, or USE again gets you up; till then you stay put and rest.
     if (this.sitting) {
       const pr = cmd.pressed;
-      const go = fighting || p.isKO || p.state === 'hitstun' || p.state === 'knockdown' || Math.abs(cmd.moveX) > 0.3 || Math.abs(cmd.moveZ) > 0.3 || cmd.use || pr.lp || pr.hp || pr.lk || pr.hk || pr.jump || pr.dodge;
+      const go = fighting || p.isKO || p.state === 'hitstun' || p.state === 'knockdown' || Math.abs(cmd.moveX) > 0.3 || Math.abs(cmd.moveZ) > 0.3 || pr.lp || pr.hp || pr.lk || pr.hk || pr.jump || pr.dodge;
+      // USE while sat: wait a while or get up (Game's bench screen, world/waiting.ts); any move still gets you up.
+      if (!go && cmd.use) this.events.emit('seat:wait', {});
       if (go) {
         this.standUp();
         cmd = { ...cmd, use: false };
@@ -2083,7 +2087,7 @@ export class World {
         const n = this.progress.save.needs;
         n.energy = Math.min(100, n.energy + SEAT_REST / SIM_HZ);
         cmd = emptyCommand();
-        this.interactable = { kind: 'seat', x: s.x, z: s.z, label: 'Get up', up: true };
+        this.interactable = { kind: 'seat', x: s.x, z: s.z, label: 'Wait or get up', up: true };
       }
     }
     if (this.sitting) {
