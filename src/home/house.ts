@@ -36,6 +36,8 @@ export interface HouseHost {
   /** The player's stats changed (meal bonus, needs effects). */
   refresh(): void;
   save(): void;
+  /** Play a wait out as a fast-forward (Game.startWait); `done` once it's over (or refused). */
+  wait(minutes: number, label: string, home: boolean, done: (stopped: boolean) => void): void;
   /** A proper rest: injuries down a level, the crew rested. */
   restAtHome(): string;
 }
@@ -50,7 +52,7 @@ const BASIN_TAP = { x: -22.1, y: 0.98, z: -2.15 };
 /** Standing under the shower, in the bath (feet on its floor: hidden by the side). */
 const SHOWER_AT = { x: -25.2, z: -1.92, y: 0.12 };
 
-type Kind = 'store' | 'cook' | 'eat' | 'wash' | 'shower' | 'toilet' | 'sleep' | 'tv' | 'freshen';
+type Kind = 'store' | 'cook' | 'eat' | 'wash' | 'shower' | 'toilet' | 'sleep' | 'tv' | 'freshen' | 'wait';
 
 export class HouseController {
   active: HouseActivity | null = null;
@@ -110,25 +112,44 @@ export class HouseController {
         return this.host.panel((close) => choiceScreen('Bed', p, close, `Energy: ${needLabel('energy', p.save.needs.energy).label.toLowerCase()}. Sleeping moves the clock on, not your businesses: nothing you’re in the middle of is missed.`, [
           { name: 'Sleep', text: 'Wake up rested: full energy, training fatigue gone, injuries a level better, crew rested.', button: 'Sleep', go: () => (close(), this.bed('sleep', station)) },
           { name: 'Have a lie down', text: '+35 energy, takes the edge off fatigue, a bit of health back.', button: 'Lie down', go: () => (close(), this.bed('nap', station)) },
-          { name: 'Wait a while', text: 'Sit on the end of the bed till a time of day: the morning, midday, the evening, night.', button: 'Wait', go: () => (close(), this.waitMenu()) },
+          { name: 'Wait a while', text: 'Sit on the end of the bed till a time of day: the morning, midday, the evening, night.', button: 'Wait', go: () => (close(), this.waitMenu(station)) },
         ]));
       case 'bath_cabinet':
         return this.freshen(station);
     }
   }
 
-  /** Wait a while at home (world/waiting.ts): the clock runs on, needs move as that time would. */
-  waitMenu(): void {
+  /** Wait a while at home (world/waiting.ts): pick a time, sit on the end of the bed, and it plays out. */
+  waitMenu(station?: StationDef): void {
     const p = this.host.progress();
     if (!p) return;
-    this.host.panel((close) => waitScreen('Wait a while', p, close, true, (text, ok, stopped) => {
+    this.host.panel((close) => waitScreen('Wait a while', p, close, true, (c) => {
       close();
-      this.host.toast(text, ok ? 'info' : 'warn');
-      if (ok || stopped) {
-        this.host.refresh();
-        this.host.save();
-      }
+      this.bedWait(c.minutes, c.label, station);
     }));
+  }
+
+  /** Walk to the bed, sit on the end of it, fast-forward, get up. */
+  private bedWait(minutes: number, label: string, station?: StationDef): void {
+    const p = this.host.progress()!;
+    const placed = p.save.property.furniture.find((f) => (f.id === 'bed_double' || f.id === 'bed_single') && f.at);
+    void station;
+    if (!placed?.at) return this.host.wait(minutes, label, true, () => undefined);
+    const def = FURNITURE[placed.id];
+    const [, hz] = def.size;
+    const side = placed.id === 'bed_double' ? def.size[0] * 0.48 : 0;
+    const stand = pieceLocal(placed.at, side, hz + 0.35);
+    const edge = pieceLocal(placed.at, side, hz - 0.22);
+    this.start('wait', 'Waiting', [
+      { kind: 'walk', x: stand.x, z: stand.z, label: 'To bed' },
+      {
+        kind: 'act', x: edge.x, z: edge.z, y: 0.1, yaw: edge.yaw, pose: 'sit_edge', secs: 3600, label: 'Waiting',
+        start: () => {
+          this.host.sound('bed');
+          this.host.wait(minutes, label, true, () => this.cancel());
+        },
+      },
+    ]);
   }
 
   // ---- running -----------------------------------------------------------------------

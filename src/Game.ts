@@ -1,4 +1,6 @@
 import { waitScreen } from './ui/kitchenUI';
+import { fastForward, type FastForward } from './ui/fastForward';
+import { WaitRun, beginWait } from './world/waiting';
 import { decorate, venueFor } from './ui/venueTheme';
 import { addRep, REP, repIn, TIER_NAMES, tierOf, type RepTier } from './progress/reputation';
 import { newRumours, rumourText } from './world/rumours';
@@ -158,6 +160,8 @@ const MAX_STEPS_PER_FRAME = 5;
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Game {
+  /** How much faster the town runs behind a wait's fast-forward (passers-by hurry past, the light moves). */
+  static readonly FFWD_SPEED = 3;
   private settings = new SettingsStore();
   private input = new InputManager();
   readonly audio: AudioManager;
@@ -278,6 +282,7 @@ export class Game {
       },
       save: () => this.saveGame(),
       restAtHome: () => this.restAtHome(),
+      wait: (minutes, label, home, done) => this.startWait(minutes, label, home, done),
     });
     this.ui.onNavigate = () => this.audio.uiMove();
     this.ui.onConfirm = () => this.audio.uiConfirm();
@@ -497,15 +502,24 @@ export class Game {
 
   /** The loading bar over the screen (`progress` 0–1). `remove()` takes it away. */
   private loadingOverlay(label: string, progress: () => number): { remove(): void } {
-    const bar = h('div', { class: 'load-bar-fill' });
-    const text = h('div', { class: 'load-text', text: label });
-    const wait = h('div', { class: 'load-wait', role: 'status', 'aria-live': 'polite' }, h('div', { class: 'load-bar' }, bar), text);
+    // The boot screen's look (index.html: .hg-load): the logo over a darkened street, a fine bar, the per cent.
+    const bar = h('div', { class: 'hg-load-fill' });
+    const pct = h('span', { class: 'hg-load-pct', text: '0%' });
+    const wait = h('div', { class: 'hg-load', role: 'status', 'aria-live': 'polite' },
+      h('img', { class: 'hg-load-logo', src: '/icons/hg/logo.webp', alt: 'Hard Graft', draggable: 'false' }),
+      h('div', { class: 'hg-load-meter' }, h('div', { class: 'hg-load-track' }, bar), h('div', { class: 'hg-load-row' }, h('span', { text: label }), pct)),
+    );
     document.body.append(wait);
-    const tick = setInterval(() => (bar.style.width = `${Math.round(6 + progress() * 94)}%`), 120);
+    const tick = setInterval(() => {
+      const k = Math.max(0, Math.min(1, progress()));
+      bar.style.width = `${Math.round(4 + k * 96)}%`;
+      pct.textContent = `${Math.round(k * 100)}%`;
+    }, 120);
     return {
       remove: () => {
         clearInterval(tick);
-        wait.remove();
+        wait.style.opacity = '0';
+        setTimeout(() => wait.remove(), 280);
       },
     };
   }
@@ -3377,16 +3391,45 @@ export class Game {
       this.ui.replaceAll(null);
       this.resume();
     };
-    this.ui.replaceAll(waitScreen('On the bench', p, close, false, (text, ok, stopped) => {
+    this.ui.replaceAll(waitScreen('On the bench', p, close, false, (c) => {
       close();
-      // A need got too bad: you're up off the bench and told why.
-      if (stopped) w.standUp();
-      this.hud.toast(text, ok ? 'info' : 'warn');
-      if (ok || stopped) {
-        this.world?.player && p.applyModifiers(this.world.player, this.world.difficulty);
-        this.saveGame();
-      }
+      this.startWait(c.minutes, c.label, false, (stopped) => {
+        // A need got too bad: you're up off the bench.
+        if (stopped) w.standUp();
+      });
     }, { name: 'Get up', text: 'Back on your feet.', button: 'Get up', go: () => (w.standUp(), close()) }));
+  }
+
+  /** The wait being played out (ui/fastForward.ts), if one is. */
+  private ffwd: FastForward | null = null;
+  private ffwdBench = false;
+
+  /**
+   * Play a wait out as a fast-forward: the clock runs on a step at a time over a few seconds, the town carries on
+   * faster behind it, the HUD steps aside. `done(stopped)` when it's over: `stopped` if a need cut it short or
+   * wouldn't let it start.
+   */
+  startWait(minutes: number, label: string, home: boolean, done: (stopped: boolean) => void): void {
+    const p = this.progress;
+    if (!p || this.ffwd) return;
+    const run = beginWait(p, minutes, home);
+    if (!(run instanceof WaitRun)) {
+      this.hud.toast(run.reason, 'warn');
+      done(!!run.stopped);
+      return;
+    }
+    this.touch.release();
+    this.input.flush();
+    this.ffwdBench = !!this.world?.sitting;
+    this.ffwd = fastForward(run, label, (r) => {
+      this.ffwd = null;
+      this.input.flush();
+      this.hud.toast(r.ok ? r.text : r.reason, r.stopped ? 'warn' : 'info');
+      if (this.world) this.progress?.applyModifiers(this.world.player, this.world.difficulty);
+      this.saveGame();
+      done(!!r.stopped);
+      this.updateTouchVisibility();
+    });
   }
 
   private addictAsk(him: string): void {
@@ -3992,7 +4035,8 @@ export class Game {
     const realDt = this.last === 0 ? 1 / 60 : Math.max(0, Math.min(0.1, (t - this.last) / 1000));
     this.last = t;
     // Slow motion: hold the slow speed, then ease back to normal over about a third of a second.
-    if (this.slowLeft > 0) {
+    if (this.ffwd) this.timeScale = Game.FFWD_SPEED;
+    else if (this.slowLeft > 0) {
       this.slowLeft -= realDt;
       this.timeScale = this.slowScale;
       if (this.slowLeft <= 0) this.renderer.cameraRig.setCinematic(0);
@@ -4007,7 +4051,7 @@ export class Game {
       this.accumulator += dt;
       let steps = 0;
       while (this.accumulator >= DT && steps < MAX_STEPS_PER_FRAME && this.state === 'playing') {
-        let cmd = this.input.sample(pad);
+        let cmd = this.ffwd ? (this.input.flush(), emptyCommand()) : this.input.sample(pad);
         if (this.world && this.progress?.save.property.riding) {
           // On a bike: no fighting. Interact away from anything gets you off. Only a real hit
           // knocks you off (see wireWorld), not a fight merely starting nearby.
@@ -4024,7 +4068,8 @@ export class Game {
           if (this.house.active) cmd = this.house.command(cmd, DT);
           else if (this.autoRun) cmd = this.autoCommand(cmd);
           this.world.step(cmd);
-          this.businessClock(DT);
+          // Waiting: the wait moves the clock and the needs itself (world/waiting.ts); the businesses keep play time.
+          if (!this.ffwd) this.businessClock(DT);
         } else this.mode!.step(cmd);
         this.accumulator -= DT;
         steps++;
@@ -4045,6 +4090,12 @@ export class Game {
     }
 
     if (this.state === 'playing') this.house.update();
+    if (this.ffwd) {
+      // Trouble, or off the bench some other way: stop the wait where it's got to.
+      const w = this.world;
+      if (!w || w.fightOn || this.state !== 'playing' || (this.ffwdBench && !w.sitting)) this.ffwd.remove();
+      else this.ffwd.update(realDt);
+    }
     this.radio.tick(realDt, performance.now() / 1000);
     this.updateMusic();
     const player = this.activePlayer;

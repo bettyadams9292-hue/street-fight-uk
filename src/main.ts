@@ -39,6 +39,7 @@ const shot = query.get('shot');
 const boot = document.getElementById('boot');
 const bootBar = document.getElementById('boot-bar');
 const bootText = document.getElementById('boot-text');
+const bootPct = document.getElementById('boot-pct');
 const hideBoot = (): void => {
   if (!boot) return;
   boot.style.opacity = '0';
@@ -134,7 +135,11 @@ const begin = async (): Promise<void> => {
   if (shot) {
     // The visual tests wait for however long it takes, so their pictures don't depend on the network.
     if (bootText) bootText.textContent = 'Loading';
-    const tick = setInterval(() => bootBar && (bootBar.style.width = `${Math.round(4 + progress() * 96)}%`), 150);
+    const tick = setInterval(() => {
+      const k = Math.max(0, Math.min(1, progress()));
+      if (bootBar) bootBar.style.width = `${Math.round(4 + k * 96)}%`;
+      if (bootPct) bootPct.textContent = `${Math.round(k * 100)}%`;
+    }, 150);
     await Promise.all([ready, everything]);
     clearInterval(tick);
   }
