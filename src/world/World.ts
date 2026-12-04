@@ -1,3 +1,4 @@
+import { optionalChance, payScale, scaledArchetype, scaledWave, storyStage, waveCap } from './encounterScale';
 import { endGrapple } from '../combat/Grapple';
 import { greeting, repIn, tierOf } from '../progress/reputation';
 import { CELL } from './interiors';
@@ -330,9 +331,12 @@ export type Interactable =
  * Is an optional fight with a `chance` on this trip? Rolled from the area, the fight and the trip number (not
  * the fight's own RNG), so a rebuild mid-visit keeps the answer and the next visit rolls again.
  */
-export function fightIsOn(def: EncounterDef, area: string, trips: number): boolean {
-  if (!def.optional || def.chance === undefined) return true;
-  return hash01(`fight:${area}:${def.id}:${trips}`) < def.chance;
+export function fightIsOn(def: EncounterDef, area: string, trips: number, stage = Infinity): boolean {
+  if (!def.optional) return true;
+  // A fight with no chance of its own follows your stage (world/encounterScale.ts): rarer on the first streets.
+  const chance = def.chance ?? optionalChance(stage);
+  if (chance >= 1) return true;
+  return hash01(`fight:${area}:${def.id}:${trips}`) < chance;
 }
 
 export class World {
@@ -1722,7 +1726,7 @@ export class World {
     for (const def of level.encounters) {
       const cleared =
         (def.optional && !!opts.keepCleared?.includes(def.id)) ||
-        (def.optional && !fightIsOn(def, level.id, progress.save.trips)) ||
+        (def.optional && !fightIsOn(def, level.id, progress.save.trips, storyStage(progress))) ||
         (!def.optional && (progress.has(this.clearedKey(def)) || (def.boss ? progress.has(BOSSES[def.boss].flag) : false)));
       this.encounters.push({ def, status: cleared ? 'cleared' : 'waiting', wave: 0, enemies: [], boss: null, bossDef: null, phasesDone: 0 });
     }
@@ -1893,12 +1897,16 @@ export class World {
    * Jumped on the way somewhere (the run-there autopilot, travel/onFoot.ts): a few lads off the street come at you
    * from one side, an ordinary street fight. False if something's already going on.
    */
-  ambush(n: number): boolean {
+  ambush(n: number, exact = false): boolean {
     const p = this.player;
     if (this.activeEncounter || this.locked || this.duel || p.isKO || this.policeActive || this.progress.save.property.riding) return false;
     if (this.enemies.some((e) => !e.isKO)) return false;
     const side = this.lootRng.next() < 0.5 ? -1 : 1;
-    const ids: ArchetypeId[] = ['hooded', 'thug', 'runner'];
+    // Lighter lads and fewer of them while you're starting out (world/encounterScale.ts).
+    const stage = storyStage(this.progress);
+    const ids = (['hooded', 'thug', 'runner'] as ArchetypeId[]).map((a) => scaledArchetype(a, stage));
+    // An event that says how many (the gang's car) means it; ordinary trouble is capped.
+    if (!exact) n = Math.min(n, waveCap(stage));
     const out: Fighter[] = [];
     for (let i = 0; i < n; i++) {
       const f = this.spawnEnemy(ids[i % ids.length], this.spawnX(null, i), this.spawnZ(i));
@@ -2561,7 +2569,9 @@ export class World {
     const wave = e.def.waves[e.wave];
     if (!wave) return;
     const grudge = gangMods(this.progress.heatIn().gang);
-    wave.enemies.forEach((spec, i) => {
+    // Street trouble (optional fights) follows your stage: lighter lads, fewer of them, on the first streets.
+    const enemies = e.def.optional ? scaledWave(wave.enemies, storyStage(this.progress)) : wave.enemies;
+    enemies.forEach((spec, i) => {
       const f = this.spawnEnemy(spec.archetype, this.spawnX(e, i), this.spawnZ(i), spec.weapon);
       this.tune(f, e, false);
       if (grudge) this.applyGrudge(f, grudge);
@@ -2613,9 +2623,11 @@ export class World {
         xp = 0;
       }
     } else {
-      // Optional fights come back each visit, so they pay less.
-      cash = Math.round(cash * 0.5);
-      xp = Math.round(xp * 0.5);
+      // Optional fights come back each visit, so they pay less. Ones made rarer by your stage pay that much more
+      // when they do happen, so a visit's worth the same on average (world/encounterScale.ts).
+      const k = def.chance === undefined ? payScale(storyStage(this.progress)) : 1;
+      cash = Math.round(cash * 0.5 * k);
+      xp = Math.round(xp * 0.5 * k);
     }
     if (e.bossDef) {
       const first = this.progress.claim(`boss:${e.bossDef.id}`);
@@ -3232,7 +3244,7 @@ export class World {
   private updateEvent(): void {
     if (this.scrapAt >= 0 && this.sim.frame >= this.scrapAt) {
       // Something else going on (a fight, the police): it'll wait.
-      if (this.ambush(this.scrapSize || 2 + (this.lootRng.next() < 0.4 ? 1 : 0))) this.scrapAt = -1;
+      if (this.ambush(this.scrapSize || 2 + (this.lootRng.next() < 0.4 ? 1 : 0), !!this.scrapSize)) this.scrapAt = -1;
       else this.scrapAt = this.sim.frame + 2 * SIM_HZ;
     }
   }

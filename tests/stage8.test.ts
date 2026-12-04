@@ -11,7 +11,7 @@ import { UPGRADES, effectiveRank } from '../src/progress/catalogue';
 import { resolveLevel } from '../src/property/levels';
 import { mountBike, parkBike, takeOutBike, buyBike, storeBike } from '../src/property/state';
 import { STAIRWELL } from '../src/property/home';
-import { World } from '../src/world/World';
+import { World, fightIsOn } from '../src/world/World';
 import { propBox } from '../src/world/LevelTypes';
 import { emptyCommand } from '../src/input/Commands';
 import { LEVELS } from '../src/world/levels';
@@ -119,6 +119,8 @@ test('riding past a side fight doesn’t start it; walking past still does', () 
   for (const riding of [true, false]) {
     const p = fresh();
     p.save.property.riding = riding;
+    // Side fights are on only some visits at the start (world/encounterScale.ts): pick a visit it's on.
+    while (!fightIsOn(opt, lvl.id, p.save.trips, 0)) p.save.trips++;
     const w = new World(lvl, p, { entry: lvl.entries[0].id, at: { x: opt.triggerX - 1.5, z: 0 }, seed: 3, civilians: false });
     walk(w, 1, 120);
     const started = w.enemies.length > 0;
