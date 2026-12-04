@@ -121,10 +121,10 @@ export class HouseController {
   waitMenu(): void {
     const p = this.host.progress();
     if (!p) return;
-    this.host.panel((close) => waitScreen('Wait a while', p, close, true, (text, ok) => {
+    this.host.panel((close) => waitScreen('Wait a while', p, close, true, (text, ok, stopped) => {
       close();
       this.host.toast(text, ok ? 'info' : 'warn');
-      if (ok) {
+      if (ok || stopped) {
         this.host.refresh();
         this.host.save();
       }

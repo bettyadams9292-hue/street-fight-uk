@@ -3377,10 +3377,12 @@ export class Game {
       this.ui.replaceAll(null);
       this.resume();
     };
-    this.ui.replaceAll(waitScreen('On the bench', p, close, false, (text, ok) => {
+    this.ui.replaceAll(waitScreen('On the bench', p, close, false, (text, ok, stopped) => {
       close();
+      // A need got too bad: you're up off the bench and told why.
+      if (stopped) w.standUp();
       this.hud.toast(text, ok ? 'info' : 'warn');
-      if (ok) {
+      if (ok || stopped) {
         this.world?.player && p.applyModifiers(this.world.player, this.world.difficulty);
         this.saveGame();
       }

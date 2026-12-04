@@ -3,7 +3,7 @@ import { defaultAppearance } from '../src/character/Appearance';
 import { createCharacter, emptyAllocation } from '../src/character/Character';
 import { newSave, Progress } from '../src/progress/Progress';
 import { clockOf, hourOf, minuteOfDay } from '../src/world/clock';
-import { WAIT_MAX, waitChoices, waitFor } from '../src/world/waiting';
+import { WAIT_MAX, previewWait, waitChoices, waitFor } from '../src/world/waiting';
 
 let passed = 0;
 let failed = 0;
@@ -49,10 +49,51 @@ test('too hungry or bursting: refused, nothing moves', () => {
   const p = fresh();
   const before = clockOf(p);
   p.save.needs.hunger = 5;
-  assert(!waitFor(p, 120, false).ok && clockOf(p) === before, 'waited starving');
+  { const r = waitFor(p, 120, false); assert(!r.ok && r.reason === 'You need to eat.' && clockOf(p) === before, 'waited starving'); }
   p.save.needs.hunger = 80;
   p.save.needs.bladder = 95;
-  assert(!waitFor(p, 120, false).ok && clockOf(p) === before, 'waited bursting');
+  { const r = waitFor(p, 120, false); assert(!r.ok && r.reason === 'You need the toilet.' && clockOf(p) === before, 'waited bursting'); }
+});
+
+test('the longer you sit, the faster the needs go', () => {
+  const a = fresh();
+  a.save.needs.bladder = 0;
+  a.save.needs.hunger = 100;
+  waitFor(a, 4 * 60, true);
+  const firstFour = 100 - a.save.needs.hunger;
+  const b = fresh();
+  b.save.needs.bladder = 0;
+  b.save.needs.hunger = 100;
+  waitFor(b, 8 * 60, true);
+  const eight = 100 - b.save.needs.hunger;
+  assert(eight > firstFour * 2.1, `four hours cost ${firstFour.toFixed(1)}, eight ${eight.toFixed(1)}`);
+});
+
+test('a need getting too bad cuts the wait short and says why', () => {
+  const p = fresh();
+  p.save.needs.hunger = 95;
+  p.save.needs.hygiene = 95;
+  p.save.needs.bladder = 50;
+  const before = clockOf(p);
+  const r = waitFor(p, 12 * 60, false);
+  assert(r.ok && r.stopped === 'bladder', `stopped: ${r.ok && r.stopped}`);
+  assert(r.ok && r.minutes < 12 * 60 && clockOf(p) - before === r.minutes, 'the time sat has gone, no more');
+  assert(r.ok && r.text.startsWith('You need the toilet.'), r.ok ? r.text : '');
+  const q = fresh();
+  q.save.needs.hunger = 30;
+  q.save.needs.bladder = 0;
+  const h = waitFor(q, 12 * 60, false);
+  assert(h.ok && h.stopped === 'hunger' && h.text.startsWith('You need to eat.'), h.ok ? h.text : h.reason);
+});
+
+test('the screen can tell you beforehand, without moving anything', () => {
+  const p = fresh();
+  p.save.needs.bladder = 50;
+  const clock = clockOf(p);
+  const needs = { ...p.save.needs };
+  const pre = previewWait(p, 12 * 60, false);
+  assert(pre.stopped === 'bladder' && pre.minutes > 0 && pre.minutes < 12 * 60, JSON.stringify(pre));
+  assert(clockOf(p) === clock && JSON.stringify(p.save.needs) === JSON.stringify(needs), 'the preview changed the save');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
