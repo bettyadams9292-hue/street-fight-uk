@@ -201,6 +201,40 @@ export function mocapClip(id: string): MocapClip | undefined {
   return mocap.get(id);
 }
 
+const gaitCache = new Map<string, number>();
+/**
+ * Where in a walking or running cycle (0–1) the left leg is furthest forward of the right: the same moment in every
+ * gait, so a walk and a run can be played in step and blended without the legs crossing over.
+ */
+export function gaitPhase(id: string): number {
+  const hit = gaitCache.get(id);
+  if (hit !== undefined) return hit;
+  const c = mocap.get(id);
+  if (!c) return 0;
+  const nb = c.bones.length;
+  const li = c.bones.indexOf('LeftUpLeg');
+  const ri = c.bones.indexOf('RightUpLeg');
+  if (li < 0 || ri < 0) return 0;
+  // How far forward a thigh points: z of the bone's down vector, rotated.
+  const fwd = (f: number, b: number) => {
+    const o = (f * nb + b) * 4;
+    const [x, y, z, w] = [c.rot[o], c.rot[o + 1], c.rot[o + 2], c.rot[o + 3]];
+    return -(2 * (y * z + w * x));
+  };
+  let best = 0;
+  let at = 0;
+  for (let f = 0; f < c.frames; f++) {
+    const d = fwd(f, li) - fwd(f, ri);
+    if (f === 0 || d > best) {
+      best = d;
+      at = f;
+    }
+  }
+  const phase = at / c.frames;
+  gaitCache.set(id, phase);
+  return phase;
+}
+
 let loading: Promise<void> | null = null;
 /** Fetch the motion capture once (about 230 KB). Never rejects. */
 export function loadAraMocap(url = '/anim/ara_mocap.json'): Promise<void> {

@@ -1,7 +1,7 @@
 import { SIM_HZ } from '../../core/constants';
 import { groundLift } from './ground';
 import { updateDrawPos } from '../interp';
-import { araMocapPose, araPose, mocapClip, mocapStride } from './araPose';
+import { araMocapPose, araPose, gaitPhase, mocapClip, mocapStride } from './araPose';
 import { REACTIONS, clipDuration, guardPose, pickClip, reactionPose, strikeClip, strikePose } from './rokoko';
 import type { Fighter, FighterState } from '../../fighter/Fighter';
 import { isActiveFrame, type ActiveMove } from '../../combat/MoveData';
@@ -169,6 +169,10 @@ export class FighterAnimator {
 
   private strollW = 0;
   private strollPhase = 0;
+  /** How fast the body is turning (rad/s), for turnTo's spring. */
+  private yawVel = 0;
+  /** How far the stroll has gone from a walk to a run (0–1), eased. */
+  private runW = 0;
 
   /**
    * Follow a different Fighter (the same person carried into the next district of the street): the
@@ -329,12 +333,24 @@ export class FighterAnimator {
     const want = speed > 0.35 ? 1 : 0;
     this.strollW += (want - this.strollW) * (1 - Math.exp(-10 * dt));
     if (this.strollW < 0.02) return null;
-    const clip = speed > 2.6 ? 'run' : f.id % 5 === 0 ? 'walk_slouch' : 'walk';
-    const stride = mocapStride(clip, this.m);
+    // Walk into jog by speed (a slow push of the stick walks, full is the easy jog people get about at), blended
+    // rather than switched, both cycles played in step so the legs never cross over: the old hard switch at 2.6 m/s
+    // popped every time you set off or stopped, since both pass through it.
+    const runWant = f.running ? 1 : clamp01((speed - 1.7) / 0.9);
+    this.runW += (runWant - this.runW) * (1 - Math.exp(-12 * dt));
+    if (Math.abs(this.runW - runWant) < 0.005) this.runW = runWant;
+    const walkClip = f.id % 5 === 0 ? 'walk_slouch' : 'walk';
+    const cw = mocapClip(walkClip);
+    const cr = mocapClip('run');
+    if (!cw) return null;
+    const stride = cr ? mocapStride(walkClip, this.m) * (1 - this.runW) + mocapStride('run', this.m) * this.runW : mocapStride(walkClip, this.m);
+    // One phase for both, counted from the moment the left leg is furthest forward.
     this.strollPhase = (this.strollPhase + (speed * dt) / Math.max(0.3, stride)) % 1;
-    const c = mocapClip(clip);
-    if (!c) return null;
-    return araMocapPose(clip, this.strollPhase * c.duration, this.m);
+    const at = (id: string, c: { duration: number }) => (((this.strollPhase + gaitPhase(id)) % 1) * c.duration);
+    const walk = this.runW < 0.999 ? araMocapPose(walkClip, at(walkClip, cw), this.m) : null;
+    const run = cr && this.runW > 0.001 ? araMocapPose('run', at('run', cr), this.m) : null;
+    if (walk && run) return lerpPose(walk, run, this.runW);
+    return walk ?? run;
   }
 
   private turn(dt: number, speed: number): void {
@@ -357,8 +373,22 @@ export class FighterAnimator {
       if (this.walkYaw !== null) want = this.walkYaw;
       rate = 11;
     } else this.walkYaw = null;
-    this.yaw += wrap(want - this.yaw) * (1 - Math.exp(-rate * dt));
-    this.yaw = wrap(this.yaw);
+    this.turnTo(want, rate, dt);
+  }
+
+  /**
+   * Turn the body toward a heading on a spring: it winds up into a turn and eases out of it (no snap on the first
+   * frame, no overshoot). An about-turn goes round through facing the camera, as people on a street are seen to.
+   */
+  private turnTo(want: number, rate: number, dt: number): void {
+    const step = Math.min(dt, 1 / 30);
+    let diff = wrap(want - this.yaw);
+    if (Math.abs(diff) > 2.6 && Math.abs(this.yawVel) < 1 && Math.sign(diff) !== -Math.sign(this.yaw || 1)) diff -= Math.sign(diff) * Math.PI * 2;
+    // Critically damped: a quarter-turn takes about 2.5 / rate seconds.
+    const w = rate * 1.15;
+    this.yawVel += (w * w * diff - 2 * w * this.yawVel) * step;
+    this.yaw = wrap(this.yaw + this.yawVel * step);
+    if (Math.abs(diff) < 1e-4 && Math.abs(this.yawVel) < 1e-3) this.yawVel = 0;
   }
 
   // ---- 1. key poses ------------------------------------------------------------------------
