@@ -12,6 +12,7 @@ import { APP, CAPACITY_MB, GALLERY, batteryPct, installed, mbText, storage, unin
 import { TRACKS } from '../../radio/library';
 import { clockOf, dayName, dayOf, timeText } from '../../world/clock';
 import { h } from '../dom';
+import { modelName } from './model';
 
 export interface SettingsDeps {
   progress(): Progress;
@@ -136,7 +137,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
       out.push(h('div', { class: 'st-idhead' }, h('span', { class: 'st-avatar big', text: name.slice(0, 1).toUpperCase() }), h('b', { text: name }), h('span', { text: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@calimail.co.uk` })));
       out.push(group([row({ label: 'Name, Phone Numbers, Email' }), row({ label: 'Password & Security' }), row({ label: 'Payment & Delivery', value: p.save.bank ? 'Card' : 'None' })]));
       out.push(group([row({ label: 'CaliCloud', value: '5 GB' }), row({ label: 'Media & Purchases' }), row({ label: 'Find My', value: 'On' })]));
-      out.push(group([row({ ico: glyph('hand', '#5e5ce6'), label: `${name}’s CaliLabs Duo`, sub: 'This phone' })], 'Devices'));
+      out.push(group([row({ ico: glyph('hand', '#5e5ce6'), label: `${name}’s ${modelName()}`, sub: 'This phone' })], 'Devices'));
     }
     if (pg === 'wifi') {
       const off = !!ph().airplane;
@@ -149,7 +150,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
     }
     if (pg === 'bluetooth') {
       const off = !!ph().airplane;
-      out.push(group([row({ label: 'Bluetooth', end: toggle(btOn && !off, (on) => ((btOn = on), redraw()), 'Bluetooth') })], undefined, `Now discoverable as “${name}’s CaliLabs Duo”.`));
+      out.push(group([row({ label: 'Bluetooth', end: toggle(btOn && !off, (on) => ((btOn = on), redraw()), 'Bluetooth') })], undefined, `Now discoverable as “${name}’s ${modelName()}”.`));
       if (btOn && !off) {
         const owns = p.owns('calipods');
         out.push(group(owns ? [row({ label: `${name}’s CaliPods`, value: d.podsIn() ? 'Connected' : 'Not Connected' })] : [h('p', { class: 'st-empty', text: 'No devices. Get CaliPods in the CaliLabs app.' })], 'My devices'));
@@ -177,7 +178,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
     if (pg === 'about') {
       const st = storage(p);
       const apps = 8 + (ph().apps?.length ?? 0) + (p.save.bank ? 1 : 0);
-      out.push(group([row({ label: 'Name', value: `${name}’s Duo` }), row({ label: 'CaliLabsOS Version', value: '7.2' }), row({ label: 'Model Name', value: 'CaliLabs Duo' }), row({ label: 'Serial Number', value: serial(name) })]));
+      out.push(group([row({ label: 'Name', value: `${name}’s ${modelName().replace('CaliLabs ', '')}` }), row({ label: 'CaliLabsOS Version', value: '7.2' }), row({ label: 'Model Name', value: modelName() }), row({ label: 'Serial Number', value: serial(name) })]));
       out.push(group([row({ label: 'Songs', value: String(TRACKS.length) }), row({ label: 'Photos', value: String(GALLERY.filter((g) => g.src).length) }), row({ label: 'Applications', value: String(apps) }), row({ label: 'Capacity', value: mbText(CAPACITY_MB) }), row({ label: 'Available', value: mbText(st.free) })]));
       out.push(group([row({ label: 'Network', value: ph().airplane ? 'Airplane Mode' : 'CaliMobile' }), row({ label: 'Carrier', value: 'CaliMobile 5G' })]));
     }
@@ -216,7 +217,7 @@ export function settingsApp(d: SettingsDeps): SettingsView {
     const apps = [...(ph().apps ?? [])].map((id) => ({ id, mb: APP[id].sizeMb })).sort((a, b) => b.mb - a.mb);
     return [
       h('div', { class: 'st-store' },
-        h('div', { class: 'st-shead' }, h('b', { text: 'CaliLabs Duo' }), h('span', { text: `${mbText(st.used)} of ${mbText(CAPACITY_MB)} used` })),
+        h('div', { class: 'st-shead' }, h('b', { text: modelName() }), h('span', { text: `${mbText(st.used)} of ${mbText(CAPACITY_MB)} used` })),
         bar,
         h('div', { class: 'st-legend' }, ...st.parts.map((x) => h('span', {}, h('i', { style: `background:${colour[x.key]}` }), x.label))),
       ),

@@ -6,6 +6,7 @@ import { newSave, Progress, sanitiseSave } from '../src/progress/Progress';
 import { APPS, BANK_APP_MB, CAPACITY_MB, CASES, GALLERY, STARTER_APPS, STORE_APPS, batteryPct, downloadMs, install, installed, roomFor, sanitisePhone, storage, uninstall, wallpaperCss } from '../src/progress/phoneApps';
 import { FAVOURITES, HOME, search, searchIndex, splitUrl, stories, typed } from '../src/ui/phone/browserApp';
 import { ARTICLES } from '../src/ui/phone/wikiApp';
+import { detectModel } from '../src/ui/phone/model';
 import { PROPERTY_LIST } from '../src/realty/catalogue';
 
 let passed = 0, failed = 0;
@@ -104,6 +105,16 @@ test('the battery: full at seven, down through the day, never flat', () => {
   assert(batteryPct(7 * 60) === 100, 'full on waking');
   assert(batteryPct(19 * 60) < batteryPct(12 * 60), 'down through the day');
   assert(batteryPct(6 * 60 + 59) >= 5, 'never flat');
+});
+test('the phone you get: a CaliPhone on a mobile, the Duo on a desktop or tablet, whichever way it is held', () => {
+  const win = (coarse: boolean, w: number, h: number, search = '') => ({ matchMedia: (q: string) => ({ matches: coarse && q.includes('coarse') }), screen: { width: w, height: h }, location: { search } }) as unknown as Window;
+  assert(detectModel(win(true, 390, 844)) === 'phone', 'iPhone upright');
+  assert(detectModel(win(true, 844, 390)) === 'phone', 'iPhone sideways is still a CaliPhone');
+  assert(detectModel(win(false, 1920, 1080)) === 'duo', 'desktop');
+  assert(detectModel(win(true, 1024, 1366)) === 'duo', 'iPad');
+  assert(detectModel(win(false, 1920, 1080, '?model=phone')) === 'phone', 'forced');
+  const shop = readFileSync('src/ui/phone/shopApp.ts', 'utf8');
+  assert(shop.includes('duo ? duoArt(c.id) : caseArt(c.id)'), 'the shop shows only your model’s case');
 });
 test('wired in: Surf in the dock, GraftWiki opens in Surf, the store installs with a download', () => {
   const phone = readFileSync('src/ui/phone/Phone.ts', 'utf8');

@@ -11,6 +11,7 @@ import { CASES, PODS_ART, caseArt, duoArt, type PhoneSave } from '../../progress
 import { buyFurniture } from '../../property/state';
 import { FURNITURE } from '../../property/catalogue';
 import { h } from '../dom';
+import { MODEL_NAME, phoneModel } from './model';
 const PODS = () => PODS_ART;
 
 export const CALIPODS_PRICE = 129;
@@ -61,7 +62,7 @@ export function shopApp(d: ShopDeps): ShopView {
       h('div', { class: 'sh-grid' },
         card('pods', 'CaliPods', 'Wireless earbuds', `£${CALIPODS_PRICE}`, PODS(), 'pods'),
         card('hifi', 'Micro hi-fi', 'For the house', `£${hifi.price}`, ICON('speaker'), 'hifi'),
-        card('case', 'Cases', `${CASES.length} colours`, `From £${Math.min(...CASES.filter((c) => c.price).map((c) => c.price))}`, '/art/calilabs/case-hero.webp', 'cases'),
+        card('case', 'Cases', `For your ${MODEL_NAME[phoneModel()]}`, `From £${Math.min(...CASES.filter((c) => c.price).map((c) => c.price))}`, phoneModel() === 'duo' ? '/art/calilabs/duo-hero.webp' : '/art/calilabs/case-hero.webp', 'cases'),
       ),
       h('div', { class: 'sh-perks' },
         h('div', {}, h('b', { text: 'Free delivery' }), h('span', { text: 'Straight to you, every time.' })),
@@ -103,12 +104,14 @@ export function shopApp(d: ShopDeps): ShopView {
     const c = CASES.find((k) => k.id === caseId) ?? CASES[1];
     const wearing = ph().case === c.id;
     const have = owned(c.id);
-    // Leeko's product shots: the case on its own, and on the CaliLabs Duo folded.
-    const phone = h('div', { class: 'sh-stage case' }, h('img', { class: 'sh-case', src: caseArt(c.id), alt: `${c.name} case` }), h('img', { class: 'sh-duo', src: duoArt(c.id), alt: `${c.name} case on the CaliLabs Duo` }));
+    // Cases for the phone you've got (Leeko's product shots): the CaliPhone's on a mobile, the folding Duo's on a desktop.
+    const duo = phoneModel() === 'duo';
+    const phone = h('div', { class: `sh-stage case ${duo ? 'for-duo' : 'for-phone'}` }, h('img', { class: duo ? 'sh-duo' : 'sh-case', src: duo ? duoArt(c.id) : caseArt(c.id), alt: `${c.name} case for the ${MODEL_NAME[phoneModel()]}` }));
     return h('div', { class: 'sh-page in prod' }, back, phone,
       h('h1', { text: `${c.name} case` }),
+      h('p', { class: 'sh-for', text: `For your ${MODEL_NAME[phoneModel()]}` }),
       h('div', { class: 'sh-swatches' }, ...CASES.map((k) => h('button', { class: `sh-sw${k.id === c.id ? ' on' : ''}${owned(k.id) ? ' have' : ''}`, style: `--case:${k.colour};--edge:${k.edge}`, 'aria-label': k.name, onclick: () => ((caseId = k.id), draw(false)) }))),
-      h('p', { class: 'sh-lead', text: 'Rugged CaliLabs armour: raised edges round the screens and cameras, a hinge guard for the Duo. Your phone’s frame takes its colour.' }),
+      h('p', { class: 'sh-lead', text: phoneModel() === 'duo' ? 'Rugged CaliLabs armour for the Duo: raised edges round both screens and the cameras, and a guard over the hinge. Your phone’s frame takes its colour.' : 'Rugged CaliLabs armour for the CaliPhone: raised edges round the screen and the cameras. Your phone’s frame takes its colour.' }),
       buyBar(c.price ? `£${c.price}` : 'Free', wearing ? 'On your phone' : have ? 'Put it on' : 'Buy', wearing, () => {
         if (have) return putOn(c.id);
         checkout(`${c.name} case`, c.price, () => {

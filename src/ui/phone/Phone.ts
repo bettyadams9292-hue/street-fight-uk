@@ -30,6 +30,7 @@ import { type WikiDeps, type WikiPage } from './wikiApp';
 import { browserApp, newBrowser, type BrowserState, type BrowserView } from './browserApp';
 import { APP, APPS, CASES, STORE_APPS, batteryPct, downloadMs, install, installed, mbText, roomFor, storage, uninstall, wallpaperCss, BANK_APP_MB, type AppKey } from '../../progress/phoneApps';
 import { settingsApp } from './settingsApp';
+import { phoneModel } from './model';
 import { shopApp } from './shopApp';
 import { photosApp } from './photosApp';
 import { CONTACT_IDS, CONTACTS, contactOpen, failJob, objectiveOf, standingWith, tierOf, timeLeft, type ActiveJob } from '../../jobs/jobs';
@@ -177,7 +178,9 @@ export class Phone {
         ),
       ),
     );
-    // Wider than tall (a desktop, or a phone held sideways): the phone is a CaliLabs Duo, unfolded.
+    // Wider than tall (a desktop, or a phone held sideways): the phone lays out wide. On a desktop or tablet it's the
+    // CaliLabs Duo, unfolded (a fold and a punch-hole camera); on a mobile it's the CaliPhone turned sideways (no fold).
+    this.el.classList.add(phoneModel() === 'phone' ? 'caliphone' : 'calduo');
     const fold = () => this.el.classList.toggle('duo', window.innerWidth > window.innerHeight);
     fold();
     window.addEventListener('resize', fold);

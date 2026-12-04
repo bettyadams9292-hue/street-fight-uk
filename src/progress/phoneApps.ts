@@ -157,7 +157,7 @@ export function downloadMs(id: AppKey): number {
 
 // ---- storage ----------------------------------------------------------------------------------------
 
-/** A CaliLabs Duo: 16 GB, room for every app in the store with plenty to spare (`tests/phoneApps.test.ts`). */
+/** A CaliPhone or CaliLabs Duo: 16 GB, room for every app in the store with plenty to spare (`tests/phoneApps.test.ts`). */
 export const CAPACITY_MB = 16_000;
 /** What's on the phone whatever you do: the system, the built-in apps, your photos, and the rest. */
 export const SYSTEM_MB = { os: 7_840, apps: 2_310, photos: 1_620, data: 2_080 } as const;
