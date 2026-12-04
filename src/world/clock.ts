@@ -2,9 +2,15 @@
  * The town's clock (Living World, Stage C step 1: `docs/LIVING_WORLD.md`).
  *
  * `save.clock` is game minutes since midnight at the start of day 1 (a Monday). It moves on with play
- * (`CLOCK_RATE` game minutes a real second, so a day is 24 minutes of play), and jumps when time passes without
- * you: a night's sleep wakes you in the morning, a nap is an hour, a cab ride takes its minutes. A new game and an
- * old save without a clock both start at 08:00 on day 1.
+ * (`CLOCK_RATE` game minutes a real second, so a day is about an hour of play), and jumps when time passes without
+ * you: a night's sleep wakes you in the morning, a nap is an hour, a cab ride, a Metro ride, a haircut or a tattoo
+ * takes its minutes. A new game and an old save without a clock both start at 08:00 on day 1.
+ *
+ * Time and distance agree. The street you walk stands for the town on the map: district centres are about a
+ * kilometre apart on the map and about 85 m apart on foot, so each metre walked is `TOWN_METRES_A_METRE` of town.
+ * The clock runs at the rate that makes an ordinary walk (`BASE_WALK`, 2.6 m/s on screen) an ordinary walking pace
+ * in game time (`WALK_KMH`): ten minutes on the clock is about one district on foot, three or four running, and a
+ * couple of miles in a cab. `tests/clock.test.ts` checks the map's scale and every way of getting about.
  *
  * The day has four parts (`period`): morning 06–12, afternoon 12–18, evening 18–22 and night 22–06. Lighting,
  * opening hours and who's about will read them (Stage C steps 2 and 3). The fight club's "one fight a night" reads
@@ -14,8 +20,19 @@
  */
 import type { Progress } from '../progress/Progress';
 
-/** Game minutes per real second of play: a day is 24 minutes. */
-export const CLOCK_RATE = 1;
+/** Metres of town (on the map) each metre you walk stands for: ~1 km between districts on the map, ~85 m on foot. */
+export const TOWN_METRES_A_METRE = 12;
+/** An ordinary walk on screen (m/s: `WALK_SPEED` in `fighter/Fighter.ts`). */
+export const BASE_WALK = 2.6;
+/** And the walking pace that is in game time (km/h). */
+export const WALK_KMH = 5;
+/**
+ * Game minutes per real second of play, from the three above: about 0.37, so a game minute is about 2.7 s and a day
+ * a little over an hour of play (GTA's is 48 minutes). Was 1 (a day in 24 minutes): you walked 27 m in ten minutes.
+ */
+export const CLOCK_RATE = (BASE_WALK * TOWN_METRES_A_METRE) / ((WALK_KMH * 1000) / 60);
+/** Town km/h for a speed on screen (m/s): what the clock makes of how fast you're going. */
+export const townKmh = (metresASecond: number): number => (metresASecond * TOWN_METRES_A_METRE * 60) / CLOCK_RATE / 1000;
 export const MINUTES_A_DAY = 24 * 60;
 /** Where a new game (or an old save) starts: 08:00 on day 1. */
 export const CLOCK_START = 8 * 60;

@@ -1,3 +1,4 @@
+import { passMinutes } from '../world/clock';
 /**
  * The Metro in play, out of Game.ts: what a station visit is when you arrive, what the board and the train's doors
  * say when you use them, and a ride (paid, checked, a cut to the other platform). The rules live in
@@ -6,7 +7,7 @@
  */
 import type { AreaId, Progress } from '../progress/Progress';
 import { arriveBy, boardWhen, enterStation, metroArea, metroVisit, payRide, rideRefusal, setMetroVisit, stationAt, trainAt } from '../travel/metro';
-import { stationOf, stopsBetween, STATIONS, type StationId } from '../travel/subway';
+import { metroMinutes, stationOf, stopsBetween, STATIONS, type StationId } from '../travel/subway';
 import { trainScreen } from '../ui/metroUI';
 import type { Screen } from '../ui/UIManager';
 
@@ -63,7 +64,10 @@ export class MetroController {
     if (!r.ok) return r.reason;
     this.host.play();
     const stops = stopsBetween(from, to).length - 1;
-    this.host.toast(`${stops} stop${stops === 1 ? '' : 's'} to ${stationOf(to).name}. £${r.paid} fare.`, 'cash');
+    // The ride takes its minutes on the town's clock (a couple of minutes a stop).
+    const mins = metroMinutes(stops);
+    passMinutes(p, mins);
+    this.host.toast(`${stops} stop${stops === 1 ? '' : 's'} to ${stationOf(to).name}, ${mins} min. £${r.paid} fare.`, 'cash');
     this.host.goTo(metroArea(to), 'platform');
     return null;
   }

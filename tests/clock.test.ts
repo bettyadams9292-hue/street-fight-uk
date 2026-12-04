@@ -7,7 +7,7 @@ import { createCharacter, emptyAllocation } from '../src/character/Character';
 import { newSave, Progress, sanitiseSave } from '../src/progress/Progress';
 import { CLUB_FLAG, foughtTonight, nightOf } from '../src/fightclub/club';
 import {
-  CLOCK_START, MINUTES_A_DAY, clockOf, clubNight, dayName, dayOf, durationText, hourOf, minutesUntil, passMinutes, period,
+  CLOCK_RATE, CLOCK_START, MINUTES_A_DAY, clockOf, clubNight, dayName, dayOf, durationText, hourOf, minutesUntil, passMinutes, period,
   rideMinutes, sanitiseClock, shortClock, sleepThrough, tickClock, timeText,
 } from '../src/world/clock';
 
@@ -55,12 +55,14 @@ test('the four parts of the day', () => {
   assert(dayName(at(9, 0, 7)) === 'Sunday' && dayName(at(9, 0, 8)) === 'Monday', 'the week doesn’t go round');
 });
 
-test('play moves it on: a minute a second, 24 minutes a day', () => {
+test('play moves it on at CLOCK_RATE: a day is about an hour of play', () => {
   const p = fresh();
-  tickClock(p, 60);
-  assert(timeText(clockOf(p)) === '09:00', `an hour of play is ${timeText(clockOf(p))}`);
-  tickClock(p, 24 * 60);
+  tickClock(p, 60 / CLOCK_RATE);
+  assert(timeText(clockOf(p)) === '09:00', `an hour on the clock is ${timeText(clockOf(p))}`);
+  tickClock(p, MINUTES_A_DAY / CLOCK_RATE);
   assert(dayOf(clockOf(p)) === 2 && hourOf(clockOf(p)) === 9, 'a day of play isn’t a day');
+  const realMinutesADay = MINUTES_A_DAY / CLOCK_RATE / 60;
+  assert(realMinutesADay > 50 && realMinutesADay < 80, `a day is ${realMinutesADay.toFixed(0)} minutes of play`);
   tickClock(p, -100);
   assert(dayOf(clockOf(p)) === 2 && hourOf(clockOf(p)) === 9, 'went backwards');
 });

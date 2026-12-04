@@ -1,3 +1,4 @@
+import { durationText } from '../world/clock';
 /**
  * Peaky Barbers (barber/barber.ts): your fighter in the chair on the studio set, close on the face. Pick a cut, a
  * beard and a colour, each one tried on as you tap it; the bill adds up what's changing, and paying makes it
@@ -92,7 +93,7 @@ export function barberScreen(progress: Progress, ui: UIManager, a: BarberActions
           bad = true;
           return build();
         }
-        message = `${BARBER.barber}: “There you go. Sharp.” Paid £${r.total}.`;
+        message = `${BARBER.barber}: “There you go. Sharp.” Paid £${r.total}, ${durationText(r.minutes)} in the chair.`;
         bad = false;
         wanted = cutOf(progress.save.character.appearance);
         a.changed();

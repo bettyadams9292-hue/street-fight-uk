@@ -7,7 +7,7 @@
  * has its shutter down (LevelView), its USE says when it opens (World), and the map's place card gives its hours.
  * You're never thrown out: closing time only stops you going in.
  *
- * A day is 24 minutes of play and a night's sleep wakes you at 07:00, so the hours are long ones: the shops are open
+ * A day is about an hour of play and a night's sleep wakes you at 07:00, so the hours are long ones: the shops are open
  * twelve hours a day, and most things are open by the time you're up and out.
  *
  * Pure: numbers only.
