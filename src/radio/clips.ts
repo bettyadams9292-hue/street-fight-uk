@@ -86,6 +86,19 @@ export const CLIPS: readonly Clip[] = [
   V('intro', 'in_rewind', 'If this one doesn’t get a rewind I’m handing in my headphones.'),
   // ---- into a song: its own -----------------------------------------------------------------------------
   V('intro', 'in_hgpo', 'This is for anyone who’s ever done a double shift and still had to walk home. Leeko. Hard Graft Pays Off.', { track: 'hard_graft_pays_off' }),
+  // Leeko's next twelve (4 Dec 2026).
+  V('intro', 'in_no_handouts', 'Nobody’s giving you nothing round here. Leeko. No Handouts.', { track: 'no_handouts' }),
+  V('intro', 'in_royalty', 'This one’s for the top floor kings. Council Estate Royalty, Leeko.', { track: 'council_estate_royalty' }),
+  V('intro', 'in_trouble', 'Some man just can’t keep quiet. Mouth Full of Trouble.', { track: 'mouth_full_of_trouble' }),
+  V('intro', 'in_whos_that', 'Knock at the door this late? Who’s That Then. Leeko.', { track: 'whos_that_then' }),
+  V('intro', 'in_say_less', 'Don’t need to explain this one. Say Less.', { track: 'say_less' }),
+  V('intro', 'in_last_bus', 'Missed it again, didn’t you. Last Bus Home, from Leeko.', { track: 'last_bus_home' }),
+  V('intro', 'in_no_visitors', 'Curtains shut, phone off. No Visitors.', { track: 'no_visitors' }),
+  V('intro', 'in_politics', 'Who runs the block, who runs their mouth. Estate Politics.', { track: 'estate_politics' }),
+  V('intro', 'in_loose_talk', 'Careful what you say on the stairs, bruv. Loose Talk.', { track: 'loose_talk' }),
+  V('intro', 'in_all_mouth', 'Big talk, no graft. You know the type. All Mouth.', { track: 'all_mouth' }),
+  V('intro', 'in_christmas', 'Tinsel up, heating off. Bomboclaat Christmas, from Leeko.', { track: 'bomboclaat_christmas' }),
+  V('intro', 'in_high_street', 'Every bench on the High Street’s got a story. High Street Stories.', { track: 'high_street_stories' }),
   V('intro', 'in_backstreet', 'Late one, wet pavements, hood up. Leeko with Backstreet Mood.', { track: 'backstreet_mood' }),
 
   // ---- out of a song ----------------------------------------------------------------------------------
@@ -112,6 +125,13 @@ export const CLIPS: readonly Clip[] = [
   V('humour', 'joke_nan', 'My nan listens to this show. Hi Nan. Turn it down, Nan, the walls are thin.'),
   V('humour', 'joke_licence', 'People keep asking if we’ve got a licence. We’ve got a lot of things. Next tune.'),
   V('humour', 'joke_fried', 'Had a Codfather for my tea. Sat in the studio now smelling like a chip pan. Living the dream.'),
+  // Street life: muggings, the Old Bill, running off (4 Dec 2026).
+  V('humour', 'joke_phone', 'Man got his phone nicked on the High Street. Still had us on. Respect to the thief, good taste.'),
+  V('humour', 'joke_chain', 'If someone asks you the time and you’ve got a gold chain on, mate, just keep walking.'),
+  V('humour', 'joke_sock', 'Hiding your wallet in your sock is not a plan, bruv. Everyone knows about the sock.'),
+  V('humour', 'joke_bus', 'Heard a geezer got mugged, then the mugger missed his bus. Karma’s got a timetable.'),
+  V('humour', 'joke_oldbill', 'Old Bill asked if I’d seen anything. I’m on the radio, mate. I’ve seen nothing.'),
+  V('humour', 'joke_ranoff', 'Shout out to the man who ran off mid-scrap and dropped his cash. Hero to the pigeons.'),
 
   // ---- commercial breaks -----------------------------------------------------------------------------------
   V('ad_in', 'adin_bills', 'Quick break. Someone’s got to pay for the electric. Back in a minute.'),

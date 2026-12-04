@@ -23,6 +23,19 @@ COVERS = [
     ('whompa_stompa', 'WHOMPA STOMPA', 'LEEKO', 'street-3.webp', 0.3),
     ('bottle_shop_philosopher', 'BOTTLE SHOP PHILOSOPHER', 'LEEKO', 'street-3.webp', 0.75),
     ('bella_and_stella', 'BELLA AND STELLA', 'LEEKO', 'street-1.webp', 0.15),
+    # Leeko's next twelve (4 Dec 2026).
+    ('no_handouts', "NO HANDOUTS", 'LEEKO', 'street-2.webp', 0.12),
+    ('council_estate_royalty', "COUNCIL ESTATE ROYALTY", 'LEEKO', 'street-4.webp', 0.25),
+    ('mouth_full_of_trouble', "MOUTH FULL OF TROUBLE", 'LEEKO', 'street-1.webp', 0.82),
+    ('whos_that_then', "WHO'S THAT THEN?", 'LEEKO', 'street-3.webp', 0.5),
+    ('say_less', "SAY LESS", 'LEEKO', 'street-2.webp', 0.62),
+    ('last_bus_home', "LAST BUS HOME", 'LEEKO', 'street-4.webp', 0.88),
+    ('no_visitors', "NO VISITORS", 'LEEKO', 'street-1.webp', 0.35),
+    ('estate_politics', "ESTATE POLITICS", 'LEEKO', 'street-3.webp', 0.1),
+    ('loose_talk', "LOOSE TALK", 'LEEKO', 'street-2.webp', 0.88),
+    ('all_mouth', "ALL MOUTH", 'LEEKO', 'street-4.webp', 0.45),
+    ('bomboclaat_christmas', "BOMBOCLAAT CHRISTMAS", 'LEEKO', 'street-3.webp', 0.95),
+    ('high_street_stories', "HIGH STREET STORIES (NE28)", 'LEEKO', 'street-1.webp', 0.65),
 ]
 
 def font(path, size):

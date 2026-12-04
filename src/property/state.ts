@@ -33,6 +33,8 @@ export interface OwnedFurniture {
   at: PlacedAt | null;
   /** Came with the house: it cost nothing, so it sells for nothing. */
   free?: boolean;
+  /** Part of the house (the CaliLabs radio): moved, stored and recoloured like anything else, never sold. */
+  keep?: boolean;
 }
 
 export interface OwnedVehicle {
@@ -77,6 +79,8 @@ export interface PropertySave {
   seq: number;
   /** The house has had its room dressing put out (home.ts dressHouse): once, then it's yours to move or sell. */
   dressed?: boolean;
+  /** The house's own CaliLabs radio has been put out (home.ts giveRadio): once per save. */
+  radio?: boolean;
   /** Which version of the starting layout the free pieces were last laid out to (home.ts relayHouse). */
   laid?: number;
   /** Which of the ornate biscuit tins holds your savings (render/props/biscuitTin.ts). */
@@ -129,6 +133,7 @@ export function sanitiseProperty(raw: unknown, areas: readonly string[]): Proper
       const def = FURNITURE[f.id];
       const piece: OwnedFurniture = { uid: f.uid, id: f.id, colour: colourOk(f.colour, def.colours[0]), at: null };
       if (f.free === true) piece.free = true;
+      if (f.keep === true) piece.keep = true;
       const a = f.at;
       if (a && ROOM_IDS.includes(a.room) && typeof a.x === 'number' && typeof a.z === 'number') {
         // z reaches the front of the room's floor (it's at its real depth since #44: was clamped to 2).
@@ -185,6 +190,7 @@ export function sanitiseProperty(raw: unknown, areas: readonly string[]): Proper
   }
   out.seq = Math.max(seq, base.seq);
   if (r.dressed === true) out.dressed = true;
+  if (r.radio === true) out.radio = true;
   // An old save (furniture but no layout version) gets its free pieces laid out again once (home.ts relayHouse).
   out.laid = typeof r.laid === 'number' ? r.laid : Array.isArray(r.furniture) ? 1 : 2;
   if (typeof r.tin === 'string' && /^biscuitTin[A-Za-z]+$/.test(r.tin)) out.tin = r.tin;
@@ -238,6 +244,7 @@ export function furnitureValue(f: OwnedFurniture): number {
 export function sellFurniture(p: Progress, uid: string): { ok: true; refund: number } | { ok: false; reason: string } {
   const i = P(p).furniture.findIndex((f) => f.uid === uid);
   if (i < 0) return { ok: false, reason: 'You don’t own that' };
+  if (P(p).furniture[i].keep) return { ok: false, reason: 'That stays with the house. You can move it or put it away, not sell it.' };
   const refund = furnitureValue(P(p).furniture[i]);
   P(p).furniture.splice(i, 1);
   p.save.cash.pocket += refund;
