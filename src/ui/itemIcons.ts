@@ -44,7 +44,11 @@ export function hgItemIcon(id: string): string | null {
   return f ? `/icons/hg/${f}.webp` : null;
 }
 
+/** Items with Leeko's own product art. */
+const ART: Record<string, string> = { calipods: '/art/calilabs/calipods.webp' };
+
 export function itemIconUrl(id: string, colourOverride?: string): string {
+  if (ART[id]) return ART[id];
   const hg = hgItemIcon(id);
   if (hg) return hg;
   // A rendered icon shows the model's own colours, so a recoloured item keeps the painted one.
@@ -103,14 +107,28 @@ function metalGrad(g: CanvasRenderingContext2D, colour: string, x0: number, y0: 
   return gr;
 }
 
-function paint(g: CanvasRenderingContext2D, d: ItemDef, col: string): void {
+/** The item painted on its own, no tile behind it (a product shot: the CaliLabs shop). */
+export function objectIconUrl(id: string): string {
+  const d = ITEMS[id];
+  if (!d || typeof document === 'undefined') return '';
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const g = c.getContext('2d');
+  if (!g) return '';
+  paint(g, d, d.colour, true);
+  return c.toDataURL('image/png');
+}
+
+function paint(g: CanvasRenderingContext2D, d: ItemDef, col: string, bare = false): void {
   // Backdrop: dark tile with a rarity glow.
-  const rc = RARITY_COLOURS[d.rarity];
-  const bg = g.createRadialGradient(64, 58, 6, 64, 64, 90);
-  bg.addColorStop(0, shade(rc, -0.55));
-  bg.addColorStop(1, '#0c0e13');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, SIZE, SIZE);
+  if (!bare) {
+    const rc = RARITY_COLOURS[d.rarity];
+    const bg = g.createRadialGradient(64, 58, 6, 64, 64, 90);
+    bg.addColorStop(0, shade(rc, -0.55));
+    bg.addColorStop(1, '#0c0e13');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, SIZE, SIZE);
+  }
   g.lineJoin = 'round';
   g.lineCap = 'round';
   g.save();
