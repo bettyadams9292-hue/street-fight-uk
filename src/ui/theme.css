@@ -1758,6 +1758,41 @@ body.phone-on .hud-buttons { opacity: 0.35; pointer-events: none; }
   .pm-app .pm-svg { cursor: grab; }
   .pm-back { top: 38px; }
 }
+/* ---- Apps on a big phone (Phone.ts .phone.full, every app but the home screen): the phone comes to the middle of the screen and grows, so the map
+   has room but it's still the phone in your hand (bezel, notch, status bar). Upright and unfolded (duo) alike. ---- */
+.phone.full .ph-device { right: 50%; bottom: 50%; translate: 50% 50%; transform-origin: 50% 130%;
+  width: min(460px, calc(100vw - 24px - var(--safe-l) - var(--safe-r)), calc((100dvh - 24px - var(--safe-t) - var(--safe-b)) / 1.75));
+  height: min(820px, calc(100dvh - 24px - var(--safe-t) - var(--safe-b))); aspect-ratio: auto; }
+.phone.full.duo .ph-device { right: 50%; bottom: 50%; translate: 50% 50%; width: min(1120px, calc(100vw - 32px - var(--safe-l) - var(--safe-r)));
+  height: min(700px, calc(100dvh - 20px - var(--safe-t) - var(--safe-b))); }
+.ph-device { transition: transform 0.36s cubic-bezier(0.2, 0.9, 0.24, 1.08), width 0.32s ease, height 0.32s ease, right 0.32s ease, bottom 0.32s ease, translate 0.32s ease; }
+/* The sheet sits at one of three heights (--sheet, set by mapApp's setSheet) and slides between them. */
+.pm-app { --sheet: 17%; }
+.pm-sheet { height: var(--sheet); transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1); padding-bottom: calc(18px + var(--safe-b)); }
+.pm-sheet.dragging { transition: none; }
+.pm-app.sheet-up .pm-sheet { height: var(--sheet); }
+.pm-locate { bottom: calc(var(--sheet) + 14px); transition: bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s; }
+.pm-app[data-sheet='full'] .pm-locate { opacity: 0; pointer-events: none; }
+.pm-grab { width: 100%; height: 22px; cursor: grab; touch-action: none; }
+.pm-grab::after { left: calc(50% - 18px); right: auto; width: 36px; }
+.pm-searchrow, .pm-placehead { touch-action: none; }
+.pm-app[data-sheet='peek'] .pm-list, .pm-app[data-sheet='peek'] .pm-place > :not(.pm-placehead) { opacity: 0; pointer-events: none; }
+.pm-list, .pm-place > * { transition: opacity 0.2s ease; }
+/* Names fade rather than pop as you zoom. */
+.pm-street, .pm-district, .pm-feature { transition: opacity 0.25s ease; }
+.pm-svg.streets-off .pm-street, .pm-svg.districts-off .pm-district, .pm-svg.features-off .pm-feature { display: inline; opacity: 0; }
+.pm-district.hid { opacity: 0; }
+.pm-route-case { fill: none; stroke: #0b3f7a; stroke-linecap: round; stroke-linejoin: round; }
+.pm-you-halo { animation: pm-halo 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pm-halo { 50% { transform: scale(1.25); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .pm-you-halo { animation: none; } .pm-sheet { transition: none; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pm-sheet { height: auto !important; top: 40px; bottom: 10px; right: 10px; width: min(44%, 380px); }
+  .pm-locate { bottom: 16px; right: calc(min(44%, 380px) + 22px); }
+  .pm-app[data-sheet='full'] .pm-locate { opacity: 1; pointer-events: auto; }
+  .pm-app[data-sheet='peek'] .pm-list, .pm-app[data-sheet='peek'] .pm-place > :not(.pm-placehead) { opacity: 1; pointer-events: auto; }
+  .pm-chips { right: calc(min(44%, 380px) + 20px); }
+}
 .ph-embed .inv-top { flex-wrap: wrap; }
 .ph-embed .inv-top .wallet { flex: 1 1 100%; }
 .ph-embed .inv-top .cap { flex: 1 1 auto; }
