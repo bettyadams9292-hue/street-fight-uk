@@ -1758,6 +1758,42 @@ body.phone-on .hud-buttons { opacity: 0.35; pointer-events: none; }
   .pm-app .pm-svg { cursor: grab; }
   .pm-back { top: 38px; }
 }
+/* ---- Maps, full screen (Phone.ts .phone.full): the phone grows to fill the screen, the map edge to edge. ---- */
+.phone.full .ph-device, .phone.full.duo .ph-device { right: 0; bottom: 0; translate: none; width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; transform-origin: 50% 100%; }
+.phone.full .ph-bezel, .phone.full.duo .ph-bezel { border-radius: 0; padding: 0; box-shadow: none; background: #1c1c1e; }
+.phone.full .ph-bezel::before, .phone.full .ph-island, .phone.full .ph-crease, .phone.full.duo .ph-crease, .phone.full .ph-status { display: none; }
+.phone.full .ph-screen, .phone.full.duo .ph-screen { border-radius: 0; }
+.phone.full .ph-homebar { bottom: calc(6px + var(--safe-b)); width: 134px; }
+.phone.full .pm-back { top: calc(12px + var(--safe-t)); left: calc(12px + var(--safe-l, 0px)); width: 44px; height: 44px; border-radius: 22px; }
+.phone.full .pm-chips { top: calc(14px + var(--safe-t)); left: calc(66px + var(--safe-l, 0px)); }
+.phone.full .pm-where { top: calc(64px + var(--safe-t)); left: calc(12px + var(--safe-l, 0px)); }
+/* The sheet sits at one of three heights (--sheet, set by mapApp's setSheet) and slides between them. */
+.pm-app { --sheet: 17%; }
+.pm-sheet { height: var(--sheet); transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1); padding-bottom: calc(18px + var(--safe-b)); }
+.pm-sheet.dragging { transition: none; }
+.pm-app.sheet-up .pm-sheet { height: var(--sheet); }
+.pm-locate { bottom: calc(var(--sheet) + 14px); transition: bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s; }
+.pm-app[data-sheet='full'] .pm-locate { opacity: 0; pointer-events: none; }
+.pm-grab { width: 100%; height: 22px; cursor: grab; touch-action: none; }
+.pm-grab::after { left: calc(50% - 18px); right: auto; width: 36px; }
+.pm-searchrow, .pm-placehead { touch-action: none; }
+.pm-app[data-sheet='peek'] .pm-list, .pm-app[data-sheet='peek'] .pm-place > :not(.pm-placehead) { opacity: 0; pointer-events: none; }
+.pm-list, .pm-place > * { transition: opacity 0.2s ease; }
+/* Names fade rather than pop as you zoom. */
+.pm-street, .pm-district, .pm-feature { transition: opacity 0.25s ease; }
+.pm-svg.streets-off .pm-street, .pm-svg.districts-off .pm-district, .pm-svg.features-off .pm-feature { display: inline; opacity: 0; }
+.pm-district.hid { opacity: 0; }
+.pm-route-case { fill: none; stroke: #0b3f7a; stroke-linecap: round; stroke-linejoin: round; }
+.pm-you-halo { animation: pm-halo 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pm-halo { 50% { transform: scale(1.25); opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .pm-you-halo { animation: none; } .pm-sheet { transition: none; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pm-sheet { height: auto !important; top: calc(12px + var(--safe-t)); bottom: calc(12px + var(--safe-b)); right: calc(12px + var(--safe-r)); width: min(46%, 380px); }
+  .pm-locate { bottom: 16px; right: calc(min(46%, 380px) + 26px); }
+  .pm-app[data-sheet='full'] .pm-locate { opacity: 1; pointer-events: auto; }
+  .pm-app[data-sheet='peek'] .pm-list, .pm-app[data-sheet='peek'] .pm-place > :not(.pm-placehead) { opacity: 1; pointer-events: auto; }
+  .phone.full .pm-chips { right: calc(min(46%, 380px) + 24px); }
+}
 .ph-embed .inv-top { flex-wrap: wrap; }
 .ph-embed .inv-top .wallet { flex: 1 1 100%; }
 .ph-embed .inv-top .cap { flex: 1 1 auto; }

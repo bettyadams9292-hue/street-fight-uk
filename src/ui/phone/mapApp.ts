@@ -74,6 +74,11 @@ function keepLayers(on: Set<Layer>): void {
     /* fine without */
   }
 }
+/** The sheet's heights, as a share of the map: just the search, a place's card, the whole list. */
+type SheetAt = 'peek' | 'half' | 'full';
+const SHEET_H: Record<SheetAt, number> = { peek: 0.17, half: 0.46, full: 0.86 };
+/** The zoom the map opens at (map units a screen pixel): a few streets round you, as a maps app shows. */
+const DEFAULT_K = 2.2;
 /** Markers closer than this on screen (px) merge into one bubble with a count. */
 const CLUSTER_PX = 34;
 /** Map units per screen pixel: street names show below this, district names above the second. */
@@ -163,31 +168,51 @@ export function mapApp(d: MapAppDeps): HTMLElement {
   /** True while the map is centred on you (the locate button shows filled). */
   let following = true;
 
-  // View: centre and width in map units.
-  // w 0: fitted to the phone on the first layout (about 2.4 map units a pixel).
+  // The camera: centre and width in map units. Moved only through setView / animateTo / the gestures below, so
+  // everything that follows it (pins, your dot, the route) updates in one place.
   const view = { x: here.x, y: here.y, w: 0 };
   const sideways = () => root.getBoundingClientRect().width > root.getBoundingClientRect().height;
-  const apply = () => {
+  let rect = { left: 0, top: 0, width: 0, height: 0 };
+  const measure = () => {
     const r = svg.getBoundingClientRect();
-    if (!view.w) {
-      if (!r.width) return;
-      view.w = r.width * 2.2;
-    }
-    const aspect = r.width ? r.height / r.width : 1.6;
+    rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
+  /** Map units per screen pixel now. */
+  const kNow = () => (rect.width ? view.w / rect.width : 1);
+  /** The zoom the pins and labels were last laid out at (they're only re-laid when it moves enough). */
+  let laidK = 0;
+  const apply = (relayout = false) => {
+    if (!rect.width) measure();
+    if (!rect.width) return;
+    if (!view.w) view.w = rect.width * DEFAULT_K;
+    const aspect = rect.height / rect.width;
     const vh = view.w * aspect;
     svg.setAttribute('viewBox', `${(view.x - view.w / 2).toFixed(1)} ${(view.y - vh / 2).toFixed(1)} ${view.w.toFixed(1)} ${vh.toFixed(1)}`);
-    const k = r.width ? view.w / r.width : 1;
+    const k = kNow();
     youG.setAttribute('transform', `translate(${here.x} ${here.y}) scale(${k.toFixed(3)})`);
-    layoutPins(k);
     routeG.querySelectorAll<SVGElement>('.pm-route').forEach((e) => e.setAttribute('stroke-width', String(Math.max(10, 7 * k))));
+    routeG.querySelectorAll<SVGElement>('.pm-route-case').forEach((e) => e.setAttribute('stroke-width', String(Math.max(14, 10 * k))));
     routeG.querySelectorAll<SVGElement>('.pm-chev').forEach((e) => e.setAttribute('transform', `${e.dataset.at} scale(${k.toFixed(3)})`));
     if (dest) destG.setAttribute('transform', `translate(${place(dest).at.x.toFixed(1)} ${place(dest).at.y.toFixed(1)}) scale(${k.toFixed(3)})`);
-    // Names of districts, water and parks keep their size on screen whatever the zoom.
     svg.style.setProperty('--k', k.toFixed(3));
+    // Names fade in and out by zoom (CSS), never pop.
     svg.classList.toggle('streets-off', k > STREET_NAMES_K);
     svg.classList.toggle('districts-off', k < DISTRICT_NAMES_K);
     svg.classList.toggle('features-off', k > 2.8);
-    // District names that would run into one another: yours first, then open ones, the rest dropped.
+    if (relayout || !laidK || Math.abs(k - laidK) / laidK > 0.05) {
+      laidK = k;
+      layoutPins(k);
+      layoutDistricts(k);
+    } else {
+      // Same zoom near enough: just keep every pin and bubble its size on screen.
+      for (const el of pinG.children as unknown as SVGGElement[]) if (el.style.display !== 'none') el.setAttribute('transform', `translate(${el.dataset.x} ${el.dataset.y}) scale(${(k * (el.dataset.key === selected?.key ? 1.25 : 1)).toFixed(3)})`);
+      for (const el of clusterG.children as unknown as SVGGElement[]) el.setAttribute('transform', `translate(${el.dataset.x} ${el.dataset.y}) scale(${k.toFixed(3)})`);
+    }
+    locate.classList.toggle('on', following);
+  };
+
+  /** District names that would run into one another: yours first, then open ones, the rest faded out. */
+  function layoutDistricts(k: number): void {
     const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
     const names = Array.from(art.querySelectorAll<SVGTextElement>('.pm-district'))
       .sort((a, b) => Number(b.classList.contains('here')) - Number(a.classList.contains('here')) || Number(a.classList.contains('locked')) - Number(b.classList.contains('locked')));
@@ -197,11 +222,86 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       const w = (t.textContent ?? '').length * 7.6 + 6;
       const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 12, y1: y + 3 };
       const free = !boxes.some((b) => b.x0 < box.x1 && b.x1 > box.x0 && b.y0 < box.y1 && b.y1 > box.y0);
-      t.style.display = free ? '' : 'none';
+      t.classList.toggle('hid', !free);
       if (free) boxes.push(box);
     }
-    locate.classList.toggle('on', following);
+  }
+
+  // ---- the camera: smooth moves, momentum ----
+  const MIN_W = 320;
+  const MAX_W = MAP_W * 1.05;
+  const clampView = () => {
+    view.w = Math.max(MIN_W, Math.min(MAX_W, view.w));
+    view.x = Math.max(-200, Math.min(MAP_W + 200, view.x));
+    view.y = Math.max(-200, Math.min(MAP_H + 200, view.y));
   };
+  let anim: { from: { x: number; y: number; w: number }; to: { x: number; y: number; w: number }; t0: number; ms: number } | null = null;
+  let glide: { vx: number; vy: number; last: number } | null = null;
+  let raf = 0;
+  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+  const loop = (now: number) => {
+    raf = 0;
+    if (!root.isConnected && laidK) return;
+    if (anim) {
+      const t = Math.min(1, (now - anim.t0) / anim.ms);
+      const e = ease(t);
+      // Zoom moves in log space, so going in and out feels even.
+      view.w = Math.exp(Math.log(anim.from.w) + (Math.log(anim.to.w) - Math.log(anim.from.w)) * e);
+      view.x = anim.from.x + (anim.to.x - anim.from.x) * e;
+      view.y = anim.from.y + (anim.to.y - anim.from.y) * e;
+      if (t >= 1) anim = null;
+      apply(!anim);
+    } else if (glide) {
+      const dt = Math.min(48, now - glide.last);
+      glide.last = now;
+      view.x += glide.vx * dt;
+      view.y += glide.vy * dt;
+      // A flick runs on and slows like a real map (about a third of a second to lose two thirds of its speed).
+      const decay = Math.exp(-dt / 325);
+      glide.vx *= decay;
+      glide.vy *= decay;
+      clampView();
+      if (Math.hypot(glide.vx, glide.vy) * 1000 < kNow() * 12) {
+        glide = null;
+        apply(true);
+      } else apply();
+    }
+    if (anim || glide) raf = requestAnimationFrame(loop);
+  };
+  const kickLoop = () => {
+    if (!raf) raf = requestAnimationFrame(loop);
+  };
+  /** Glide the camera to a view (eased, about a third of a second). */
+  function animateTo(x: number, y: number, w: number, ms = 380): void {
+    glide = null;
+    const to = { x, y, w: Math.max(MIN_W, Math.min(MAX_W, w)) };
+    if (!rect.width || !view.w || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      Object.assign(view, to);
+      clampView();
+      apply(true);
+      return;
+    }
+    anim = { from: { ...view }, to, t0: performance.now(), ms };
+    kickLoop();
+  }
+  /** Zoom by a factor keeping the map point under a screen point where it is. */
+  function zoomAbout(sx: number, sy: number, factor: number, animate = false): void {
+    measure();
+    const k = kNow();
+    const mx = view.x + (sx - rect.left - rect.width / 2) * k;
+    const my = view.y + (sy - rect.top - rect.height / 2) * k;
+    const w = Math.max(MIN_W, Math.min(MAX_W, view.w * factor));
+    const k2 = w / rect.width;
+    const x = mx - (sx - rect.left - rect.width / 2) * k2;
+    const y = my - (sy - rect.top - rect.height / 2) * k2;
+    following = false;
+    if (animate) animateTo(x, y, w, 300);
+    else {
+      Object.assign(view, { x, y, w });
+      clampView();
+      apply();
+    }
+  }
 
   /**
    * Place the markers for this zoom: the most important first; anything within CLUSTER_PX of a marker already
@@ -221,6 +321,8 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       }
       heads.push({ at: it.m.at, members: [it.m], g: it.g });
       it.g.style.display = '';
+      it.g.dataset.x = it.m.at.x.toFixed(1);
+      it.g.dataset.y = it.m.at.y.toFixed(1);
       it.g.setAttribute('transform', `translate(${it.m.at.x.toFixed(1)} ${it.m.at.y.toFixed(1)}) scale(${(k * (selected?.key === it.m.key ? 1.25 : 1)).toFixed(3)})`);
     }
     clusterG.innerHTML = '';
@@ -232,16 +334,14 @@ export function mapApp(d: MapAppDeps): HTMLElement {
         c.g.style.display = 'none';
         const b = document.createElementNS(NS, 'g');
         b.setAttribute('class', 'pm-cluster');
+        b.dataset.x = c.at.x.toFixed(1);
+        b.dataset.y = c.at.y.toFixed(1);
         b.setAttribute('transform', `translate(${c.at.x.toFixed(1)} ${c.at.y.toFixed(1)}) scale(${k.toFixed(3)})`);
         b.innerHTML = `<circle r="17"/><text y="5">${c.members.length}</text>`;
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           following = false;
-          view.x = c.members.reduce((n, m) => n + m.at.x, 0) / c.members.length;
-          view.y = c.members.reduce((n, m) => n + m.at.y, 0) / c.members.length;
-          view.w = Math.max(320, view.w * 0.4);
-          clampView();
-          apply();
+          animateTo(c.members.reduce((n, m) => n + m.at.x, 0) / c.members.length, c.members.reduce((n, m) => n + m.at.y, 0) / c.members.length, Math.max(MIN_W, view.w * 0.4));
         });
         clusterG.append(b);
         continue;
@@ -258,12 +358,6 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       if (free) taken.push(box);
     }
   }
-  const clampView = () => {
-    view.w = Math.max(320, Math.min(MAP_W * 1.05, view.w));
-    view.x = Math.max(-200, Math.min(MAP_W + 200, view.x));
-    view.y = Math.max(-200, Math.min(MAP_H + 200, view.y));
-  };
-
   function drawPins(): void {
     const kinds = kindsOn();
     pinG.innerHTML = '';
@@ -289,7 +383,7 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       });
       pinG.append(g);
     }
-    apply();
+    apply(true);
   }
 
   /** Zoom to the whole route, you to there, clear of the sheet. */
@@ -305,15 +399,13 @@ export function mapApp(d: MapAppDeps): HTMLElement {
     const aspect = rect.width ? rect.height / rect.width : 1.6;
     // The free part: the top 58% upright, the left 52% sideways.
     const fw = sideways() ? 0.52 : 1;
-    const fh = sideways() ? 1 : 0.58;
-    view.w = Math.max(bw / fw, bh / fh / aspect) * 1.25;
-    clampView();
-    const vh = view.w * aspect;
+    const fh = sideways() ? 1 : 1 - SHEET_H.peek - 0.08;
+    const w = Math.max(MIN_W, Math.min(MAX_W, Math.max(bw / fw, bh / fh / aspect) * 1.25));
+    const vh = w * aspect;
     const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
     const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
-    view.x = sideways() ? cx + view.w * (0.5 - fw / 2) : cx;
-    view.y = sideways() ? cy : cy + vh * (0.5 - fh / 2);
-    apply();
+    following = false;
+    animateTo(sideways() ? cx + w * (0.5 - fw / 2) : cx, sideways() ? cy : cy + vh * (0.5 - fh / 2), w, 520);
   }
 
   /**
@@ -369,21 +461,70 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       }
       if (carry >= len) carry -= len;
     }
-    routeG.innerHTML = `<polyline class="pm-route" points="${pts(path)}"/>` + chev.join('');
+    routeG.innerHTML = `<polyline class="pm-route-case" points="${pts(path)}"/><polyline class="pm-route" points="${pts(path)}"/>` + chev.join('');
     const name = place(dest).name;
     const w = Math.min(220, 18 + name.length * 8.2);
     destG.innerHTML = `<path class="pm-flagpole" d="M0 0 L0 -44"/><path class="pm-flag" d="M0 -44 L24 -37 L0 -30 Z"/><circle class="pm-destdot" r="7"/>` +
       `<g class="pm-tag dest" transform="translate(0 -70)"><rect x="${(-w / 2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="20" rx="10"/><text x="0" y="14">${esc(name.length > 24 ? `${name.slice(0, 23)}…` : name)}</text></g>`;
-    apply();
+    apply(true);
   }
 
-  // ---- the sheet ----
+  // ---- the sheet: three heights, as a maps app has (peek: just the search; half: a place; full: the list) ----
   const sheet = h('div', { class: 'pm-sheet' });
-  const grab = h('button', { class: 'pm-grab', 'aria-label': 'Pull up', onclick: () => setSheet(!sheetUp) });
-  const setSheet = (up: boolean) => {
-    sheetUp = up;
-    root.classList.toggle('sheet-up', up);
+  const grab = h('div', { class: 'pm-grab', role: 'button', 'aria-label': 'Pull up or down', tabindex: '0', onclick: () => setSheet(sheetAt === 'full' ? 'peek' : sheetAt === 'peek' ? 'half' : 'full') });
+  let sheetAt: SheetAt = 'peek';
+  const setSheet = (at: SheetAt | boolean) => {
+    sheetAt = at === true ? 'full' : at === false ? (selected ? 'half' : 'peek') : at;
+    sheetUp = sheetAt === 'full';
+    root.classList.toggle('sheet-up', sheetUp);
+    root.dataset.sheet = sheetAt;
+    sheet.style.removeProperty('height');
+    root.style.setProperty('--sheet', `${SHEET_H[sheetAt] * 100}%`);
   };
+  // Drag it by its top (the handle and the search row): it follows your finger and settles on the nearest height,
+  // or the next one the way you flicked it.
+  {
+    let start: { y: number; h: number; t: number; lastY: number; lastT: number; v: number } | null = null;
+    sheet.addEventListener('pointerdown', (e) => {
+      const target = e.target as HTMLElement;
+      if (sideways() || !(target.closest('.pm-grab') || target.closest('.pm-placehead') || (target.closest('.pm-searchrow') && !target.closest('input')))) return;
+      const total = root.getBoundingClientRect().height;
+      start = { y: e.clientY, h: sheet.getBoundingClientRect().height / total, t: performance.now(), lastY: e.clientY, lastT: performance.now(), v: 0 };
+      sheet.setPointerCapture(e.pointerId);
+      sheet.classList.add('dragging');
+    });
+    sheet.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      const total = root.getBoundingClientRect().height;
+      const now = performance.now();
+      start.v = (start.lastY - e.clientY) / Math.max(1, now - start.lastT) / total;
+      start.lastY = e.clientY;
+      start.lastT = now;
+      const f = Math.max(SHEET_H.peek * 0.8, Math.min(SHEET_H.full, start.h + (start.y - e.clientY) / total));
+      sheet.style.height = `${f * 100}%`;
+      root.style.setProperty('--sheet', `${f * 100}%`);
+    });
+    const end = (e: PointerEvent) => {
+      if (!start) return;
+      sheet.classList.remove('dragging');
+      const total = root.getBoundingClientRect().height;
+      const moved = Math.abs(e.clientY - start.y) > 6;
+      const f = start.h + (start.y - e.clientY) / total;
+      const v = start.v;
+      start = null;
+      if (!moved) return;
+      const order: SheetAt[] = ['peek', 'half', 'full'];
+      // A flick goes one step the way it was flicked; otherwise the nearest height.
+      let at = order.reduce((b, o) => (Math.abs(SHEET_H[o] - f) < Math.abs(SHEET_H[b] - f) ? o : b), 'peek' as SheetAt);
+      if (Math.abs(v) > 0.0012) {
+        const i = order.findIndex((o) => SHEET_H[o] >= f - 0.02);
+        at = v > 0 ? order[Math.min(2, Math.max(0, i))] : order[Math.max(0, (i < 0 ? 2 : i) - 1)];
+      }
+      setSheet(at);
+    };
+    sheet.addEventListener('pointerup', end);
+    sheet.addEventListener('pointercancel', end);
+  }
 
   function fillSheet(): void {
     if (selected) return fillPlace(selected);
@@ -392,7 +533,7 @@ export function mapApp(d: MapAppDeps): HTMLElement {
       query = search.value;
       list.replaceChildren(...results());
     });
-    search.addEventListener('focus', () => setSheet(true));
+    search.addEventListener('focus', () => setSheet('full'));
     const list = h('div', { class: 'pm-list' }, ...results());
     sheet.replaceChildren(grab, h('div', { class: 'pm-searchrow' }, search), list);
   }
@@ -437,9 +578,9 @@ export function mapApp(d: MapAppDeps): HTMLElement {
         dest = on ? null : m.area;
         d.setDestination(dest);
         drawRoute();
-        if (dest) fitRoute();
         fillPlace(m);
-        if (dest) setSheet(false);
+        if (dest) setSheet('peek');
+        if (dest) fitRoute();
       } }, on ? 'End route' : 'Directions', h('small', { text: on ? '' : walk.label.replace('Walk: ', '').replace(/, free, .*$/, '') })));
       // Or run it on your own (Game.startRun): free, along the streets; move to take over.
       actions.push(h('button', { class: 'pm-act', disabled: !d.calm, onclick: () => d.travel(m.area, walk) }, 'Run there', h('small', { text: d.calm ? `Free · ${riskWord(walk.risk ?? 0)}` : 'Not with a fight on' })));
@@ -453,7 +594,7 @@ export function mapApp(d: MapAppDeps): HTMLElement {
         h('div', { class: 'pm-placehead' },
           h('span', { class: 'pm-dot big', style: `background:${open ? KIND_COLOUR[m.kind] : '#48484a'}` }, h('img', { src: paintedIconUrl(KIND_ICON[m.kind]) ?? '', alt: '' })),
           h('div', {}, h('b', { text: m.label.replace(/^Yours: /, '') }), h('span', { text: `${MARKER_LABELS[m.kind]} · ${pl.district} · ${isHere ? 'You’re here' : distText(Math.hypot(m.at.x - here.x, m.at.y - here.y))}${open ? '' : ' · Locked'}` })),
-          h('button', { class: 'pm-x', 'aria-label': 'Close', onclick: () => { selected = null; drawPins(); fillSheet(); } }, '×'),
+          h('button', { class: 'pm-x', 'aria-label': 'Close', onclick: () => { selected = null; drawPins(); fillSheet(); setSheet('peek'); } }, '×'),
         ),
         actions.length ? h('div', { class: 'pm-acts' }, ...actions) : null,
         !open ? h('p', { class: 'pm-lock', text: lockReason(p, m.area) ?? 'Locked for now' }) : null,
@@ -469,27 +610,21 @@ export function mapApp(d: MapAppDeps): HTMLElement {
     );
   }
 
-  /** Bring a point into the part of the map the sheet doesn't cover. */
-  function show(at: Pt): void {
-    const r = svg.getBoundingClientRect();
-    const vh = view.w * (r.width ? r.height / r.width : 1.6);
-    if (sideways()) {
-      view.x = at.x + view.w * 0.23;
-      view.y = at.y;
-    } else {
-      view.x = at.x;
-      view.y = at.y + vh * 0.2;
-    }
-    apply();
+  /** Bring a point into the part of the map the sheet doesn't cover (gliding there). */
+  function show(at: Pt, w = view.w): void {
+    measure();
+    const vh = w * (rect.width ? rect.height / rect.width : 1.6);
+    if (sideways()) animateTo(at.x + w * 0.23, at.y, w);
+    else animateTo(at.x, at.y + vh * (SHEET_H[selected ? 'half' : sheetAt === 'full' ? 'half' : sheetAt] / 2), w);
   }
 
   function pick(m: MapMarker): void {
     selected = m;
     following = false;
-    show(m.at);
     drawPins();
     fillSheet();
-    setSheet(false);
+    setSheet('half');
+    show(m.at, Math.min(view.w, (rect.width || 360) * 1.6));
   }
 
   // ---- top: layer chips (each switches its places on or off); right: show where you are ----
@@ -510,93 +645,150 @@ export function mapApp(d: MapAppDeps): HTMLElement {
   // The location button: centres on you, close in; filled while the map is following you.
   const locate = h('button', { class: 'pm-locate on', 'aria-label': 'Show where you are', onclick: () => {
     following = true;
-    view.w = svg.getBoundingClientRect().width * 2.2;
-    show(here);
+    show(here, (rect.width || svg.getBoundingClientRect().width) * DEFAULT_K);
   } });
   locate.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.6 2.9L13.5 21z"/></svg>';
   const whereTag = h('div', { class: 'pm-where' }, h('span', { class: 'pm-where-dot' }), place(d.here.area).name);
 
   const root = h('div', { class: 'pm-app' }, h('div', { class: 'pm-mapwrap' }, svg), chips, whereTag, locate, sheet);
 
-  // ---- pan and pinch ----
+  // ---- gestures: drag with momentum, pinch about your fingers, wheel and double-tap about the pointer ----
   const touches = new Map<number, { x: number; y: number }>();
-  let pinch0 = 0;
-  let w0 = view.w;
+  let pinch: { d: number; w: number; mx: number; my: number } | null = null;
   let moved = false;
+  let trail: { x: number; y: number; t: number }[] = [];
+  let lastTap = { t: 0, x: 0, y: 0 };
+  const centroid = () => {
+    const v = [...touches.values()];
+    return { x: v.reduce((n, q) => n + q.x, 0) / v.length, y: v.reduce((n, q) => n + q.y, 0) / v.length };
+  };
+  const startPinch = () => {
+    const [a, b] = [...touches.values()];
+    const c = centroid();
+    const k = kNow();
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), w: view.w, mx: view.x + (c.x - rect.left - rect.width / 2) * k, my: view.y + (c.y - rect.top - rect.height / 2) * k };
+  };
   svg.addEventListener('pointerdown', (e) => {
     svg.setPointerCapture(e.pointerId);
+    measure();
+    anim = null;
+    glide = null;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moved = false;
-    if (touches.size === 2) {
-      const [a, b] = [...touches.values()];
-      pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
-      w0 = view.w;
-    }
+    trail = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+    if (touches.size === 2) startPinch();
   });
   svg.addEventListener('pointermove', (e) => {
     const t = touches.get(e.pointerId);
     if (!t) return;
-    const r = svg.getBoundingClientRect();
+    const k = kNow();
     if (touches.size === 1) {
-      const k = view.w / r.width;
       const dx = e.clientX - t.x;
       const dy = e.clientY - t.y;
-      if (Math.abs(dx) + Math.abs(dy) > 3) {
+      if (!moved && Math.abs(e.clientX - trail[0].x) + Math.abs(e.clientY - trail[0].y) > 6) {
         moved = true;
         following = false;
       }
-      view.x -= dx * k;
-      view.y -= dy * k;
+      if (moved) {
+        view.x -= dx * k;
+        view.y -= dy * k;
+      }
+      trail.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (trail.length > 6) trail.shift();
     }
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) {
+    if (touches.size === 2 && pinch) {
       const [a, b] = [...touches.values()];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch0 > 0) view.w = (w0 * pinch0) / dist;
+      const c = centroid();
+      view.w = Math.max(MIN_W, Math.min(MAX_W, (pinch.w * pinch.d) / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y))));
+      // The map point that was under your fingers stays under them (pinch and drag together).
+      const k2 = view.w / rect.width;
+      view.x = pinch.mx - (c.x - rect.left - rect.width / 2) * k2;
+      view.y = pinch.my - (c.y - rect.top - rect.height / 2) * k2;
       moved = true;
+      following = false;
     }
     clampView();
     apply();
   });
   const up = (e: PointerEvent) => {
+    const wasPinch = touches.size === 2;
     touches.delete(e.pointerId);
-    if (touches.size < 2) pinch0 = 0;
+    if (touches.size === 1 && wasPinch) {
+      // One finger left after a pinch: carry on dragging from where it is, no jump.
+      pinch = null;
+      trail = [];
+      return;
+    }
+    if (touches.size) return;
+    pinch = null;
+    if (moved && trail.length >= 2 && !wasPinch) {
+      const a = trail[0];
+      const b = trail[trail.length - 1];
+      const dt = b.t - a.t;
+      if (dt > 0 && performance.now() - b.t < 80) {
+        const k = kNow();
+        glide = { vx: (-(b.x - a.x) / dt) * k, vy: (-(b.y - a.y) / dt) * k, last: performance.now() };
+        kickLoop();
+        return;
+      }
+    }
+    apply(true);
+    // A quick second tap in the same spot zooms in there (touch has no dblclick worth trusting).
+    if (!moved && e.pointerType === 'touch') {
+      const now = performance.now();
+      if (now - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        zoomAbout(e.clientX, e.clientY, 0.5, true);
+        lastTap.t = 0;
+      } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
   };
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
   svg.addEventListener('click', () => {
     if (moved) return;
-    // A tap on the map (not a pin) closes what's open.
+    // A tap on the map (not a pin) closes what's open and drops the sheet.
     if (selected) {
       selected = null;
       drawPins();
       fillSheet();
     }
-    setSheet(false);
+    setSheet('peek');
   });
+  // A mouse wheel or trackpad: smooth zoom about the pointer.
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
-    view.w *= e.deltaY > 0 ? 1.12 : 0.89;
-    clampView();
-    apply();
+    zoomAbout(e.clientX, e.clientY, Math.exp(Math.max(-0.5, Math.min(0.5, e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0022)))));
+    clearTimeout(wheelEnd);
+    wheelEnd = window.setTimeout(() => apply(true), 140);
   }, { passive: false });
-  svg.addEventListener('dblclick', () => {
-    view.w *= 0.6;
-    clampView();
-    apply();
-  });
+  let wheelEnd = 0;
+  svg.addEventListener('dblclick', (e) => zoomAbout(e.clientX, e.clientY, 0.5, true));
 
   drawPins();
   drawRoute();
   const first = d.select ? all.find((m) => m.area === d.select) : null;
+  setSheet('peek');
   if (first) pick(first);
   else fillSheet();
-  // Size the view once the phone has laid it out, and whenever it changes.
+  // Size the view once the phone has laid it out, then fly in to you (or the place asked for).
   requestAnimationFrame(() => {
-    apply();
-    if (selected) show(selected.at);
-    else show(here);
+    measure();
+    if (!rect.width) return;
+    const w = rect.width * DEFAULT_K;
+    if (selected) {
+      Object.assign(view, { x: selected.at.x, y: selected.at.y, w: w * 2 });
+      apply(true);
+      show(selected.at, w * 0.75);
+    } else {
+      Object.assign(view, { x: here.x, y: here.y, w: w * 2.2 });
+      apply(true);
+      show(here, w);
+    }
   });
-  new ResizeObserver(() => apply()).observe(svg);
+  new ResizeObserver(() => {
+    measure();
+    apply(true);
+  }).observe(svg);
   return root;
 }

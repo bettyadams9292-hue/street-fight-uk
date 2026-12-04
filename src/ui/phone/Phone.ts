@@ -332,6 +332,8 @@ export class Phone {
   private render(): void {
     if (this.app === 'embed') return;
     this.picked = null;
+    // Maps takes the whole screen (the phone grows to fill it, like a maps app in the hand); everything else is the phone.
+    this.el.classList.toggle('full', this.app === 'map');
     if (this.app === 'map') return this.renderMap();
     if (this.app === 'wiki') return this.renderWiki();
     if (this.app === 'radio') return this.renderRadio();
