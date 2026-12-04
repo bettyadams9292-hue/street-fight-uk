@@ -37,6 +37,7 @@ import { defaultPortfolio, sanitisePortfolio, type PortfolioSave } from '../real
 import { defaultFirms, sanitiseFirms, type FirmsSave } from '../business/firms';
 import { repPrice, sanitiseRep, sanitiseRumours, type RumoursSave } from './reputation';
 import { defaultRadio, sanitiseRadio, type RadioSave } from '../radio/state';
+import { defaultPhone, sanitisePhone, type PhoneSave } from './phoneApps';
 import { newJobs, sanitiseJobs, type JobsSave } from '../jobs/save';
 import {
   GEAR_IDS,
@@ -208,6 +209,8 @@ export interface GameSave {
   rumours?: RumoursSave;
   /** CaliLabs FM: the radio clock, favourites, your playback and your radios (radio/state.ts). */
   radio?: RadioSave;
+  /** The apps on your phone (progress/phoneApps.ts). */
+  phone?: PhoneSave;
   /** The record of big money in and out (jewellery, property, rent). */
   finance: FinanceSave;
   /** Boss rewards that didn't fit in your pockets: they wait on the ground where they fell until you take them. */
@@ -282,6 +285,7 @@ export function newSave(character: PlayerCharacter): GameSave {
     portfolio: defaultPortfolio(),
     firms: defaultFirms(),
     radio: defaultRadio(),
+    phone: defaultPhone(),
     finance: defaultFinance(),
     bossLoot: [],
     savedAt: new Date().toISOString(),
@@ -380,6 +384,7 @@ export function sanitiseSave(raw: unknown): GameSave | null {
     rep: sanitiseRep(r.rep),
     rumours: sanitiseRumours(r.rumours),
     radio: sanitiseRadio(r.radio),
+    phone: sanitisePhone(r.phone),
     firms: sanitiseFirms(r.firms, typeof r.playTime === 'number' && Number.isFinite(r.playTime) && r.playTime >= 0 ? r.playTime : 0),
     finance: sanitiseFinance(r.finance),
     bossLoot: [],

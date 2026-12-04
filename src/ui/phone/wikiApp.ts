@@ -31,7 +31,7 @@ export interface WikiDeps {
   tech: (style: string) => number;
 }
 
-const ARTICLES: { id: Exclude<WikiPage, 'index'>; title: string; blurb: string }[] = [
+export const ARTICLES: { id: Exclude<WikiPage, 'index'>; title: string; blurb: string }[] = [
   { id: 'controls', title: 'Controls', blurb: 'Every button: moving, fighting, getting about.' },
   { id: 'moves', title: 'Moves', blurb: 'Your styles: single hits, specials, combos, the finisher.' },
   { id: 'fighting', title: 'Fighting', blurb: 'Blocking, parries, staggers, finishers and pussying out.' },

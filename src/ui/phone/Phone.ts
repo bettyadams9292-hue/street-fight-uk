@@ -26,9 +26,10 @@ import { ARREST_HEAT } from '../../world/robbery';
 import { coolPrice, gearBackPrice } from '../../progress/cops';
 import { COMPANIONS } from '../../companions/companions';
 import { kerriganCool, kerriganGearBack, seizedValue, type Favour } from '../../world/custody';
-import { wikiApp, type WikiDeps, type WikiPage } from './wikiApp';
+import { type WikiDeps, type WikiPage } from './wikiApp';
+import { browserApp, newBrowser, type BrowserState, type BrowserView } from './browserApp';
+import { APP, APPS, STORE_APPS, downloadMs, install, installed, uninstall, type AppKey } from '../../progress/phoneApps';
 import { CONTACT_IDS, CONTACTS, contactOpen, failJob, objectiveOf, standingWith, tierOf, timeLeft, type ActiveJob } from '../../jobs/jobs';
-import type { Device } from '../moveList';
 
 export interface PhoneMessage {
   text: string;
@@ -81,7 +82,7 @@ export interface PhoneDeps {
   radio(): RadioController;
 }
 
-export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'wiki' | 'firms' | 'radio';
+export type AppId = 'home' | 'messages' | 'cabs' | 'bank' | 'store' | 'jobs' | 'heat' | 'house' | 'embed' | 'map' | 'browser' | 'firms' | 'radio';
 
 interface AppDef {
   id: string;
@@ -125,6 +126,8 @@ export function nearest(all: HTMLElement[], from: HTMLElement, dir: 'up' | 'down
   }
   return best;
 }
+/** Kept along the bottom of the home screen, as a phone's dock. */
+const DOCK: readonly AppKey[] = ['messages', 'map', 'browser', 'store'];
 const money = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 
 export class Phone {
@@ -132,8 +135,17 @@ export class Phone {
   private screen: HTMLElement;
   private clock: HTMLElement;
   private app: AppId = 'home';
-  private wikiPage: WikiPage = 'index';
-  private wikiState: { device?: Device; q?: string } = {};
+  /** Surf: its history and where you were, kept while the phone's away. */
+  private browser: BrowserState = newBrowser();
+  private browserView: BrowserView | null = null;
+  /** CaliStore: the list, or one app's page. */
+  private storePage: AppKey | 'bank:califax' | 'bank:lloyds' | null = null;
+  /** Apps downloading now (real time; the phone pauses play). */
+  private downloads = new Map<string, { t0: number; ms: number }>();
+  private dlRaf = 0;
+  /** Holding an icon on the home screen: icons wobble and can be taken off. */
+  private editing = false;
+  private holdTimer = 0;
   private openNow = false;
   private clockTimer = 0;
   /** Stops watching the hosted app view's width. */
@@ -219,7 +231,9 @@ export class Phone {
   /** Back: an app goes back to the home screen; the home screen puts the phone away. */
   back(): void {
     if (this.app === 'embed' && this.d.hosting()) this.d.closeHosted();
-    else if (this.app === 'wiki' && this.wikiPage !== 'index') this.wikiGo('index');
+    else if (this.app === 'browser' && this.browserView?.back()) return;
+    else if (this.app === 'store' && this.storePage) ((this.storePage = null), this.render());
+    else if (this.app === 'home' && this.editing) this.setEditing(false);
     else if (this.app !== 'home') this.go('home');
     else this.close();
   }
@@ -253,6 +267,7 @@ export class Phone {
 
   private go(app: AppId): void {
     this.d.sound('tap');
+    if (app !== 'home') this.editing = false;
     if (app !== 'embed') {
       this.d.host(null);
       this.unwatch();
@@ -336,45 +351,51 @@ export class Phone {
     // In an app the phone comes to the middle of the screen and grows; on its home screen it sits in the corner.
     this.el.classList.toggle('full', this.app !== 'home');
     if (this.app === 'map') return this.renderMap();
-    if (this.app === 'wiki') return this.renderWiki();
+    if (this.app === 'browser') return this.renderBrowser();
     if (this.app === 'radio') return this.renderRadio();
     const view = this.app === 'home' ? this.homeScreen() : this.appScreen(this.app);
     this.screen.replaceChildren(view);
     this.screen.dataset.app = this.app;
   }
 
-  /** Open the phone straight on a GraftWiki article (the pause menu's Controls and Moves). */
+  /** Open the phone straight on a GraftWiki article (the pause menu's Controls and Moves): Surf, on graftwiki.co.uk. */
   openWiki(page: WikiPage): void {
-    this.wikiPage = page;
-    this.wikiState = {};
-    if (this.openNow) this.go('wiki');
-    else this.open('wiki');
+    this.openUrl(page === 'index' ? 'graftwiki.co.uk' : `graftwiki.co.uk/wiki/${page}`);
   }
 
-  /** GraftWiki: articles under the phone's bar; Back goes to the contents, then home. */
-  private renderWiki(): void {
-    const page = this.wikiPage;
-    const view = h(
-      'div',
-      { class: 'ph-appview view-wiki' },
-      h('div', { class: 'ph-bar' },
-        h('button', { class: 'ph-back', 'aria-label': 'Back', onclick: () => (page === 'index' ? this.go('home') : this.wikiGo('index')) }, h('img', { src: ICON('arrow_left'), alt: '' })),
-        h('b', { text: 'GraftWiki' }),
-      ),
-      h('div', { class: 'ph-body wk-body' }, wikiApp(this.d.wiki, page, (p) => this.wikiGo(p), this.wikiState)),
-    );
+  /** Open Surf on a page (from Messages, Heat's "How heat works", the pause menu). */
+  openUrl(url: string): void {
+    this.browser.history = this.browser.history.slice(0, this.browser.at + 1);
+    this.browser.history.push({ url, scroll: 0 });
+    this.browser.at = this.browser.history.length - 1;
+    this.browserView = null;
+    if (this.openNow) this.go('browser');
+    else this.open('browser');
+  }
+
+  /** Surf: the browser keeps its page (and the page its scroll) when the phone refreshes under it. */
+  private renderBrowser(): void {
+    if (this.browserView && this.screen.contains(this.browserView.el)) return;
+    this.browserView = browserApp({
+      progress: () => this.d.progress()!,
+      wiki: this.d.wiki,
+      radio: () => this.d.radio(),
+      openApp: (id) => this.openApp(id),
+      sound: () => this.d.sound('tap'),
+    }, this.browser);
+    const view = h('div', { class: 'ph-appview view-browser' }, this.browserView.el);
     this.screen.replaceChildren(view);
-    this.screen.dataset.app = 'wiki';
+    this.screen.dataset.app = 'browser';
   }
 
-  private wikiGo(p: WikiPage): void {
-    this.d.sound('tap');
-    const keepScroll = p === this.wikiPage;
-    const y = (this.screen.querySelector('.wk-body') as HTMLElement | null)?.scrollTop ?? 0;
-    this.wikiPage = p;
-    this.renderWiki();
-    const body = this.screen.querySelector('.wk-body') as HTMLElement | null;
-    if (body) body.scrollTop = keepScroll ? y : 0;
+  /** Open an app by its key, or its page in CaliStore when it isn't on the phone. */
+  private openApp(id: AppKey): void {
+    const p = this.d.progress()!;
+    if (!installed(p, id)) {
+      this.storePage = id;
+      return this.go('store');
+    }
+    this.appDefs().find((a) => a.id === id)?.open();
   }
 
   /** CaliLabs FM: its own tabs under the phone's bar, live lines that tick while it's open. */
@@ -418,25 +439,49 @@ export class Phone {
 
   // ---- home screen ---------------------------------------------------------------------------
 
-  private apps(): AppDef[] {
+  /** Every app the phone knows how to open, installed or not. */
+  private appDefs(): (AppDef & { id: AppKey })[] {
     const unread = () => this.d.unread();
-    return [
-      { id: 'messages', name: 'Messages', icon: 'bell', open: () => this.go('messages'), badge: unread },
-      { id: 'map', name: 'Maps', icon: 'map', open: () => this.go('map') },
-      { id: 'cabs', name: 'Cabs', icon: 'car_hatch', open: () => this.go('cabs') },
-      ...this.bankApp(),
-      { id: 'jobs', name: 'Jobs', icon: 'target_skull', open: () => this.go('jobs') },
-      { id: 'heat', name: 'Heat', icon: 'police', open: () => ((this.kerriganSaid = ''), this.go('heat')) },
-      ...(firmsOpen(this.d.progress()!) ? [{ id: 'firms', name: 'Business', icon: 'briefcase', open: () => ((this.firmSaid = ''), this.go('firms')) }] : []),
-      { id: 'crew', name: 'Crew', icon: 'crew', open: () => this.launch(() => this.d.openMe('crew'), 'Crew') },
-      { id: 'me', name: 'Me', icon: 'fist', open: () => this.launch(() => this.d.openMe('character'), 'Me') },
-      { id: 'house', name: 'Home', icon: 'house', open: () => this.go('house') },
-      { id: 'radio', name: 'CaliLabs FM', icon: 'calilabs_fm', open: () => ((this.d.radio().notice = ''), this.go('radio')) },
-      { id: 'wiki', name: 'GraftWiki', icon: 'info', open: () => ((this.wikiPage = 'index'), this.go('wiki')) },
-      { id: 'settings', name: 'Settings', icon: 'gear', open: () => this.launch(() => this.d.openSettings(), 'Settings') },
-      // The store, with a dot until there's a bank on the phone.
-      { id: 'store', name: 'CaliStore', icon: 'download', open: () => this.go('store'), badge: () => (this.d.progress()?.save.bank ? 0 : 1) },
-    ];
+    const open: Record<AppKey, () => void> = {
+      messages: () => this.go('messages'),
+      map: () => this.go('map'),
+      browser: () => this.go('browser'),
+      store: () => ((this.storePage = null), this.go('store')),
+      settings: () => this.launch(() => this.d.openSettings(), 'Settings'),
+      me: () => this.launch(() => this.d.openMe('character'), 'Me'),
+      cabs: () => this.go('cabs'),
+      jobs: () => this.go('jobs'),
+      crew: () => this.launch(() => this.d.openMe('crew'), 'Crew'),
+      heat: () => ((this.kerriganSaid = ''), this.go('heat')),
+      radio: () => ((this.d.radio().notice = ''), this.go('radio')),
+      house: () => this.go('house'),
+      firms: () => ((this.firmSaid = ''), this.go('firms')),
+    };
+    return APPS.map((a) => ({
+      id: a.id, name: a.name, icon: a.icon, open: open[a.id],
+      badge: a.id === 'messages' ? unread : a.id === 'store' ? () => this.storeDot() : undefined,
+    }));
+  }
+
+  /** The store's dot: no bank yet, or something you'll want that isn't on the phone. */
+  private storeDot(): number {
+    const p = this.d.progress();
+    if (!p) return 0;
+    return (p.save.bank ? 0 : 1) + (firmsOpen(p) && !installed(p, 'firms') ? 1 : 0);
+  }
+
+  /** On the home screen: what's installed (the Business app only once there are leases), and your bank's app. */
+  private apps(): AppDef[] {
+    const p = this.d.progress()!;
+    const defs = this.appDefs().filter((a) => !DOCK.includes(a.id) && (installed(p, a.id) || this.downloads.has(a.id)) && (a.id !== 'firms' || firmsOpen(p)));
+    const bank = this.bankApp();
+    const i = defs.findIndex((a) => a.id === 'cabs');
+    defs.splice(i < 0 ? 0 : i + 1, 0, ...(bank as (AppDef & { id: AppKey })[]));
+    return defs;
+  }
+
+  private dock(): AppDef[] {
+    return this.appDefs().filter((a) => DOCK.includes(a.id));
   }
 
   /** Your bank's own app, once you've picked one in the store. */
@@ -448,31 +493,143 @@ export class Phone {
   private homeScreen(): HTMLElement {
     const p = this.d.progress()!;
     const c = clockOf(p);
+    const icon = (a: AppDef) => {
+      const n = a.badge?.() ?? 0;
+      const dl = this.downloads.get(a.id);
+      const removable = (STORE_APPS as readonly string[]).includes(a.id) && !dl;
+      const el = h('button', { class: `ph-app app-${a.id}${dl ? ' dl' : ''}`, 'data-app': a.id, onclick: () => {
+        if (this.editing || dl) return;
+        a.open();
+      } },
+        h('span', { class: `ph-appicon${a.img ? ' logo' : ''}`, style: a.tint ? `background:${a.tint}` : '' },
+          h('img', { src: a.img ?? ICON(a.icon), alt: '', draggable: 'false' }),
+          n && !dl ? h('span', { class: 'ph-badge', text: String(Math.min(n, 9)) }) : null,
+          dl ? h('span', { class: 'ph-dlpie', 'data-dl': a.id }) : null,
+          removable ? h('span', { class: 'ph-minus', role: 'button', 'aria-label': `Remove ${a.name}`, onclick: (e: Event) => (e.stopPropagation(), this.askRemove(a.id as AppKey)) }) : null,
+        ),
+        h('span', { class: 'ph-appname', text: dl ? (this.dlPct(a.id) < 1 ? 'Loading…' : 'Installing…') : a.name }),
+      );
+      // Hold an icon to take apps off (as a real phone does).
+      const cancel = () => clearTimeout(this.holdTimer);
+      el.addEventListener('pointerdown', () => {
+        cancel();
+        this.holdTimer = window.setTimeout(() => this.setEditing(true), 550);
+      });
+      el.addEventListener('pointerup', cancel);
+      el.addEventListener('pointerleave', cancel);
+      el.addEventListener('pointercancel', cancel);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      return el;
+    };
     return h(
       'div',
-      { class: 'ph-home' },
+      { class: `ph-home${this.editing ? ' editing' : ''}`, onclick: (e: Event) => {
+        if (this.editing && !(e.target as HTMLElement).closest('.ph-app, .ph-done, .ph-sheet')) this.setEditing(false);
+      } },
+      this.editing ? h('button', { class: 'ph-done', onclick: () => this.setEditing(false), text: 'Done' }) : null,
       h('div', { class: 'ph-lock' },
         h('div', { class: 'ph-bigtime', text: timeText(c) }),
         h('div', { class: 'ph-date', text: `${dayName(c)}, day ${dayOf(c)}` }),
         h('div', { class: 'ph-widget' }, h('span', { text: 'On you' }), h('b', { text: money(p.save.cash.pocket) }), ...(p.save.bank ? [h('span', { text: 'Bank' }), h('b', { text: money(p.save.cash.bank) })] : [])),
       ),
-      h('div', { class: 'ph-grid' },
-        ...this.apps().map((a) => {
-          const n = a.badge?.() ?? 0;
-          return h('button', { class: `ph-app app-${a.id}`, onclick: a.open },
-            h('span', { class: `ph-appicon${a.img ? ' logo' : ''}`, style: a.tint ? `background:${a.tint}` : '' }, h('img', { src: a.img ?? ICON(a.icon), alt: '', draggable: 'false' }), n ? h('span', { class: 'ph-badge', text: String(Math.min(n, 9)) }) : null),
-            h('span', { class: 'ph-appname', text: a.name }),
-          );
-        }),
+      h('div', { class: 'ph-side' },
+        h('div', { class: 'ph-grid' }, ...this.apps().map(icon)),
+        h('div', { class: 'ph-dock' }, ...this.dock().map(icon)),
       ),
       h('div', { class: 'ph-os', text: 'CaliLabsOS' }),
     );
   }
 
+  private setEditing(on: boolean): void {
+    if (this.editing === on) return;
+    this.editing = on;
+    if (this.app === 'home') this.render();
+  }
+
+  /** "Remove Jobs?": a sheet over the home screen. Nothing's lost: the app's data is in the save. */
+  private askRemove(id: AppKey): void {
+    const home = this.screen.querySelector('.ph-home');
+    if (!home) return;
+    home.querySelector('.ph-sheet')?.remove();
+    const sheet = h('div', { class: 'ph-sheet' },
+      h('div', { class: 'ph-sheet-card' },
+        h('span', { class: 'ph-appicon' }, h('img', { src: ICON(APP[id].icon), alt: '' })),
+        h('b', { text: `Remove “${APP[id].name}”?` }),
+        h('p', { text: 'It comes off your phone. Get it again any time from CaliStore: nothing in it is lost.' }),
+        h('button', { class: 'ph-sheet-btn danger', onclick: () => {
+          const el = this.screen.querySelector(`.ph-app[data-app="${id}"]`);
+          sheet.remove();
+          el?.classList.add('going');
+          window.setTimeout(() => {
+            if (uninstall(this.d.progress()!, id)) this.d.saved();
+            this.render();
+          }, 260);
+        } }, 'Remove app'),
+        h('button', { class: 'ph-sheet-btn', onclick: () => sheet.remove() }, 'Cancel'),
+      ),
+    );
+    home.append(sheet);
+  }
+
+  // ---- downloads ---------------------------------------------------------------------------------
+
+  private dlPct(id: string): number {
+    const d = this.downloads.get(id);
+    return d ? Math.min(1, (Date.now() - d.t0) / d.ms) : 1;
+  }
+
+  /** Get an app: it goes on the phone now, and downloads on screen (store button and home icon fill a ring). */
+  private getApp(id: AppKey | 'bank:califax' | 'bank:lloyds'): void {
+    const p = this.d.progress()!;
+    if (id.startsWith('bank:')) {
+      const bank = id.slice(5) as 'califax' | 'lloyds';
+      if (!chooseBank(p, bank)) return;
+      this.downloads.set(id, { t0: Date.now(), ms: 2200 });
+    } else {
+      if (!install(p, id as AppKey)) return;
+      this.downloads.set(id, { t0: Date.now(), ms: downloadMs(id as AppKey) });
+    }
+    this.d.saved();
+    this.d.sound('tap');
+    this.render();
+    this.tickDownloads();
+  }
+
+  private tickDownloads(): void {
+    if (this.dlRaf) return;
+    const step = () => {
+      this.dlRaf = 0;
+      let done = false;
+      for (const [id] of this.downloads) {
+        const pct = this.dlPct(id);
+        this.screen.querySelectorAll<HTMLElement>(`[data-dl="${id}"]`).forEach((el) => el.style.setProperty('--pct', String(pct)));
+        // The last stretch reads "Installing…" on the home screen.
+        if (pct >= 0.85) this.screen.querySelectorAll<HTMLElement>(`.ph-app[data-app="${id}"] .ph-appname`).forEach((e) => (e.textContent = 'Installing…'));
+        if (pct >= 1) {
+          this.downloads.delete(id);
+          this.justDone.add(id.startsWith('bank:') ? 'bank' : id);
+          done = true;
+        }
+      }
+      if (done && this.openNow && (this.app === 'home' || this.app === 'store')) {
+        this.render();
+        // The new icon pops in.
+        this.screen.querySelectorAll('.ph-app').forEach((e) => {
+          const id = (e as HTMLElement).dataset.app;
+          if (id && this.justDone.has(id)) e.classList.add('arrived');
+        });
+        this.justDone.clear();
+      }
+      if (this.downloads.size) this.dlRaf = requestAnimationFrame(step);
+    };
+    this.dlRaf = requestAnimationFrame(step);
+  }
+  private justDone = new Set<string>();
+
   // ---- apps --------------------------------------------------------------------------------------
 
   private appScreen(app: AppId): HTMLElement {
-    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', wiki: 'GraftWiki', firms: 'Business', radio: 'CaliLabs FM' };
+    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', browser: 'Surf', firms: 'Business', radio: 'CaliLabs FM' };
     const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : app === 'firms' ? this.firms() : this.house();
     return h(
       'div',
@@ -584,7 +741,7 @@ export class Phone {
     out.push(...this.kerrigan(names));
     if (!names.length) out.push(h('p', { class: 'ph-empty', text: 'Nobody’s looking for you. Yet.' }));
     for (const d of names) out.push(card(d));
-    out.push(h('button', { class: 'ph-link', onclick: () => ((this.wikiPage = 'heat'), this.go('wiki')) , text: 'How heat works' }));
+    out.push(h('button', { class: 'ph-link', onclick: () => this.openUrl('graftwiki.co.uk/wiki/heat'), text: 'How heat works' }));
     return out;
   }
 
@@ -632,38 +789,42 @@ export class Phone {
     return out;
   }
 
-  /** CaliStore: the two banks' apps. Getting one opens your account there (or moves it). */
+  /** CaliStore: the phone's app store. Apps download with a ring and land on the home screen; the banks' apps
+   * open your account there (or move it); CaliLabs' own earbuds are sold here too. */
   private store(): HTMLElement[] {
     const p = this.d.progress()!;
+    if (this.storePage) return this.storeDetail(this.storePage);
     const mine = p.save.bank;
-    const out: HTMLElement[] = [
-      h('div', { class: 'ph-store-head' }, h('b', { text: mine ? 'Banking' : 'Pick your bank' }), h('span', { text: mine ? 'Move your account any time. It’s free.' : 'Your money, your machines. One account, on your phone.' })),
-    ];
-    for (const id of ['califax', 'lloyds'] as const) {
-      const b = BANKS[id];
-      const pitch = BANK_PITCH[id];
-      const yours = mine === id;
-      out.push(h('div', { class: `ph-storeapp${yours ? ' yours' : ''}` },
-        h('span', { class: 'ph-appicon logo', style: `background:${b.bg}` }, h('img', { src: b.logo ?? ICON('coins'), alt: '', draggable: 'false' })),
-        h('div', { class: 'ph-what' }, h('b', { text: b.name }), h('span', { text: pitch.tagline })),
-        h('button', { class: 'ph-btn get', onclick: () => {
-          if (yours) return this.go('bank');
-          if (!chooseBank(p, id)) return;
-          this.d.saved();
-          this.d.sound('tap');
-          this.app = 'bank';
-          this.render();
-        } }, yours ? 'Open' : mine ? 'Switch' : 'Get'),
-        h('ul', { class: 'ph-perks' }, ...pitch.perks.map((t) => h('li', { text: t }))),
+    const apps = STORE_APPS.filter((id) => id !== 'firms' || firmsOpen(p));
+    // The pick: the first thing you haven't got (your bank first, then the station, then the rest).
+    const pickId = !mine ? 'bank:califax' : apps.find((id) => !installed(p, id));
+    const out: HTMLElement[] = [];
+    if (pickId) {
+      const info = this.storeInfo(pickId);
+      out.push(h('div', { class: `cs-pick ${pickId.replace(':', '-')}`, role: 'button', tabindex: '0', onclick: () => ((this.storePage = pickId), this.render()) },
+        h('span', { class: 'cs-pick-k', text: !mine ? 'Start here' : 'Editors’ pick' }),
+        h('b', { class: 'cs-pick-t', text: info.headline }),
+        h('div', { class: 'cs-row in' }, this.storeIcon(pickId), h('div', { class: 'cs-what' }, h('b', { text: info.name }), h('span', { text: info.tagline })), this.getButton(pickId)),
       ));
     }
+    const section = (title: string, ids: (AppKey | 'bank:califax' | 'bank:lloyds')[]) => {
+      out.push(h('h3', { class: 'cs-h', text: title }));
+      out.push(h('div', { class: 'cs-list' }, ...ids.map((id) => {
+        const info = this.storeInfo(id);
+        return h('div', { class: 'cs-row', role: 'button', tabindex: '0', onclick: () => ((this.storePage = id), this.d.sound('tap'), this.render()) },
+          this.storeIcon(id), h('div', { class: 'cs-what' }, h('b', { text: info.name }), h('span', { text: info.tagline })), this.getButton(id));
+      })));
+    };
+    section('Banking', ['bank:califax', 'bank:lloyds']);
+    section('Apps for your phone', apps);
     // CaliLabs' own kit: the earbuds the radio app plays through, delivered (pockets, or the stash if they're full).
     const owned = p.owns('calipods');
-    out.push(h('div', { class: 'ph-store-head' }, h('b', { text: 'CaliLabs accessories' }), h('span', { text: 'Made for your phone.' })));
-    out.push(h('div', { class: 'ph-storeapp' },
+    out.push(h('h3', { class: 'cs-h', text: 'CaliLabs accessories' }));
+    out.push(h('div', { class: 'cs-list' }, h('div', { class: 'cs-row' },
       h('span', { class: 'ph-appicon logo', style: 'background:#141416' }, h('img', { src: ICON('calilabs_fm'), alt: '', draggable: 'false' })),
-      h('div', { class: 'ph-what' }, h('b', { text: `CaliPods · £${CALIPODS_PRICE}` }), h('span', { text: owned ? 'You’ve got a pair. Wear them (Earbuds slot) to listen.' : 'Wireless earbuds. CaliLabs FM and your music, wherever you go.' })),
-      h('button', { class: 'ph-btn get', disabled: owned, onclick: () => {
+      h('div', { class: 'cs-what' }, h('b', { text: 'CaliPods' }), h('span', { text: owned ? 'You’ve got a pair. Wear them (Earbuds slot) to listen.' : 'Wireless earbuds for CaliLabs FM and your music.' })),
+      h('button', { class: 'cs-get price', disabled: owned, onclick: (e: Event) => {
+        e.stopPropagation();
         if (!p.pay(CALIPODS_PRICE)) {
           this.storeSaid = `£${CALIPODS_PRICE}: not enough on you or in your account.`;
           return this.render();
@@ -674,10 +835,74 @@ export class Phone {
         this.d.saved();
         this.d.sound('tap');
         this.render();
-      } }, owned ? 'Owned' : 'Buy'),
-    ));
+      } }, owned ? 'Owned' : `£${CALIPODS_PRICE}`),
+    )));
     if (this.storeSaid) out.push(h('p', { class: 'ph-small ph-said', text: this.storeSaid }));
     return out;
+  }
+
+  private storeInfo(id: AppKey | 'bank:califax' | 'bank:lloyds'): { name: string; tagline: string; headline: string; dev: string; category: string; size: number; rating: number; ratings: string; about: string; does: string[] } {
+    if (id.startsWith('bank:')) {
+      const b = BANKS[id.slice(5) as 'califax' | 'lloyds'];
+      const pitch = BANK_PITCH[b.id];
+      return { name: b.name, tagline: pitch.tagline, headline: 'Open a bank account in a minute', dev: b.name, category: 'Finance', size: 84, rating: b.id === 'califax' ? 4.6 : 4.5, ratings: b.id === 'califax' ? '284K' : '197K', about: `${pitch.tagline} Getting the app opens your account; switching banks is free.`, does: pitch.perks };
+    }
+    const a = APP[id as AppKey];
+    const headlines: Partial<Record<AppKey, string>> = { radio: 'The sound of the streets, live', heat: 'Know how hot it is before you go', house: 'Your house, from your phone', firms: 'Be your own boss', jobs: 'Work that pays cash', cabs: 'Get there in a Duber', crew: 'Keep your crew close' };
+    return { name: a.name, tagline: a.tagline, headline: headlines[a.id] ?? a.tagline, dev: a.dev, category: a.category, size: a.sizeMb, rating: a.rating, ratings: a.ratings, about: a.about, does: a.does };
+  }
+
+  private storeIcon(id: AppKey | 'bank:califax' | 'bank:lloyds', big = false): HTMLElement {
+    if (id.startsWith('bank:')) {
+      const b = BANKS[id.slice(5) as 'califax' | 'lloyds'];
+      return h('span', { class: `ph-appicon logo${big ? ' big' : ''}`, style: `background:${b.bg}` }, h('img', { src: b.logo ?? ICON('coins'), alt: '', draggable: 'false' }));
+    }
+    return h('span', { class: `ph-appicon${big ? ' big' : ''}` }, h('img', { src: ICON(APP[id as AppKey].icon), alt: '', draggable: 'false' }));
+  }
+
+  /** Get / a filling ring while it downloads / Open (Switch for the other bank). */
+  private getButton(id: AppKey | 'bank:califax' | 'bank:lloyds'): HTMLElement {
+    const p = this.d.progress()!;
+    if (this.downloads.has(id)) {
+      const ring = h('span', { class: 'cs-ring', 'data-dl': id, role: 'progressbar', 'aria-label': 'Downloading' }, h('i', {}));
+      ring.style.setProperty('--pct', String(this.dlPct(id)));
+      return ring;
+    }
+    const isBank = id.startsWith('bank:');
+    const have = isBank ? p.save.bank === id.slice(5) : installed(p, id as AppKey);
+    const label = have ? 'Open' : isBank && p.save.bank ? 'Switch' : 'Get';
+    return h('button', { class: `cs-get${have ? ' open' : ''}`, onclick: (e: Event) => {
+      e.stopPropagation();
+      if (!have) return this.getApp(id);
+      this.storePage = null;
+      if (isBank) this.go('bank');
+      else this.openApp(id as AppKey);
+    } }, label);
+  }
+
+  /** One app's page in the store. */
+  private storeDetail(id: AppKey | 'bank:califax' | 'bank:lloyds'): HTMLElement[] {
+    const p = this.d.progress()!;
+    const info = this.storeInfo(id);
+    const removable = !id.startsWith('bank:') && installed(p, id as AppKey) && !this.downloads.has(id);
+    return [
+      h('button', { class: 'cs-back', onclick: () => ((this.storePage = null), this.d.sound('tap'), this.render()) }, '‹ CaliStore'),
+      h('div', { class: 'cs-head' }, this.storeIcon(id, true), h('div', { class: 'cs-what' }, h('b', { text: info.name }), h('span', { text: info.dev }), this.getButton(id))),
+      h('div', { class: 'cs-stats' },
+        h('div', {}, h('span', { text: `${info.ratings} ratings` }), h('b', { text: info.rating.toFixed(1) }), h('i', { class: 'cs-stars', style: `--r:${info.rating}` })),
+        h('div', {}, h('span', { text: 'Age' }), h('b', { text: '18+' }), h('small', { text: 'Years old' })),
+        h('div', {}, h('span', { text: 'Category' }), h('b', { class: 'sm', text: info.category })),
+        h('div', {}, h('span', { text: 'Size' }), h('b', { text: String(info.size) }), h('small', { text: 'MB' })),
+      ),
+      h('p', { class: 'cs-about', text: info.about }),
+      h('h3', { class: 'cs-h', text: 'What it does' }),
+      h('ul', { class: 'cs-does' }, ...info.does.map((t) => h('li', { text: t }))),
+      removable ? h('button', { class: 'cs-remove', onclick: () => {
+        if (uninstall(p, id as AppKey)) this.d.saved();
+        this.d.sound('tap');
+        this.render();
+      } }, 'Remove from phone') : null,
+    ].filter(Boolean) as HTMLElement[];
   }
 
   /** What the last CaliStore purchase said. */

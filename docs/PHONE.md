@@ -62,7 +62,7 @@ Nothing about the phone's look, sizes, icons, wallpaper, animations or sounds ch
 | Crew | `profileUI.ts` (hosted) | game screen | one column, nothing past the phone's sides | big-screen layout | **fixed** |
 | Me | `profileUI.ts` (hosted) | game screen | one column, portrait, stats | big-screen layout | **fixed** |
 | Home | `Phone.house` | own screen | Edit home in your house | none | passes |
-| GraftWiki | `wikiApp.ts` | own screen | article and back to contents; search field takes typing | Escape skipped the contents | **fixed** |
+| GraftWiki | `wikiApp.ts`, in Surf (`browserApp.ts`, graftwiki.co.uk) | own screen | article and back to contents; search field takes typing | Escape skipped the contents | **fixed** |
 | Settings | `settingsScreen` (hosted) | game screen | slider dragged (mouse) or tapped (touch), wheel scrolls | sliders lost their track | **fixed** |
 
 The bag (Pockets & bag) is a HUD button, not a phone app, since #62.
@@ -99,3 +99,10 @@ if used), and a desktop browser (Chrome, Safari, Firefox):
 9. Tap or click beside the phone: it slides away and the fighter moves again straight away.
 10. Open and close the phone several times quickly: it always ends up open or closed, never stuck.
 11. iPad: turn it round with the phone up; the phone stays on screen and its apps still work.
+
+## Apps, CaliStore and Surf (Dec 2026)
+
+- What's on the phone is `save.phone` (`progress/phoneApps.ts`): system apps (Messages, Maps, Surf, CaliStore, Settings, Me) always; a new phone also has Duber, Jobs and Crew; the rest (Heat, CaliLabs FM, CaliHome, Business) are free in CaliStore. Saves from before the store keep every app. Hold an icon to take apps off (wobble, minus, a sheet); Messages, Maps, Surf and CaliStore sit in the dock.
+- CaliStore (`Phone.store`): a pick, Banking (Get opens your account), Apps, CaliPods. Get fills a ring in the store and a pie on the home-screen icon (Loading…, Installing…), then Open. Each app has its own page (ratings, size, what it does, Remove from phone).
+- Surf (`ui/phone/browserApp.ts`): Gargle (search over every site, wiki article, home for sale, song and story), GraftWiki, Wrongmove, the Brack Evening Echo (stories from the save), CaliLabs FM, Duber and the Brack Metro. Toolbar at the bottom upright, along the top on the Duo; wide pages use both halves (GraftWiki: contents on the left page, the article on the right). The pause menu's Controls and Moves open GraftWiki in Surf (`Phone.openWiki`, `openUrl`).
+- By hand: get an app and watch it land on the home screen; hold an icon and remove one; in Surf search "heat", open the article, Back; open GraftWiki sideways and check the two halves.

@@ -150,6 +150,8 @@ for (const d of DEVICES) {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await newGame(page);
+      // Every app on the phone (a new phone has only a few; the rest come from CaliStore).
+      await page.evaluate(() => { (window as unknown as { __game: { progress: { save: { phone: unknown } } } }).__game.progress.save.phone = { apps: ['cabs', 'jobs', 'crew', 'heat', 'radio', 'house', 'firms'] }; });
 
       // ---- open: the phone fits the screen and its home screen is pressable ----
       await openPhone(page, d.input);
@@ -212,9 +214,8 @@ for (const d of DEVICES) {
       await press(page, d.input, '.app-heat');
       await expect.poll(() => app(page)).toBe('heat');
       await press(page, d.input, '.ph-link');
-      await expect.poll(() => app(page)).toBe('wiki');
-      await press(page, d.input, '.ph-screen .ph-back');
-      await expect(page.locator('.wk-link').first()).toBeVisible();
+      await expect.poll(() => app(page)).toBe('browser');
+      await expect(page.locator('.wk-h2').first()).toBeVisible();
       await backHome(page, d.input);
 
       // ---- CaliLabs FM: no earbuds says so in the app; the library lists the songs ----
@@ -226,14 +227,16 @@ for (const d of DEVICES) {
       await expect(page.locator('.rd-row').first()).toBeVisible();
       await backHome(page, d.input);
 
-      // ---- GraftWiki: an article and back ----
-      await press(page, d.input, '.app-wiki');
-      await expect.poll(() => app(page)).toBe('wiki');
-      const contents = await page.locator('.ph-body').innerText();
-      await press(page, d.input, '.wk-link');
-      await expect.poll(() => page.locator('.ph-body').innerText(), { message: 'the article opened' }).not.toBe(contents);
-      await press(page, d.input, '.ph-screen .ph-back');
-      await expect.poll(() => page.locator('.ph-body').innerText()).toBe(contents);
+      // ---- Surf: Gargle's GraftWiki tile, an article, and back ----
+      await press(page, d.input, '.app-browser');
+      await expect.poll(() => app(page)).toBe('browser');
+      await press(page, d.input, '.gg-fav >> nth=0');
+      await expect(page.locator('.wk-main .wk-link').first()).toBeVisible();
+      const contents = await page.locator('.sf-page').innerText();
+      await press(page, d.input, '.wk-main .wk-list .wk-link');
+      await expect.poll(() => page.locator('.sf-page').innerText(), { message: 'the article opened' }).not.toBe(contents);
+      await press(page, d.input, '.sf-btn.back');
+      await expect.poll(() => page.locator('.sf-page').innerText()).toBe(contents);
       await backHome(page, d.input);
 
       // ---- Home (at home: Edit home is offered) ----
