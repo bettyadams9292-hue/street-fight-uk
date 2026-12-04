@@ -79,9 +79,12 @@ const RUN_MULT = 2.1;
 const RUN_STAMINA_PER_SECOND = 9;
 const DEPTH_SPEED = 2.0; // m/s
 const KNOCKBACK_DECEL = 14; // m/s^2
-/** Getting up to walking speed takes about a tenth of a second; stopping a little less. */
+/** In a fight, getting up to walking speed takes about a tenth of a second and stopping a little less: sharp. */
 const WALK_ACCEL = 28;
 const WALK_DECEL = 36;
+/** You getting about (no fight): a touch more weight, about an eighth of a second each way, so walking reads smoothly. */
+const ROAM_ACCEL = 20;
+const ROAM_DECEL = 24;
 const approach = (v: number, to: number, step: number) => (Math.abs(to - v) <= step ? to : v + Math.sign(to - v) * step);
 const KNOCKDOWN_FRAMES = 60;
 const GETUP_FRAMES = 28;
@@ -585,8 +588,12 @@ export class Fighter {
       this.vel.x = wantVX;
       this.vel.z = approach(this.vel.z, wantVZ, 6 * dt);
     } else if ((this.state === 'idle' || this.state === 'walk') && this.grounded) {
-      this.vel.x = approach(this.vel.x, wantVX, (Math.abs(wantVX) > Math.abs(this.vel.x) || wantVX * this.vel.x < 0 ? WALK_ACCEL : WALK_DECEL) * dt);
-      this.vel.z = approach(this.vel.z, wantVZ, (Math.abs(wantVZ) > Math.abs(this.vel.z) || wantVZ * this.vel.z < 0 ? WALK_ACCEL : WALK_DECEL) * dt);
+      // You and your crew get the roaming weight out of a fight; everyone else, and anyone in a fight, keeps it sharp.
+      const fight = this.team !== 'player' || this.vitals.isInCombat(frame);
+      const up = fight ? WALK_ACCEL : ROAM_ACCEL;
+      const down = fight ? WALK_DECEL : ROAM_DECEL;
+      this.vel.x = approach(this.vel.x, wantVX, (Math.abs(wantVX) > Math.abs(this.vel.x) || wantVX * this.vel.x < 0 ? up : down) * dt);
+      this.vel.z = approach(this.vel.z, wantVZ, (Math.abs(wantVZ) > Math.abs(this.vel.z) || wantVZ * this.vel.z < 0 ? up : down) * dt);
     } else {
       this.vel.x = wantVX;
       this.vel.z = wantVZ;
