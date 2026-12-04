@@ -18,7 +18,7 @@ import { npc } from '../characters/npcs';
 import { kerbFor } from '../city/street';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
 import { clockOf, hourOf, minuteOfDay } from './clock';
-import { HAPPY_MULT, noteEvent, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, type EventId } from './events';
+import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEvent, PATROL_CALL, PATROL_SECONDS, PAY_DAY_CASH, PAY_DAY_CROWD, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, SUNDAY_CROWD, VAN_GOODS, type EventId } from './events';
 import { crowdShare } from './daylight';
 import { hoursText, shutText } from './hours';
 import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
@@ -993,7 +993,7 @@ export class World {
     const usual = CIVILIAN_DENSITY[this.level.id as AreaId] ?? 0;
     if (!usual) return;
     // Fewer about late on, more where the bars are (world/daylight.ts).
-    const cap = Math.max(1, Math.round(usual * crowdShare(clockOf(this.progress), this.level.id)));
+    const cap = Math.max(1, Math.round(usual * crowdShare(clockOf(this.progress), this.level.id) * this.crowdMult));
     this.civCap = cap;
     const b = this.arena.bounds;
     // On streets with a road, people keep to the pavement behind the kerb.
@@ -1065,7 +1065,13 @@ export class World {
     const f = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z, appearance: look });
     f.background = true;
     // Who they are (streetFolk.ts), from their own seed so it never shifts anyone else's walk.
-    const kind = !this.progress.save.tutorial.essentialDone ? 'ordinary' : this.event === 'closing_time' && hash01(`drunk:${seed}`) < 0.5 ? 'rough' : folkKind(this.level.district, hash01(`folk:${seed}`));
+    const kind = !this.progress.save.tutorial.essentialDone
+      ? 'ordinary'
+      : hash01(`drunk:${seed}`) < this.roughShare
+        ? 'rough'
+        : hash01(`addict:${seed}`) < this.addictShare
+          ? 'addict'
+          : folkKind(this.level.district, hash01(`folk:${seed}`));
     const [lo, hi] = STROLL[kind];
     f.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: lo + r.next() * (hi - lo) });
     this.sim.add(f);
@@ -3045,6 +3051,14 @@ export class World {
   private undercoverBoost = 1;
   /** A scrap kicks off a few seconds after you arrive (frame), not on top of you at the door. */
   private scrapAt = -1;
+  /** How many lads the scrap brings (the gang's car brings three). */
+  private scrapSize = 0;
+  /** Step 2: more or fewer people about, fatter wallets, a share of hard lads or addicts, police on foot. */
+  private crowdMult = 1;
+  private mugCashMult = 1;
+  private roughShare = 0;
+  private addictShare = 0;
+  private footPatrol = false;
 
   private setUpEvent(): void {
     const p = this.progress;
@@ -3053,7 +3067,7 @@ export class World {
     const clock = clockOf(p);
     const doors = lvl.exits.filter((e) => e.kind === 'door').map((e) => e.to);
     const deals = dealsOnYou(p);
-    const where = { district: lvl.district, doors, carrying: deals.weed + deals.coke + deals.pills > 0 };
+    const where = { district: lvl.district, doors, carrying: deals.weed + deals.coke + deals.pills > 0, gang: p.heatIn(lvl.district).gang };
     const e = rollEvent(where, lvl.id, p.save.trips, clock, p.save.events);
     if (!e) return;
     this.event = e.id;
@@ -3086,7 +3100,49 @@ export class World {
         break;
       }
       case 'closing_time':
+        this.roughShare = 0.5;
         break;
+      case 'pay_day':
+        this.crowdMult = PAY_DAY_CROWD;
+        this.mugCashMult = PAY_DAY_CASH;
+        break;
+      case 'match_day':
+        this.crowdMult = MATCH_CROWD;
+        this.roughShare = MATCH_ROUGH;
+        if (r.next() < MATCH_SCRAP) this.scrapAt = this.sim.frame + 9 * SIM_HZ;
+        break;
+      case 'sunday_quiet':
+        this.crowdMult = SUNDAY_CROWD;
+        break;
+      case 'foot_patrol':
+        this.footPatrol = true;
+        break;
+      case 'addicts_out':
+        this.addictShare = ADDICT_SHARE;
+        break;
+      case 'gang_cruise':
+        this.scrapAt = this.sim.frame + 6 * SIM_HZ;
+        this.scrapSize = 3;
+        break;
+      case 'bin_bags':
+      case 'off_a_van': {
+        // Left on the pavement a little way up or down the street from where you came in.
+        const dir = r.next() < 0.5 ? -1 : 1;
+        const b = this.arena.bounds;
+        const x = Math.max(b.minX + 1, Math.min(b.maxX - 1, this.player.pos.x + dir * (5 + r.next() * 7)));
+        const z = b.minZ + 0.5 + r.next() * 0.9;
+        if (e.id === 'off_a_van') {
+          const id = VAN_GOODS[Math.floor(r.next() * VAN_GOODS.length) % VAN_GOODS.length];
+          if (ITEMS[id]) this.dropOnGround(p.newStack(id, 1, { stolen: true }), x, z);
+        } else {
+          const roll = rollLoot('bin', () => r.next());
+          roll.items.slice(0, 2).forEach((it, k) => ITEMS[it.id] && this.dropOnGround(p.newStack(it.id, it.qty), x + k * 0.35, z));
+          if (roll.cash > 0) this.cash.push({ key: `ev${this.itemSeq++}`, x: x - 0.3, z, amount: roll.cash, def: null });
+          // Nothing worth having in it after all: a couple of quid, so it's never an empty promise.
+          if (!roll.items.length && !roll.cash) this.cash.push({ key: `ev${this.itemSeq++}`, x, z, amount: 2 + Math.floor(r.next() * 4), def: null });
+        }
+        break;
+      }
     }
     this.eventText = text;
   }
@@ -3096,7 +3152,7 @@ export class World {
   private updateEvent(): void {
     if (this.scrapAt >= 0 && this.sim.frame >= this.scrapAt) {
       // Something else going on (a fight, the police): it'll wait.
-      if (this.ambush(2 + (this.lootRng.next() < 0.4 ? 1 : 0))) this.scrapAt = -1;
+      if (this.ambush(this.scrapSize || 2 + (this.lootRng.next() < 0.4 ? 1 : 0))) this.scrapAt = -1;
       else this.scrapAt = this.sim.frame + 2 * SIM_HZ;
     }
   }
@@ -3427,6 +3483,7 @@ export class World {
     const male = a.body !== 'female';
     const streak = this.progress.mugStreak(this.level.district);
     let { items, cash } = mugHaul(() => rng.next(), a, streak);
+    cash = Math.round(cash * this.mugCashMult);
     // An addict's got nothing worth having.
     if (c.brain.kind === 'addict') {
       items = [];
@@ -3469,9 +3526,9 @@ export class World {
     }
     // Someone rings the police.
     let police: number | null = null;
-    if (!this.policeDue && rng.next() < policeCallChance(witnesses.length, h.street, h.police)) {
+    if (!this.policeDue && rng.next() < Math.min(1, policeCallChance(witnesses.length, h.street, h.police) + (this.footPatrol ? PATROL_CALL : 0))) {
       const wanted = h.police >= ARREST_HEAT;
-      police = Math.round(wanted ? 12 : 20 + rng.next() * 15);
+      police = this.footPatrol ? PATROL_SECONDS : Math.round(wanted ? 12 : 20 + rng.next() * 15);
       this.policeDue = { at: this.sim.frame + police * SIM_HZ, count: wanted ? 3 : 2 };
       this.policeSpawned = false;
     }

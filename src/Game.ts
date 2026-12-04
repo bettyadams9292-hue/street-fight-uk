@@ -1167,7 +1167,7 @@ export class Game {
     this.repMoved(0);
     this.clubNews();
     // Something happening on this street (world/events.ts).
-    if (world.eventText) this.hud.notify(world.eventText, world.event === 'scrap' || world.event === 'plain_clothes' ? 'warn' : 'info');
+    if (world.eventText) this.hud.notify(world.eventText, world.event === 'scrap' || world.event === 'plain_clothes' || world.event === 'gang_cruise' || world.event === 'match_day' || world.event === 'foot_patrol' ? 'warn' : 'info');
     // First time here: one line pointing out what's on the street (the map has the rest).
     const firstVisit = !p.save.visited.includes(area);
     if (firstVisit) {
