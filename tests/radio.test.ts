@@ -345,7 +345,7 @@ test('wired into the game: frame loop, music, station, phone app, store, setting
   assert(game.includes('this.radio.tick(') && game.includes("this.radio.audible) want = null") && game.includes("case 'radio':"), 'Game');
   assert(game.includes('onUnlock((ctx, out) => this.radio.engine.attach'), 'primed in the first tap');
   const phone = readFileSync('src/ui/phone/Phone.ts', 'utf8');
-  assert(phone.includes("id: 'radio'") && phone.includes("p.giveItem('calipods')"), 'phone app and CaliStore');
+  assert(readFileSync('src/progress/phoneApps.ts', 'utf8').includes("id: 'radio'") && phone.includes("p.giveItem('calipods')"), 'phone app (CaliStore) and CaliPods');
   assert(existsSync('public/icons/hg/calilabs_fm.webp') && existsSync('public/art/radio/calilabs_fm.webp'), 'icons');
   assert(readFileSync('src/ui/screens.ts', 'utf8').includes('radioVolume') && 'radioVolume' in DEFAULT_SETTINGS && 'voiceVolume' in DEFAULT_SETTINGS, 'settings');
   assert(readFileSync('src/tutorial/lessons.ts', 'utf8').includes("id: 'radio'"), 'hint');
