@@ -65,7 +65,8 @@ async function press(page: Page, input: Input, selector: string): Promise<void> 
   const el = page.locator(selector).first();
   await expect(el).toBeVisible();
   const at = await el.evaluate((e) => {
-    e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The middle of its scroller, as a thumb would bring it: an app's lists run on under the phone's home bar.
+    e.scrollIntoView({ block: 'center', inline: 'nearest' });
     const r = e.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
@@ -93,8 +94,29 @@ async function openPhone(page: Page, input: Input): Promise<void> {
   await expect.poll(() => app(page)).toBe('home');
 }
 
+/** Maps' sheet: pull it up from its peek (an upright phone) so the list of places shows. Sideways it's a side panel. */
+async function raiseSheet(page: Page, input: Input): Promise<void> {
+  const hidden = await page.evaluate(() => {
+    const row = document.querySelector('.pm-row');
+    if (!row) return false;
+    const r = row.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !hit || !(hit === row || row.contains(hit));
+  });
+  if (!hidden) return;
+  await press(page, input, '.pm-grab');
+  await expect.poll(() => page.evaluate(() => {
+    const row = document.querySelector('.pm-row')!;
+    const r = row.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!hit && (hit === row || row.contains(hit));
+  }), { message: 'the sheet came up over the list' }).toBe(true);
+}
+
 async function backHome(page: Page, input: Input): Promise<void> {
-  await press(page, input, '.ph-screen .ph-back:visible, .ph-screen .pm-back:visible');
+  // An app's own Back, or (Surf has none: its Back is the page's) the home bar.
+  const own = page.locator('.ph-screen .ph-back:visible, .ph-screen .pm-back:visible');
+  await press(page, input, (await own.count()) ? '.ph-screen .ph-back:visible, .ph-screen .pm-back:visible' : '.ph-homebar');
   await expect.poll(() => app(page)).toBe('home');
 }
 
@@ -177,12 +199,20 @@ for (const d of DEVICES) {
       // The chips are layers, any number on at once (#112; Story starts on): pressing one adds it.
       const layersOn = await page.locator('.pm-chip.on').count();
       await press(page, d.input, '.pm-chip:not(.on):not([disabled])');
+      // (The failure message shows every chip, * for on, if the press didn't take.)
+      await expect.poll(() => page.evaluate(() => {
+        const t = [...document.querySelectorAll('.pm-chip')].map((e) => `${e.textContent}${e.classList.contains('on') ? '*' : ''}`);
+        return `${t.filter((x) => x.endsWith('*')).length} on: ${t.join(' ')}`;
+      }), { message: 'the chip pressed is on' }).toMatch(new RegExp(`^${layersOn + 1} on`));
       await expect(page.locator('.pm-chip.on')).toHaveCount(layersOn + 1);
+      // The list is under the peek of the sheet (#172): pull it up to half first.
+      await raiseSheet(page, d.input);
       await press(page, d.input, '.pm-row');
       await expect(page.locator('.pm-place')).toBeVisible();
       await press(page, d.input, '.pm-x');
       await expect(page.locator('.pm-place')).toHaveCount(0);
-      // Directions to the next place along: sets the route (Jobs shows it below).
+      // Directions to the next place along: sets the route (Jobs shows it below). Closing the card dropped the sheet.
+      await raiseSheet(page, d.input);
       await press(page, d.input, '.pm-row:not(.locked) >> nth=1');
       await expect(page.locator('.pm-place')).toBeVisible();
       await press(page, d.input, '.pm-act.primary');
@@ -196,7 +226,12 @@ for (const d of DEVICES) {
       await backHome(page, d.input);
       await press(page, d.input, '.app-store');
       await expect.poll(() => app(page)).toBe('store');
-      await press(page, d.input, '.ph-storeapp:not(.yours) .ph-btn.get');
+      // A new game has no bank: the store's pick is one. Get it, wait for the download, Open goes to its app.
+      await press(page, d.input, '.cs-pick .cs-get:not(.open)');
+      // Once it's in, the pick moves on and the bank's row under Banking says Open.
+      const califax = '.cs-row:has-text("Califax") .cs-get.open';
+      await expect(page.locator(califax)).toBeVisible({ timeout: 15_000 });
+      await press(page, d.input, califax);
       await expect.poll(() => app(page)).toBe('bank');
       await backHome(page, d.input);
       await press(page, d.input, '.app-bank');
@@ -228,9 +263,11 @@ for (const d of DEVICES) {
       await expect(page.locator('.rd-row').first()).toBeVisible();
       await backHome(page, d.input);
 
-      // ---- Surf: Gargle's GraftWiki tile, an article, and back ----
+      // ---- Surf: Bong's GraftWiki tile, an article, and back ----
       await press(page, d.input, '.app-browser');
       await expect.poll(() => app(page)).toBe('browser');
+      // Surf opens where it was left (the Heat article): Bong's home first.
+      await press(page, d.input, '.sf-btn.home');
       await press(page, d.input, '.gg-fav >> nth=0');
       await expect(page.locator('.wk-main .wk-link').first()).toBeVisible();
       const contents = await page.locator('.sf-page').innerText();
@@ -258,7 +295,10 @@ for (const d of DEVICES) {
       }
 
       // ---- Settings: drag a slider, scroll the list ----
+      // The phone's own Settings; Hard Graft's are a row in it (#174).
       await press(page, d.input, '.app-settings');
+      await expect.poll(() => app(page)).toBe('settings');
+      await press(page, d.input, '.st-row:has-text("Hard Graft")');
       await expect.poll(() => app(page)).toBe('embed');
       const slider = page.locator('.ph-embed input[type=range]').first();
       await expect(slider).toBeVisible();
