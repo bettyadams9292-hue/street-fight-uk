@@ -50,7 +50,14 @@ test('every song has its file, cover, length and gain on disk, and the four new 
     assert(t.artist && t.title && t.genre, `${t.id} named`);
   }
   for (const id of ['whompa_stompa', 'hard_graft', 'bella_and_stella', 'bottle_shop_philosopher']) assert(TRACK[id], id);
-  assert(libraryTracks().length === TRACKS.length && rotationTracks().length >= 4, 'library and rotation');
+  assert(libraryTracks().length === TRACKS.filter((t) => !t.game).length && rotationTracks().length >= 4, 'library and rotation');
+  // The game's own music (the title screen's and the streets') is never on the station or in the library (Leeko, 5 Dec).
+  for (const id of ['hard_graft_pays_off', 'backstreet_mood']) {
+    assert(TRACK[id].game && !libraryTracks().some((t) => t.id === id) && !rotationTracks().some((t) => t.id === id), `${id} off CaliLabs FM`);
+  }
+  const b = new Broadcast(11);
+  b.at(6 * 3600);
+  assert(!b.segments.some((s) => s.kind === 'song' && TRACK[s.id]?.game), 'six hours of the station play none of the game music');
 });
 
 test('only recorded clips are ever scheduled; every script still to record is listed with its file', () => {
@@ -269,6 +276,25 @@ test('in a fight it dips; at a boss, a club bout or knocked down it goes quiet',
   s.fight = 'fight';
   run(1);
   assert(r.wanted, 'ordinary fight: still there, under it');
+});
+
+test('CaliPods in: the song is what you hear, the game goes quiet under it (Leeko, 5 Dec)', () => {
+  const { r, s, p, run } = rig();
+  p.wearNew('calipods');
+  r.listenLive();
+  run(1);
+  const calm = r.earbudsGain;
+  assert(r.inEarsWanted && calm > 0, 'playing in your ears');
+  s.fight = 'fight';
+  run(1);
+  assert(r.inEarsWanted && Math.abs(r.earbudsGain - calm) < 1e-6, 'an ordinary fight doesn’t turn your earbuds down');
+  s.fight = 'big';
+  run(1);
+  assert(!r.inEarsWanted, 'a boss: quiet, its music plays');
+  const game = readFileSync('src/Game.ts', 'utf8');
+  assert(game.includes('this.audio.setEarbuds(ears)') && /menus \|\| ears \? 0/.test(game), 'Game: effects faint and no street bed while they play');
+  const audio = readFileSync('src/audio/AudioManager.ts', 'utf8');
+  assert(/EARBUDS_SFX = 0\.\d+/.test(audio) && audio.includes('s.effectsVolume * this.earbudsLevel'), 'AudioManager: the effects bus under the earbuds');
 });
 
 // ---- radios at home --------------------------------------------------------------------------------------
