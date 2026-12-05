@@ -21,13 +21,16 @@ export interface Track {
   explicit: boolean;
   /** In CaliLabs FM's rotation (it's in the library either way). */
   radio: boolean;
+  /** The game's own music (the title screen's and the streets'): kept for the menus and the streets, never on
+   * CaliLabs FM or in the phone's library (Leeko, 5 Dec: the station is the songs, nothing else). */
+  game?: boolean;
 }
 
 export const TRACKS: readonly Track[] = [
   // The title screen's song: the file is the whole song (tools/audio/loop_music.py only marks its loop points).
-  { id: 'hard_graft_pays_off', title: 'Hard Graft Pays Off', artist: 'Leeko', file: '/audio/music_menu.mp3', art: '/art/radio/hard_graft_pays_off.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'hard_graft_pays_off', title: 'Hard Graft Pays Off', artist: 'Leeko', file: '/audio/music_menu.mp3', art: '/art/radio/hard_graft_pays_off.webp', genre: 'Grime', explicit: false, radio: false, game: true },
   // The streets' song.
-  { id: 'backstreet_mood', title: 'Backstreet Mood', artist: 'Leeko', file: '/audio/music_street.mp3', art: '/art/radio/backstreet_mood.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'backstreet_mood', title: 'Backstreet Mood', artist: 'Leeko', file: '/audio/music_street.mp3', art: '/art/radio/backstreet_mood.webp', genre: 'UK rap', explicit: false, radio: false, game: true },
   // Leeko's next four (3 Dec 2026). Genres and the explicit flags are first guesses from the titles: Leeko to check.
   { id: 'hard_graft', title: 'Hard Graft', artist: 'Leeko', file: '/audio/song_hard_graft.mp3', art: '/art/radio/hard_graft.webp', genre: 'Grime', explicit: false, radio: true },
   { id: 'whompa_stompa', title: 'Whompa Stompa', artist: 'Leeko', file: '/audio/song_whompa_stompa.mp3', art: '/art/radio/whompa_stompa.webp', genre: 'Grime', explicit: false, radio: true },
@@ -64,7 +67,7 @@ export function trackLength(t: Track | string): number {
 
 /** Songs you can play now (their files are here). */
 export function libraryTracks(): Track[] {
-  return TRACKS.filter((t) => trackLength(t) > 0);
+  return TRACKS.filter((t) => !t.game && trackLength(t) > 0);
 }
 
 /** In the radio's rotation and on disk. */

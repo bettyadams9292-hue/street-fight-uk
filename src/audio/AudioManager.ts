@@ -20,6 +20,9 @@ const LOOP_PAD = 0.1;
  * made by tools/audio/make_sounds.py. Every recorded sound falls back to its
  * synthesised version if its file hasn't loaded.
  */
+/** The game's sound effects under CaliPods: faint, so the song is on top. */
+export const EARBUDS_SFX = 0.12;
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -160,7 +163,7 @@ export class AudioManager {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.masterVolume, t, 0.05);
-    this.sfx.gain.setTargetAtTime(s.effectsVolume, t, 0.05);
+    this.sfx.gain.setTargetAtTime(s.effectsVolume * this.earbudsLevel, t, 0.05);
     this.ambience.gain.setTargetAtTime(s.ambienceVolume * 0.6 * this.ambienceLevel, t, 0.2);
     this.music.gain.setTargetAtTime(s.musicVolume * 0.5, t, 0.2);
     this.radio.gain.setTargetAtTime((s.radioVolume ?? 0.8) * 0.5, t, 0.2);
@@ -504,6 +507,21 @@ export class AudioManager {
         for (let i = 0; i < 4; i++) this.noise(this.sfx, t + i * 0.09, 0.07, 'bandpass', 5000, 0.08, 3);
         break;
     }
+  }
+
+  /** How much of the game's own sound effects come through: all of it, or a little under CaliPods. */
+  private earbudsLevel = 1;
+
+  /**
+   * CaliPods playing: the songs are what you hear. The fight and the town come through faintly (`EARBUDS_SFX`),
+   * as through real earbuds; the street bed and the game's music are off (Game.updateMusic). Safe every frame.
+   */
+  setEarbuds(on: boolean): void {
+    const level = on ? EARBUDS_SFX : 1;
+    if (level === this.earbudsLevel) return;
+    this.earbudsLevel = level;
+    if (!this.ctx) return;
+    this.sfx.gain.setTargetAtTime((this.settings?.effectsVolume ?? 1) * level, this.ctx.currentTime, 0.25);
   }
 
   private ambienceStop: (() => void) | null = null;

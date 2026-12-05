@@ -63,6 +63,8 @@ export class RadioController {
   private aired = new Map<number, string>();
   private recent = new Set<string>();
   private audibleNow = false;
+  private inEarsNow = false;
+  private earsGainNow = 0;
   /** Shown in the phone app (no browser alerts): why the last request didn't play. */
   notice = '';
 
@@ -168,6 +170,7 @@ export class RadioController {
       this.engine.set('personal', null, now);
       this.engine.set('room', null, now);
       this.audibleNow = false;
+      this.inEarsNow = false;
       return;
     }
     s.clock += Math.min(dt, 0.25);
@@ -182,10 +185,11 @@ export class RadioController {
     return this.host.progress()?.save.worn.earbuds?.id === EARBUDS_ID;
   }
 
-  private duck(): number {
+  /** The room radio dips in a fight; your earbuds only stop for a boss or a knockdown (they're in your ears). */
+  private duck(earbuds = false): number {
     if (this.host.down()) return 0;
     const f = this.host.fight();
-    return f === 'big' ? 0 : f === 'fight' ? 0.5 : 1;
+    return f === 'big' ? 0 : f === 'fight' && !earbuds ? 0.5 : 1;
   }
 
   private sync(now: number): void {
@@ -199,7 +203,9 @@ export class RadioController {
       personal = this.tracksTarget(s.personal.tracks, s.personal.volume);
       if (!personal) s.personal.mode = 'off';
     }
-    if (personal) personal.gain *= duck;
+    if (personal) personal.gain *= this.duck(true);
+    this.inEarsNow = !!personal && !personal.paused && personal.gain > 0.001;
+    this.earsGainNow = personal && !personal.paused ? personal.gain : 0;
     this.engine.set('personal', personal, now);
     // The room: the loudest radio you can hear from where you stand.
     let room: ChannelTarget | null = null;
@@ -245,6 +251,21 @@ export class RadioController {
   /** Something you can hear is playing (the game's own music steps aside). */
   get audible(): boolean {
     return this.audibleNow && this.engine.ready;
+  }
+
+  /** Your earbuds are playing: the game's own sounds go quiet under them (Game.updateMusic). */
+  get inEars(): boolean {
+    return this.inEarsNow && this.engine.ready;
+  }
+
+  /** Your earbuds should be playing (whether or not the browser has let sound start yet): for tests. */
+  get inEarsWanted(): boolean {
+    return this.inEarsNow;
+  }
+
+  /** What your earbuds are playing at, 0 to 1 (before the Radio volume setting): for tests. */
+  get earbudsGain(): number {
+    return this.earsGainNow;
   }
 
   /** Something should be playing (whether or not the browser has let sound start yet): for tests and the app. */
