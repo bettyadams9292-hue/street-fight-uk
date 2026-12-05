@@ -293,6 +293,7 @@ test('CaliPods in: the song is what you hear, the game goes quiet under it (Leek
   assert(!r.inEarsWanted, 'a boss: quiet, its music plays');
   const game = readFileSync('src/Game.ts', 'utf8');
   assert(game.includes('this.audio.setEarbuds(ears)') && /menus \|\| ears \? 0/.test(game), 'Game: effects faint and no street bed while they play');
+  assert(/!outdoors \? 0 :/.test(game), 'no street bed inside any building');
   const audio = readFileSync('src/audio/AudioManager.ts', 'utf8');
   assert(/EARBUDS_SFX = 0\.\d+/.test(audio) && audio.includes('s.effectsVolume * this.earbudsLevel'), 'AudioManager: the effects bus under the earbuds');
 });

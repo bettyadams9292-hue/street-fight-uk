@@ -3728,14 +3728,15 @@ export class Game {
     // aside so the two never play over each other. A boss or a club bout keeps its music; the radio goes quiet then.
     if (want === 'street' && this.radio.audible) want = null;
     this.audio.setMusic(want);
-    // No street noise on the menus; faint indoors; under the music outside, so sirens don't drown it.
+    // No street noise on the menus or indoors; under the music outside, so sirens don't drown it.
     const outdoors = !!this.world && !INDOOR_THEMES.has(this.world.level.theme) && this.world.level.weather !== 'indoors';
     const musicOn = want !== null && want !== 'menu' && this.settings.get().musicVolume > 0.01;
     const menus = this.state === 'menu' || this.state === 'studio';
     // CaliPods in and playing: only the song. No street bed, the game's effects faint underneath (AudioManager.setEarbuds).
     const ears = this.radio.inEars;
     this.audio.setEarbuds(ears);
-    this.audio.setAmbienceLevel(menus || ears ? 0 : !this.world ? (this.mode ? 0.4 : 0) : !outdoors ? 0.25 : musicOn ? (want === 'boss' ? 0.7 : 0.4) : 1);
+    // Inside any building (every room, shop, station and the Metro), none of the street at all (Leeko, 5 Dec).
+    this.audio.setAmbienceLevel(menus || ears ? 0 : !this.world ? (this.mode ? 0.4 : 0) : !outdoors ? 0 : musicOn ? (want === 'boss' ? 0.7 : 0.4) : 1);
   }
 
   private touchWanted(): boolean {
