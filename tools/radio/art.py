@@ -36,6 +36,12 @@ COVERS = [
     ('all_mouth', "ALL MOUTH", 'LEEKO', 'street-4.webp', 0.45),
     ('bomboclaat_christmas', "BOMBOCLAAT CHRISTMAS", 'LEEKO', 'street-3.webp', 0.95),
     ('high_street_stories', "HIGH STREET STORIES (NE28)", 'LEEKO', 'street-1.webp', 0.65),
+    # Leeko's next five (5 Dec 2026).
+    ('still_building', "LEEKO STILL BUILDING", 'LEEKO', 'street-2.webp', 0.48),
+    ('deccas_lost_the_plot', "DECCA'S LOST THE PLOT", 'LEEKO', 'street-4.webp', 0.08),
+    ('what_if_though', "DECCA: WHAT IF THOUGH", 'LEEKO', 'street-3.webp', 0.62),
+    ('stack_ps_cut', "STACK P'S CUT", 'LEEKO', 'street-1.webp', 0.95),
+    ('left_right_goodnight', "LEFT RIGHT GOODNIGHT", 'LEEKO', 'street-4.webp', 0.7),
 ]
 
 def font(path, size):

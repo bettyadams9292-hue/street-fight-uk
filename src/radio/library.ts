@@ -46,6 +46,12 @@ export const TRACKS: readonly Track[] = [
   { id: 'all_mouth', title: "All Mouth", artist: 'Leeko', file: '/audio/song_all_mouth.mp3', art: '/art/radio/all_mouth.webp', genre: 'Grime', explicit: false, radio: true },
   { id: 'bomboclaat_christmas', title: "Bomboclaat Christmas", artist: 'Leeko', file: '/audio/song_bomboclaat_christmas.mp3', art: '/art/radio/bomboclaat_christmas.webp', genre: 'UK rap', explicit: true, radio: true },
   { id: 'high_street_stories', title: "High Street Stories (NE28)", artist: 'Leeko', file: '/audio/song_high_street_stories.mp3', art: '/art/radio/high_street_stories.webp', genre: 'UK rap', explicit: false, radio: true },
+  // Leeko's next five (5 Dec 2026). Titles from the file names; genres and explicit flags are guesses: Leeko to check.
+  { id: 'still_building', title: "Leeko Still Building", artist: 'Leeko', file: '/audio/song_still_building.mp3', art: '/art/radio/still_building.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'deccas_lost_the_plot', title: "Decca's Lost the Plot", artist: 'Leeko', file: '/audio/song_deccas_lost_the_plot.mp3', art: '/art/radio/deccas_lost_the_plot.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'what_if_though', title: "Decca: What If Though", artist: 'Leeko', file: '/audio/song_what_if_though.mp3', art: '/art/radio/what_if_though.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'stack_ps_cut', title: "Stack P's Cut", artist: 'Leeko', file: '/audio/song_stack_ps_cut.mp3', art: '/art/radio/stack_ps_cut.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'left_right_goodnight', title: "Left Right Goodnight", artist: 'Leeko', file: '/audio/song_left_right_goodnight.mp3', art: '/art/radio/left_right_goodnight.webp', genre: 'Grime', explicit: false, radio: true },
 ];
 
 export const TRACK: Readonly<Record<string, Track>> = Object.fromEntries(TRACKS.map((t) => [t.id, t]));

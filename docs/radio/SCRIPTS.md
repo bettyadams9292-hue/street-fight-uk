@@ -41,6 +41,11 @@ Deliver: mp3 (or WAV to convert), mono or stereo, 44.1 or 48 kHz, no music under
 | ✓ | `public/audio/radio/presenter/in_christmas.mp3` | Tinsel up, heating off. Bomboclaat Christmas, from Leeko. *(for “Bomboclaat Christmas”)* |
 | ✓ | `public/audio/radio/presenter/in_high_street.mp3` | Every bench on the High Street’s got a story. High Street Stories. *(for “High Street Stories (NE28)”)* |
 | ✓ | `public/audio/radio/presenter/in_backstreet.mp3` | Late one, wet pavements, hood up. Leeko with Backstreet Mood. *(for “Backstreet Mood”)* |
+| ✓ | `public/audio/radio/presenter/in_still_building.mp3` | Still on the grind, still laying bricks. Leeko Still Building. *(for “Leeko Still Building”)* |
+| ✓ | `public/audio/radio/presenter/in_decca_plot.mp3` | Somebody check on Decca. Decca’s Lost the Plot. *(for “Decca's Lost the Plot”)* |
+| ✓ | `public/audio/radio/presenter/in_what_if.mp3` | Decca’s thinking again. What If Though. *(for “Decca: What If Though”)* |
+| ✓ | `public/audio/radio/presenter/in_stack_ps.mp3` | Count it twice. Stack P’s Cut. *(for “Stack P's Cut”)* |
+| ✓ | `public/audio/radio/presenter/in_left_right.mp3` | Last orders, one shoe on. Left Right Goodnight. *(for “Left Right Goodnight”)* |
 
 ## Out of a song
 

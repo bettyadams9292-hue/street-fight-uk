@@ -100,6 +100,12 @@ export const CLIPS: readonly Clip[] = [
   V('intro', 'in_christmas', 'Tinsel up, heating off. Bomboclaat Christmas, from Leeko.', { track: 'bomboclaat_christmas' }),
   V('intro', 'in_high_street', 'Every bench on the High Street’s got a story. High Street Stories.', { track: 'high_street_stories' }),
   V('intro', 'in_backstreet', 'Late one, wet pavements, hood up. Leeko with Backstreet Mood.', { track: 'backstreet_mood' }),
+  // Leeko's next five (5 Dec 2026).
+  V('intro', 'in_still_building', 'Still on the grind, still laying bricks. Leeko Still Building.', { track: 'still_building' }),
+  V('intro', 'in_decca_plot', 'Somebody check on Decca. Decca’s Lost the Plot.', { track: 'deccas_lost_the_plot' }),
+  V('intro', 'in_what_if', 'Decca’s thinking again. What If Though.', { track: 'what_if_though' }),
+  V('intro', 'in_stack_ps', 'Count it twice. Stack P’s Cut.', { track: 'stack_ps_cut' }),
+  V('intro', 'in_left_right', 'Last orders, one shoe on. Left Right Goodnight.', { track: 'left_right_goodnight' }),
 
   // ---- out of a song ----------------------------------------------------------------------------------
   V('outro', 'out_heavy', 'Heavy. Nothing else to say about that one.'),
