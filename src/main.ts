@@ -131,7 +131,8 @@ const begin = async (): Promise<void> => {
     await later(i === 0 ? 0 : 4000);
     await SETS.get(name)?.prepare(ids, PRIORITY.background);
   });
-  const everything = shot ? loadAssetQueue(sets, sets.length).ready : ready.then(() => later(20000)).then(() => loadAssetQueue(trickle, 1).ready);
+  // `&lazy=1` on a shot page loads the way play does (for measuring), not every set up front.
+  const everything = shot && !query.has('lazy') ? loadAssetQueue(sets, sets.length).ready : ready.then(() => later(20000)).then(() => loadAssetQueue(trickle, 1).ready);
   if (shot) {
     // The visual tests wait for however long it takes, so their pictures don't depend on the network.
     if (bootText) bootText.textContent = 'Loading';
@@ -140,7 +141,7 @@ const begin = async (): Promise<void> => {
       if (bootBar) bootBar.style.width = `${Math.round(4 + k * 96)}%`;
       if (bootPct) bootPct.textContent = `${Math.round(k * 100)}%`;
     }, 150);
-    await Promise.all([ready, everything]);
+    await Promise.all(query.has('lazy') ? [ready] : [ready, everything]);
     clearInterval(tick);
   }
   start({ ready, progress });

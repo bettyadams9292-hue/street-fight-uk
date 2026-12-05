@@ -13,6 +13,8 @@ export const DYNAMIC_LEVELS: ReadonlySet<string> = new Set(['home', 'basement', 
 
 /** Lists recorded in the game for levels built from the save (`recordLevel`), by level id. */
 const recorded = new Map<string, Record<string, readonly string[]>>();
+/** What each recorded list was made from (`recordLevel`'s `key`), so an unchanged level isn't built again. */
+const recordedFrom = new Map<string, string>();
 
 /**
  * The models a level needs, by set; `null` means every set (a level built from the save that hasn't been
@@ -81,7 +83,10 @@ export function everySetSettled(): boolean {
  * disposes a LevelView; a few tens of milliseconds, behind the loading fade), and use that list for `id` from
  * now on, until it's recorded again. Only worth it while sets are still loading (`everySetSettled`).
  */
-export function recordLevel(id: string, build: () => void): void {
+export function recordLevel(id: string, build: () => void, key?: string): void {
+  // The same level from the same save needs the same models: don't build it a second time to find out. (Some set
+  // pieces are never drawn by any street, so the sets may never all settle, and this ran on every visit home.)
+  if (key !== undefined && recorded.has(id) && recordedFrom.get(id) === key) return;
   recorder.used.clear();
   recorder.on = true;
   try {
@@ -90,6 +95,7 @@ export function recordLevel(id: string, build: () => void): void {
     // Couldn't tell: wait for every set, as before.
     console.warn('[assets] could not list the models for', id, e);
     recorded.delete(id);
+    recordedFrom.delete(id);
     return;
   } finally {
     recorder.on = false;
@@ -98,6 +104,8 @@ export function recordLevel(id: string, build: () => void): void {
   for (const [set, ids] of recorder.used) deps[set] = [...ids];
   recorder.used.clear();
   recorded.set(id, deps);
+  if (key !== undefined) recordedFrom.set(id, key);
+  else recordedFrom.delete(id);
 }
 
 /** Every piece of each model set that some level draws (the trickle after start-up loads only these). */

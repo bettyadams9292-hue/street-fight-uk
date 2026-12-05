@@ -1012,7 +1012,10 @@ export class Game {
     // waits for those models only (a property interior still waits for every set).
     if (this.progress && area !== 'property' && DYNAMIC_LEVELS.has(area) && !everySetSettled()) {
       const p = this.progress;
-      recordLevel(area, () => new LevelView(resolveLevel(area, p.save), p).dispose());
+      const level = resolveLevel(area, p.save);
+      // What the view draws comes from the level and what you own (furniture, the car, flags).
+      const key = JSON.stringify([level, p.save.property ?? null, p.save.flags ?? null]);
+      recordLevel(area, () => new LevelView(level, p).dispose(), key);
     }
     if (levelReady(area) && this.ownLookLoaded()) {
       this.enterAreaNow(area, entry, opts);
