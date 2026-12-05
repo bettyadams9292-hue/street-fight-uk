@@ -434,8 +434,8 @@ for (const d of DEVICES) {
       for (const key of ['KeyD', 'KeyA']) {
         const x0 = (await game(page)).x;
         await page.keyboard.down(key);
-        // Long enough for a few frames under software rendering at 2560 px.
-        await page.waitForTimeout(d.width > 2000 ? 4000 : 1200);
+        // Long enough for a few frames under software rendering on the big desktop screens.
+        await page.waitForTimeout(d.width >= 1900 ? 4000 : 1200);
         await page.keyboard.up(key);
         moved = Math.max(moved, Math.abs((await game(page)).x - x0));
       }
