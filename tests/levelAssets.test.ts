@@ -36,6 +36,15 @@ for (const id of ['home', 'basement', 'estate'] as const) {
   for (const [set, ids] of Object.entries(deps!)) for (const m of ids) assert.ok(SETS.get(set)!.ids.includes(m as never), `${id}: ${set}/${m}`);
 }
 assert.ok(Object.keys(levelModels('home')!).length > 0, 'home asks for some models');
+// The same home from the same save isn't built a second time to list it; a changed one is.
+let builds = 0;
+recordLevel('home', () => { builds++; new LevelView(resolveLevel('home', p.save), p).dispose(); }, 'same');
+recordLevel('home', () => { builds++; }, 'same');
+assert.equal(builds, 1, 'an unchanged home is listed once');
+recordLevel('home', () => { builds++; new LevelView(resolveLevel('home', p.save), p).dispose(); }, 'changed');
+assert.equal(builds, 2, 'a changed home is listed again');
+recordLevel('home', () => { builds++; new LevelView(resolveLevel('home', p.save), p).dispose(); });
+assert.equal(builds, 3, 'no key: always listed');
 assert.equal(levelModels('property'), null, 'a property interior waits for every set');
 // Nothing has loaded in Node: a level with models isn't ready, one with none is.
 const withModels = Object.keys(LEVEL_MODELS).find((k) => Object.keys(LEVEL_MODELS[k]).length)!;

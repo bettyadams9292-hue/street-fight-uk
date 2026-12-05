@@ -33,6 +33,10 @@ jobs:
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
       - name: Type check
         run: npx tsc --noEmit
+      # tests/radio.test.ts re-measures every radio file with ffprobe and ffmpeg (tools/radio/scan.py) to check the
+      # generated table is current. The runner image has neither, so the tests failed on every run from 3 Dec.
+      - name: Audio tools for the radio table check
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Tests
         run: npm test
       - name: Build

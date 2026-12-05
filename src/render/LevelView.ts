@@ -4165,12 +4165,30 @@ export class LevelView {
     this.lightRig.visible = on;
   }
 
+  /**
+   * Changed since it was built (a prop hidden, one added or taken away mid-visit), so it no longer matches its
+   * level as built: GameRenderer won't keep it to reuse.
+   */
+  altered = false;
+
+  /** Built for this save (a kept street is never handed to another save). */
+  ownedBy(progress: Progress): boolean {
+    return this.progress === progress;
+  }
+
+  /** The seam barriers by what's locked now (they're drawn as built; a view kept for reuse calls this on return). */
+  refreshLocks(): void {
+    for (const b of this.seamBlocks) b.group.visible = exitLocked(b.exit, this.progress);
+  }
+
   hideProp(p: PropDef): void {
+    this.altered = true;
     for (const o of this.propObjects.get(p) ?? []) o.visible = false;
   }
 
   /** Add a prop after the level is built (a bike parked mid-visit). Replaces any with the same key. */
   addDynamicProp(key: string, p: PropDef): void {
+    this.altered = true;
     this.removeDynamicProp(key);
     const before = new Set(this.group.children);
     this.buildProp(p);
@@ -4180,6 +4198,7 @@ export class LevelView {
   removeDynamicProp(key: string): void {
     const list = this.dynamic.get(key);
     if (!list) return;
+    this.altered = true;
     for (const o of list) {
       this.group.remove(o);
       disposeGroup(o);

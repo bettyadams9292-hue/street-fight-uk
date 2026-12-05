@@ -11,6 +11,7 @@ import { clockOf } from '../world/clock';
 import { daylight } from '../world/daylight';
 import { STREET_LIGHT } from './kit/PolyKit';
 import { themeProfile } from './themes';
+import type { LevelDef } from '../world/LevelTypes';
 import type { Simulation } from '../core/Simulation';
 import { HitboxView } from '../debug/HitboxView';
 import type { Fighter } from '../fighter/Fighter';
@@ -51,6 +52,15 @@ const DAY_SKY = new THREE.Color(0x9fadbb);
 const GOLDEN_SKY = new THREE.Color(0xc0907a);
 
 /** Owns the Three.js renderer and every view of the current simulation. */
+/**
+ * Shot pages build the districts either side at once, so pictures don't depend on timing. `&stream=real` keeps the
+ * game's own background streaming on a shot page, for measuring what arriving really costs (tools/perf/bench.py).
+ */
+function shotStreaming(): boolean {
+  const q = window.location.search;
+  return /[?&](shot|human)=/.test(q) && !/[?&]stream=real\b/.test(q);
+}
+
 export class GameRenderer {
   /** Update everything but don't draw. The visual tests fast-forward with this; only the last frames are drawn. */
   skipDraw = false;
@@ -187,6 +197,56 @@ export class GameRenderer {
     this.resize();
   }
 
+  /**
+   * The street you last left, kept standing (off the scene) for when you come straight back: out of the pub or
+   * your house onto the same street. Building a street is the biggest single freeze on arriving (the estate cost
+   * 0.4–0.7 s of main thread every time you stepped out of your front door, docs/production/BENCHMARKS.md).
+   * One street at most; it's reused only if its level is exactly as it was built (`levelKey`) and nothing was
+   * changed on it mid-visit (`LevelView.altered`), and dropped as soon as you arrive on any other street.
+   */
+  private parked: { view: LevelView; key: string } | null = null;
+
+  /** What a street was built from, to tell whether a kept one still matches. */
+  static levelKey(level: LevelDef): string {
+    return JSON.stringify(level);
+  }
+
+  private park(view: LevelView): void {
+    // Leaving a room keeps the street that was kept; leaving a street keeps that one instead. (`?park=0` turns
+    // keeping off, to measure against.)
+    if (!view.street || view.altered || /[?&]park=0\b/.test(window.location.search)) {
+      view.dispose();
+      return;
+    }
+    this.dropParked();
+    view.setActive(false);
+    this.parked = { view, key: GameRenderer.levelKey(view.level) };
+  }
+
+  private dropParked(): void {
+    if (!this.parked) return;
+    this.parked.view.dispose();
+    this.parked = null;
+  }
+
+  /** The kept street, if it's this one and unchanged; otherwise nothing (and a kept street is dropped on arriving at another street). */
+  private unpark(world: World): LevelView | null {
+    const kept = this.parked;
+    if (!kept) return null;
+    const same = kept.view.ownedBy(world.progress) && kept.view.level.id === world.level.id && kept.key === GameRenderer.levelKey(world.level);
+    if (!same) {
+      // Into a room, the street stays kept (you'll likely walk back out); onto another street, it goes.
+      if (!themeProfile(world.level.theme).interior || world.level.exits.some((x) => x.kind === 'edge')) this.dropParked();
+      return null;
+    }
+    this.parked = null;
+    const v = kept.view;
+    v.group.position.x = 0;
+    v.setActive(true);
+    v.refreshLocks();
+    return v;
+  }
+
   /** Swap in a new simulation (e.g. starting a fight). */
   attach(sim: Simulation): void {
     this.detach();
@@ -207,7 +267,7 @@ export class GameRenderer {
     this.detach();
     this.sim = world.sim;
     this.world = world;
-    this.levelView = new LevelView(world.level, world.progress);
+    this.levelView = this.unpark(world) ?? new LevelView(world.level, world.progress);
     this.scene.add(this.levelView.group);
     this.applyAtmosphere(world);
     this.cameraRig.resetWorld();
@@ -336,7 +396,7 @@ export class GameRenderer {
       const id = ids[side];
       if (this.near[side] && this.near[side]!.level.id !== id) this.dropNear(side);
       if (!id || this.near[side]) return;
-      const immediate = this.deterministicStream || /[?&](shot|human)=/.test(window.location.search);
+      const immediate = this.deterministicStream || shotStreaming();
       // Its models first (usually in already): a district built without them would keep the stand-ins.
       if (!immediate && !levelReady(id, true)) {
         void prepareLevel(id, PRIORITY.soon, true).then(() => build(side));
@@ -377,7 +437,7 @@ export class GameRenderer {
     // Whichever end you are nearer comes first.
     const mid = (here.bounds.minX + here.bounds.maxX) / 2;
     const order: ('left' | 'right')[] = world.player.pos.x < mid ? ['left', 'right'] : ['right', 'left'];
-    if (typeof window === 'undefined' || this.deterministicStream || /[?&](shot|human)=/.test(window.location.search)) {
+    if (typeof window === 'undefined' || this.deterministicStream || shotStreaming()) {
       order.forEach(build);
       return;
     }
@@ -545,7 +605,7 @@ export class GameRenderer {
     for (const l of this.lampPool) l.intensity = 0;
     if (this.levelView) {
       this.scene.remove(this.levelView.group);
-      this.levelView.dispose();
+      this.park(this.levelView);
       this.levelView = null;
       this.world = null;
       this.scene.background = new THREE.Color(BG);

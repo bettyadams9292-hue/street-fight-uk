@@ -174,9 +174,10 @@ for (const d of DEVICES) {
       // ---- Maps: a filter chip, a place, its card ----
       await press(page, d.input, '.app-map');
       await expect.poll(() => app(page)).toBe('map');
-      await press(page, d.input, '.pm-chip:not(.on)');
-      await expect(page.locator('.pm-chip.on')).toHaveCount(1);
-      await press(page, d.input, '.pm-chip:first-child');
+      // The chips are layers, any number on at once (#112; Story starts on): pressing one adds it.
+      const layersOn = await page.locator('.pm-chip.on').count();
+      await press(page, d.input, '.pm-chip:not(.on):not([disabled])');
+      await expect(page.locator('.pm-chip.on')).toHaveCount(layersOn + 1);
       await press(page, d.input, '.pm-row');
       await expect(page.locator('.pm-place')).toBeVisible();
       await press(page, d.input, '.pm-x');
