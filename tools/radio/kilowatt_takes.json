@@ -480,5 +480,39 @@
    22.72,
    28.0
   ]
+ },
+ {
+  "kind": "talk",
+  "lines": [
+   {
+    "id": "in_still_building",
+    "text": "Still on the grind, still laying bricks. Leeko Still Building."
+   },
+   {
+    "id": "in_decca_plot",
+    "text": "Somebody check on Decca. Decca\u2019s Lost the Plot."
+   },
+   {
+    "id": "in_what_if",
+    "text": "Decca\u2019s thinking again. What If Though."
+   },
+   {
+    "id": "in_stack_ps",
+    "text": "Count it twice. Stack P\u2019s Cut."
+   },
+   {
+    "id": "in_left_right",
+    "text": "Last orders, one shoe on. Left Right Goodnight."
+   }
+  ],
+  "prompt": "[laid-back, pirate radio, natural] Still on the grind, still laying bricks. Leeko Still Building. [pause] Somebody check on Decca. Decca's Lost the Plot. [pause] Decca's thinking again. What If Though. [pause] Count it twice. Stack P's Cut. [pause] Last orders, one shoe on. Left Right Goodnight.",
+  "generation_id": "XP0JpvlDd9MnNx9Y6h7R",
+  "duration": 16.88,
+  "cuts": [
+   4.64,
+   8.0,
+   10.656,
+   13.52
+  ]
  }
 ]
