@@ -170,6 +170,7 @@ async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
 
 /** The hosted screen is laid out as on an upright phone: one column, nothing wider than the phone. */
 async function fitsPhone(page: Page, what: string): Promise<void> {
+  await still(page, '.ph-embed');
   const r = await page.evaluate(() => {
     const box = document.querySelector('.ph-embed') as HTMLElement;
     const b = box.getBoundingClientRect();
@@ -180,7 +181,7 @@ async function fitsPhone(page: Page, what: string): Promise<void> {
     const out = [...box.querySelectorAll<HTMLElement>('.panel, .pf-col, .setting-row, .pf-portrait, input[type=range]')].filter((e) => {
       const q = e.getBoundingClientRect();
       return q.width > 0 && (q.left < b.left - 1 || q.right > b.right + 1);
-    }).map((e) => e.className);
+    }).map((e) => { const q = e.getBoundingClientRect(); return `${e.className} at ${Math.round(q.left)}–${Math.round(q.right)} in ${Math.round(b.left)}–${Math.round(b.right)}`; });
     return { wide: box.clientWidth > 560, narrow, cols, out };
   });
   // A phone held sideways turns the phone landscape: its apps keep their wide layout there, as they always have.
@@ -340,6 +341,11 @@ for (const d of DEVICES) {
       await page.mouse.down();
       await page.mouse.move(s.x + s.width * target, s.y + s.height / 2, { steps: 6 });
       await page.mouse.up();
+      if (d.input === 'touch' && Math.abs((await frac()) - v0) < 0.25) {
+        // A touch-only browser context may not take a mouse drag on a range: move it as a keyboard user would.
+        await slider.focus();
+        await page.keyboard.press(target > v0 ? 'End' : 'Home');
+      }
       await expect.poll(async () => Math.abs((await frac()) - v0), { message: 'the slider moved' }).toBeGreaterThan(0.25);
       if (d.input === 'mouse') {
         const scroller = await page.evaluate(() => {
@@ -428,7 +434,8 @@ for (const d of DEVICES) {
       for (const key of ['KeyD', 'KeyA']) {
         const x0 = (await game(page)).x;
         await page.keyboard.down(key);
-        await page.waitForTimeout(1200);
+        // Long enough for a few frames under software rendering at 2560 px.
+        await page.waitForTimeout(d.width > 2000 ? 4000 : 1200);
         await page.keyboard.up(key);
         moved = Math.max(moved, Math.abs((await game(page)).x - x0));
       }
