@@ -61,17 +61,22 @@ async function newGame(page: Page): Promise<void> {
 }
 
 /** Wait until something has stopped moving: the phone slides and grows when an app opens or closes, and a press
- * measured mid-move lands on whatever has moved in under it (as a thumb would). */
+ * measured mid-move lands on whatever has moved in under it (as a thumb would). Waits for the page's finite CSS
+ * animations and transitions to finish (looping ones, a download ring's pulse, never do), then for the box to hold
+ * still across two frames. */
 async function still(page: Page, selector: string): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), undefined, { timeout: 20_000 });
   const el = page.locator(selector).first();
   let last = '';
   await expect.poll(async () => {
-    const b = await el.boundingBox();
-    const now = b ? [b.x, b.y, b.width, b.height].map((v) => Math.round(v)).join(',') : 'none';
+    const now = await el.evaluate((e) => new Promise<string>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const b = e.getBoundingClientRect();
+      done([b.x, b.y, b.width, b.height].map((v) => Math.round(v)).join(','));
+    }))));
     const same = now === last;
     last = now;
     return same;
-  }, { message: `${selector} stopped moving`, intervals: [150], timeout: 20_000 }).toBe(true);
+  }, { message: `${selector} stopped moving`, intervals: [100], timeout: 20_000 }).toBe(true);
 }
 
 /** Press a control the way the device would, after checking it's the thing under the pointer. */
@@ -131,8 +136,12 @@ async function raiseSheet(page: Page, input: Input): Promise<void> {
 
 async function backHome(page: Page, input: Input): Promise<void> {
   // An app's own Back, or (Surf has none: its Back is the page's) the home bar.
+  // Back steps out one layer at a time (a message thread to the list, then home), so up to three.
   const own = page.locator('.ph-screen .ph-back:visible, .ph-screen .pm-back:visible');
-  await press(page, input, (await own.count()) ? '.ph-screen .ph-back:visible, .ph-screen .pm-back:visible' : '.ph-homebar');
+  for (let i = 0; i < 3 && (await app(page)) !== 'home'; i++) {
+    await press(page, input, (await own.count()) ? '.ph-screen .ph-back:visible, .ph-screen .pm-back:visible' : '.ph-homebar');
+    await page.waitForTimeout(200);
+  }
   await expect.poll(() => app(page)).toBe('home');
 }
 
