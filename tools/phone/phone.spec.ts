@@ -60,10 +60,26 @@ async function newGame(page: Page): Promise<void> {
   await page.waitForSelector('.phone-btn', { state: 'visible', timeout: 60_000 });
 }
 
+/** Wait until something has stopped moving: the phone slides and grows when an app opens or closes, and a press
+ * measured mid-move lands on whatever has moved in under it (as a thumb would). */
+async function still(page: Page, selector: string): Promise<void> {
+  const el = page.locator(selector).first();
+  let last = '';
+  await expect.poll(async () => {
+    const b = await el.boundingBox();
+    const now = b ? [b.x, b.y, b.width, b.height].map((v) => Math.round(v)).join(',') : 'none';
+    const same = now === last;
+    last = now;
+    return same;
+  }, { message: `${selector} stopped moving`, intervals: [150], timeout: 20_000 }).toBe(true);
+}
+
 /** Press a control the way the device would, after checking it's the thing under the pointer. */
 async function press(page: Page, input: Input, selector: string): Promise<void> {
   const el = page.locator(selector).first();
   await expect(el).toBeVisible();
+  if (await page.locator('.phone.up').count()) await still(page, '.ph-device');
+  await still(page, selector);
   const at = await el.evaluate((e) => {
     // The middle of its scroller, as a thumb would bring it: an app's lists run on under the phone's home bar.
     e.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -310,14 +326,11 @@ for (const d of DEVICES) {
       const s = (await slider.boundingBox())!;
       expect(s.width, 'the slider has a track to drag').toBeGreaterThan(60);
       const target = v0 > 0.5 ? 0.15 : 0.85;
-      if (d.input === 'mouse') {
-        await page.mouse.move(s.x + s.width * v0, s.y + s.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(s.x + s.width * target, s.y + s.height / 2, { steps: 6 });
-        await page.mouse.up();
-      } else {
-        await page.touchscreen.tap(s.x + s.width * target, s.y + s.height / 2);
-      }
+      // Dragged from the thumb (a tap on the track doesn't move a slider on iOS; Playwright can't drag a finger).
+      await page.mouse.move(s.x + s.width * v0, s.y + s.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(s.x + s.width * target, s.y + s.height / 2, { steps: 6 });
+      await page.mouse.up();
       await expect.poll(async () => Math.abs((await frac()) - v0), { message: 'the slider moved' }).toBeGreaterThan(0.25);
       if (d.input === 'mouse') {
         const scroller = await page.evaluate(() => {
@@ -386,7 +399,8 @@ for (const d of DEVICES) {
 
       // ---- The screen changes size with the phone up (a window resized, an iPad turned) ----
       await page.setViewportSize({ width: d.height, height: d.width });
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(300);
+      await still(page, '.ph-device');
       const turned = (await page.locator('.ph-device').boundingBox())!;
       expect(turned.y + turned.height).toBeLessThanOrEqual(d.width + 1);
       expect(turned.x + turned.width).toBeLessThanOrEqual(d.height + 1);
