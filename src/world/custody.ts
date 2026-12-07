@@ -46,13 +46,14 @@ export interface Booking {
   paperwork: number;
 }
 
-/** What the stolen things you're carrying, wearing or holding are worth. */
+/** What the stolen things you're carrying, wearing or holding are worth (stolen jewellery in your box too). */
 export function stolenValue(p: Progress): number {
   const s = p.save;
   let v = 0;
   for (const st of s.inventory) if (st.stolen) v += (ITEMS[st.id]?.value ?? 0) * st.qty;
   for (const st of Object.values(s.worn)) if (st?.stolen) v += ITEMS[st.id]?.value ?? 0;
   if (s.held?.stolen) v += ITEMS[s.held.id]?.value ?? 0;
+  for (const o of s.jewellery.owned) if (o.stolen && o.from) v += ITEMS[o.from]?.value ?? 0;
   return v;
 }
 

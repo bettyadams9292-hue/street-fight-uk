@@ -250,3 +250,8 @@ export const LEGACY_LOOKS: Readonly<Record<string, JewelLook>> = {
   ring_signet: { id: 'r_signet_oval', finish: 'gold9' },
   earring_silver: { id: 'e_hoop_small', finish: 'silver' },
 };
+
+/** Any jewellery item (loot, a job's reward, a robbery, a stash) as the piece it is in the jewellery box. */
+export function jewelOfItem(id: string): JewelLook | undefined {
+  return JEWEL_ITEMS[id] ?? LEGACY_LOOKS[id];
+}

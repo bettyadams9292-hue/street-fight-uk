@@ -337,18 +337,18 @@ add({ id: 'first_aid', name: 'First aid kit', text: 'Bandages, wipes, the lot. P
 const val = (id: string, name: string, icon: IconKind, rarity: Rarity, value: number, colour: string, text: string, stack = 1) =>
   add({ id, name, text, category: 'valuable', rarity, value, stack, icon, colour });
 // jewellery
-val('watch_diver', 'Marchetti Diamond Bezel (steel)', 'watch', 'epic', 1920, '#c9ccd2', 'Steel case, a ring of diamonds round the dial. Goes straight in your jewellery box, unless it’s stolen.');
-val('watch_gold', 'Kingsley Dress Watch (9ct gold)', 'watch', 'rare', 540, '#d4af37', 'Slim gold case, leather strap. Goes straight in your jewellery box, unless it’s stolen.');
-val('watch_silver', 'Crane Oyster-style (steel)', 'watch', 'uncommon', 260, '#c9ccd2', 'Steel bracelet, black dial. Goes straight in your jewellery box, unless it’s stolen.');
-val('watch_cheap', 'Kasio Digital (black)', 'watch', 'common', 30, '#2c2c31', 'Alarm, stopwatch, backlight. Goes straight in your jewellery box, unless it’s stolen.', 3);
-val('chain_cuban', 'Cuban Link 8 mm (9ct gold)', 'chain', 'epic', 1600, '#d4af37', 'Thick gold Cuban links. Weighs a ton. Goes straight in your jewellery box, unless it’s stolen.');
-val('chain_rope', 'Fine Rope Chain (9ct gold)', 'chain', 'rare', 260, '#d4af37', 'Twisted 3 mm rope that catches the light. Goes straight in your jewellery box, unless it’s stolen.');
-val('chain_cheap', 'Box Chain (steel)', 'chain', 'common', 45, '#b9bdc4', 'Neat square links. Goes straight in your jewellery box, unless it’s stolen.', 3);
-val('bracelet_gold', 'Curb Bracelet (9ct gold)', 'bracelet', 'rare', 200, '#d4af37', 'Chunky curb links. Goes straight in your jewellery box, unless it’s stolen.');
-val('bracelet_silver', 'Curb Bracelet (silver)', 'bracelet', 'uncommon', 70, '#c9ccd2', 'Chunky silver links. Goes straight in your jewellery box, unless it’s stolen.', 3);
-val('ring_gold', 'Kingsley Flat Band (9ct gold)', 'ring', 'uncommon', 220, '#d4af37', 'A wide flat gold band. Goes straight in your jewellery box, unless it’s stolen.', 3);
-val('ring_diamond', 'Velloni Solitaire (white gold)', 'ring', 'epic', 2800, '#e8f4ff', 'One proper diamond on white gold. Goes straight in your jewellery box, unless it’s stolen.');
-val('earrings_diamond', 'Diamond Studs (white gold)', 'earring', 'rare', 840, '#e8f4ff', 'A proper diamond in each ear. Goes straight in your jewellery box, unless it’s stolen.');
+val('watch_diver', 'Marchetti Diamond Bezel (steel)', 'watch', 'epic', 1920, '#c9ccd2', 'Steel case, a ring of diamonds round the dial. Goes in your jewellery box.');
+val('watch_gold', 'Kingsley Dress Watch (9ct gold)', 'watch', 'rare', 540, '#d4af37', 'Slim gold case, leather strap. Goes in your jewellery box.');
+val('watch_silver', 'Crane Oyster-style (steel)', 'watch', 'uncommon', 260, '#c9ccd2', 'Steel bracelet, black dial. Goes in your jewellery box.');
+val('watch_cheap', 'Kasio Digital (black)', 'watch', 'common', 30, '#2c2c31', 'Alarm, stopwatch, backlight. Goes in your jewellery box.', 3);
+val('chain_cuban', 'Cuban Link 8 mm (9ct gold)', 'chain', 'epic', 1600, '#d4af37', 'Thick gold Cuban links. Weighs a ton. Goes in your jewellery box.');
+val('chain_rope', 'Fine Rope Chain (9ct gold)', 'chain', 'rare', 260, '#d4af37', 'Twisted 3 mm rope that catches the light. Goes in your jewellery box.');
+val('chain_cheap', 'Box Chain (steel)', 'chain', 'common', 45, '#b9bdc4', 'Neat square links. Goes in your jewellery box.', 3);
+val('bracelet_gold', 'Curb Bracelet (9ct gold)', 'bracelet', 'rare', 200, '#d4af37', 'Chunky curb links. Goes in your jewellery box.');
+val('bracelet_silver', 'Curb Bracelet (silver)', 'bracelet', 'uncommon', 70, '#c9ccd2', 'Chunky silver links. Goes in your jewellery box.', 3);
+val('ring_gold', 'Kingsley Flat Band (9ct gold)', 'ring', 'uncommon', 220, '#d4af37', 'A wide flat gold band. Goes in your jewellery box.', 3);
+val('ring_diamond', 'Velloni Solitaire (white gold)', 'ring', 'epic', 2800, '#e8f4ff', 'One proper diamond on white gold. Goes in your jewellery box.');
+val('earrings_diamond', 'Diamond Studs (white gold)', 'earring', 'rare', 840, '#e8f4ff', 'A proper diamond in each ear. Goes in your jewellery box.');
 // electronics
 val('phone_flagship', 'Flagship smartphone', 'phone', 'rare', 380, '#2a2d33', 'This year’s model, barely a scratch.');
 val('phone_cheap', 'Budget smartphone', 'phone', 'common', 35, '#3a3d44', 'Cracked screen. Still turns on.', 3);

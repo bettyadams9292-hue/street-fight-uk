@@ -4366,3 +4366,12 @@ body.ffwd-on .hud, body.ffwd-on .touch-controls { visibility: hidden; }
   .ffw-bar, .ffw-vignette, .ffw-panel, .ffw-skip { transition: none; }
   .ffw-need.stopped img { animation: none; }
 }
+
+/* The pawn shop: jewellery from your box (it never sits in your pockets). */
+.pawn-jewels { margin-top: 14px; display: grid; gap: 6px; }
+.pawn-jewels h4 { margin: 0 0 2px; font: 700 13px/1.2 var(--ui2, inherit); color: rgba(255, 255, 255, 0.8); }
+.pawn-jewel { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+.pawn-jewel .pj-name { display: grid; min-width: 0; }
+.pawn-jewel .pj-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pawn-jewel .pj-name span { font-size: 12px; opacity: 0.7; }
+.pawn-jewel .menu-btn { flex: none; min-width: 0; width: auto; padding: 6px 12px; }

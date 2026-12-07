@@ -14,7 +14,8 @@ import {
   type JewelCat,
   type JewelDef,
 } from '../items/jewellery';
-import { buyJewel, isWorn, markSeen, removeJewel, sellJewel, wearJewel, type OwnedJewel } from '../items/jewelleryBox';
+import { buyJewel, isWorn, markSeen, pieceName, removeJewel, sellJewel, wearJewel, type OwnedJewel } from '../items/jewelleryBox';
+import { ITEMS } from '../items/items';
 import { RARITY_COLOURS, RARITY_LABELS } from '../items/items';
 import { jewelBonus, XP_BONUS_CAP } from '../items/gearBonus';
 import { menuButton } from './controls';
@@ -71,9 +72,9 @@ function wornStrip(progress: Progress, off: (c: JewelCat) => void): HTMLElement 
     const d = o ? JEWELS[o.id] : undefined;
     return h('div', { class: `jw-slot${o ? ' on' : ''}` },
       h('small', { text: JEWEL_CAT_ONE[c] }),
-      h('b', { text: d ? d.name : 'Nothing on' }),
+      h('b', { text: o ? pieceName(o) : 'Nothing on' }),
       d && o ? h('span', { text: FINISHES[o.finish].name }) : null,
-      o ? h('button', { class: 'jw-off', 'data-nav': true, 'aria-label': `Take off the ${d!.name}`, title: 'Take it off', onclick: () => off(c) }, icon('close')) : null);
+      o ? h('button', { class: 'jw-off', 'data-nav': true, 'aria-label': `Take off the ${pieceName(o)}`, title: 'Take it off', onclick: () => off(c) }, icon('close')) : null);
   }));
 }
 
@@ -196,8 +197,8 @@ function boxBody(progress: Progress, selUid: string | null, select: (uid: string
             const worn = isWorn(s, o.uid);
             const b = h('button', { class: `jw-card${o.uid === sel.uid ? ' on' : ''}${worn ? ' worn' : ''}`, 'data-nav': true, 'data-grid': true, onclick: () => select(o.uid) },
               h('i', { class: 'jw-dot' }),
-              h('b', { text: d.name }),
-              h('span', { text: FINISHES[o.finish].name }),
+              h('b', { text: pieceName(o) }),
+              h('span', { text: `${FINISHES[o.finish].name}${o.stolen ? ' · stolen' : ''}` }),
               worn ? h('em', { class: 'jw-tag on', text: 'Wearing' }) : unseen.has(o.uid) ? h('em', { class: 'jw-tag new', text: 'New' }) : null);
             (b.querySelector('.jw-dot') as HTMLElement).style.background = FINISHES[o.finish].metal;
             b.style.setProperty('--rarity', RARITY_COLOURS[d.rarity]);
@@ -212,18 +213,20 @@ function boxBody(progress: Progress, selUid: string | null, select: (uid: string
       ? menuButton('Take it off', () => {
           removeJewel(progress, d.cat);
           changed();
-          msg(`Took off the ${d.name}`);
+          msg(`Took off the ${pieceName(sel)}`);
         }, undefined, 'primary')
       : menuButton('Wear it', () => {
           const r = wearJewel(progress, sel.uid);
           if (r.ok) {
             changed();
-            msg(`Wearing the ${d.name}`);
+            msg(`Wearing the ${pieceName(sel)}`);
           } else msg(r.reason, true);
         }, `In place of your ${JEWEL_CAT_ONE[d.cat].toLowerCase()}`, 'primary'),
   ];
   if (extras.sell) {
-    acts.push(menuButton(extras.confirmSell === sel.uid ? `Sell for ${money(jewelBuyback(d, sel.finish))}: sure?` : 'Sell it back', () => extras.sell!(sel), worn ? 'Take it off first' : `Marcus pays ${money(jewelBuyback(d, sel.finish))}`, extras.confirmSell === sel.uid ? 'danger' : 'quiet'));
+    acts.push(sel.stolen
+      ? menuButton('Sell it back', () => extras.sell!(sel), 'It’s hot: only the pawn shop will buy it', 'quiet')
+      : menuButton(extras.confirmSell === sel.uid ? `Sell for ${money(jewelBuyback(d, sel.finish))}: sure?` : 'Sell it back', () => extras.sell!(sel), worn ? 'Take it off first' : `Marcus pays ${money(jewelBuyback(d, sel.finish))}`, extras.confirmSell === sel.uid ? 'danger' : 'quiet'));
   }
   // Seeing the box clears the "new" badges (after this draw).
   if (unseen.size) {
@@ -235,10 +238,10 @@ function boxBody(progress: Progress, selUid: string | null, select: (uid: string
       h('div', { class: 'jw-groups' }, ...groups),
       h('div', { class: 'prop-detail jw-detail' },
         jewelSlot({ id: sel.id, finish: sel.finish }),
-        h('h3', { text: d.name }),
-        h('div', { class: 'jw-chips' }, chip(RARITY_LABELS[d.rarity], RARITY_COLOURS[d.rarity]), chip(FINISHES[sel.finish].quality, FINISHES[sel.finish].metal), d.stone ? chip(STONES[d.stone].name, STONES[d.stone].colour) : null),
-        h('p', { class: 'hint', text: `${d.spec}. ${sel.paid > 0 ? `Bought for ${money(sel.paid)}.` : 'Taken in a fight: it cost you nothing.'}` }),
-        bonusLine(d, sel.finish),
+        h('h3', { text: pieceName(sel) }),
+        h('div', { class: 'jw-chips' }, chip(RARITY_LABELS[d.rarity], RARITY_COLOURS[d.rarity]), chip(FINISHES[sel.finish].quality, FINISHES[sel.finish].metal), d.stone ? chip(STONES[d.stone].name, STONES[d.stone].colour) : null, sel.stolen ? chip('Stolen', '#d81e1e') : null),
+        h('p', { class: 'hint', text: `${d.spec}. ${howGot(sel)}` }),
+        bonusLine(d, sel.finish, sel),
         h('div', { class: 'row-actions' }, ...acts),
       ),
     ),
@@ -270,10 +273,24 @@ function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
   return e;
 }
 
-/** What a piece does for you: its XP bonus and its buff. */
-function bonusLine(d: (typeof JEWELS)[string], finish: FinishId): HTMLElement {
+/** What a piece does for you: its XP bonus and its buff, and anything of its own (Nan's lucky chain). */
+function bonusLine(d: (typeof JEWELS)[string], finish: FinishId, o?: OwnedJewel): HTMLElement {
   const b = jewelBonus(d, finish);
-  return h('p', { class: 'jw-bonus' }, h('b', { text: b.xpText }), h('span', { text: ` · ${b.name}: ${b.stats.map((x) => x.text).join(', ')}` }));
+  const own = ownStats(o);
+  return h('p', { class: 'jw-bonus' }, h('b', { text: b.xpText }), h('span', { text: ` · ${b.name}: ${[...b.stats.map((x) => x.text), ...own].join(', ')}` }));
+}
+
+/** Stats a piece keeps from the item it came in as. */
+function ownStats(o?: OwnedJewel): string[] {
+  const stats = o?.from ? ITEMS[o.from]?.stats : undefined;
+  return stats ? stats.map((m) => m.text).filter((t): t is string => !!t) : [];
+}
+
+/** Where a piece came from, in a line. */
+function howGot(o: OwnedJewel): string {
+  if (o.paid > 0) return `Bought for ${money(o.paid)}.`;
+  if (o.stolen) return 'Stolen: yours to wear, but only the pawn shop will buy it, and the police take it if you’re nicked.';
+  return 'It cost you nothing. Wear it, or sell it to H. Sterling or the pawn shop.';
 }
 
 export function jewelleryBoxPanel(progress: Progress, changed: () => void, saved: () => void, say: (t: string, bad?: boolean) => void, rebuild: () => void, state: { sel: string | null; slot?: JewelCat }): HTMLElement {
@@ -333,7 +350,7 @@ export function jewelleryBoxPanel(progress: Progress, changed: () => void, saved
     const fresh = mineOf(p.cat).some((x) => unseen.has(x.uid));
     const t = h('button', { class: `jb-tag ${p.side}${p.cat === slot ? ' sel' : ''}${o ? ' on' : ''}`, 'data-nav': true, 'data-grid': true, 'aria-pressed': String(p.cat === slot), onclick: () => pick(p.cat) },
       h('small', { text: p.where }),
-      h('b', { text: o ? JEWELS[o.id].name : n ? `${n} to choose` : 'Nothing yet' }),
+      h('b', { text: o ? pieceName(o) : n ? `${n} to choose` : 'Nothing yet' }),
       fresh ? h('i', { class: 'jb-new', text: 'New' }) : null);
     t.style.top = `${(p.y / 420) * 100}%`;
     return t;
@@ -344,16 +361,15 @@ export function jewelleryBoxPanel(progress: Progress, changed: () => void, saved
   const mine = mineOf(slot);
   const worn = wornOf(slot);
   const toggle = (o: OwnedJewel) => {
-    const d = JEWELS[o.id];
     if (isWorn(s, o.uid)) {
       removeJewel(progress, slot);
       changed();
-      say(`Took off the ${d.name}`);
+      say(`Took off the ${pieceName(o)}`);
     } else {
       const r = wearJewel(progress, o.uid);
       if (r.ok) {
         changed();
-        say(`Wearing the ${d.name}`);
+        say(`Wearing the ${pieceName(o)}`);
       } else say(r.reason, true);
     }
     rebuild();
@@ -363,7 +379,7 @@ export function jewelleryBoxPanel(progress: Progress, changed: () => void, saved
     const on = isWorn(s, o.uid);
     const r = h('button', { class: `jb-row${on ? ' on' : ''}`, 'data-nav': true, role: 'switch', 'aria-checked': String(on), onclick: () => toggle(o) },
       h('i', { class: 'jb-metal' }),
-      h('span', { class: 'jb-name' }, h('b', { text: d.name }), h('span', { text: `${FINISHES[o.finish].name}${d.stone ? ` · ${STONES[d.stone].name}` : ''} · ${RARITY_LABELS[d.rarity]}` }), h('span', { class: 'jb-bonus', text: [jewelBonus(d, o.finish).xpText, ...jewelBonus(d, o.finish).stats.map((x) => x.text)].join(', ') })),
+      h('span', { class: 'jb-name' }, h('b', { text: pieceName(o) }), h('span', { text: `${FINISHES[o.finish].name}${d.stone ? ` · ${STONES[d.stone].name}` : ''} · ${RARITY_LABELS[d.rarity]}${o.stolen ? ' · stolen' : ''}` }), h('span', { class: 'jb-bonus', text: [jewelBonus(d, o.finish).xpText, ...jewelBonus(d, o.finish).stats.map((x) => x.text), ...ownStats(o)].join(', ') })),
       unseen.has(o.uid) ? h('i', { class: 'jb-new', text: 'New' }) : null,
       h('span', { class: 'jb-tick', 'aria-hidden': 'true' }, on ? icon('check') : null));
     const fin = FINISHES[o.finish];
