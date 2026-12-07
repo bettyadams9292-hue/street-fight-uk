@@ -117,7 +117,7 @@ test('pockets: 4 slots, a worn bag adds its own, overflow is returned not delete
   p.save.inventory = [];
   delete p.save.worn.back;
   assert(BASE_INVENTORY_SLOTS === 4, 'four pockets');
-  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) assert(!p.giveItem('watch_basic'), `slot ${i}`);
+  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) assert(!p.giveItem('tablet'), `slot ${i}`);
   const left = p.giveItem('phone_cheap');
   assert(left && left.id === 'phone_cheap', 'overflow lost');
   assert(p.inventoryCap === BASE_INVENTORY_SLOTS, 'cap');
@@ -128,7 +128,7 @@ test('pockets: 4 slots, a worn bag adds its own, overflow is returned not delete
   const bag = p.save.inventory.find((s) => s.id === 'bag_rucksack')!;
   assert(p.wear(bag.uid).ok, 'wear the rucksack');
   assert(p.inventoryCap === 20, `with rucksack ${p.inventoryCap}`);
-  for (let i = 0; i < 14; i++) assert(!p.giveItem('watch_basic'), `bag slot ${i}`);
+  for (let i = 0; i < 14; i++) assert(!p.giveItem('tablet'), `bag slot ${i}`);
   // Can't take the bag off while it's holding things your pockets can't.
   assert(!p.unwear('back').ok, 'took off a full bag');
   // Nor swap to a smaller one that can't take it all.
@@ -151,7 +151,7 @@ test('old saves wear the biggest bag they carried', () => {
 test('a full inventory leaves the item on the ground with a message', () => {
   const p = fresh();
   p.save.inventory = [];
-  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) p.giveItem('watch_basic');
+  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) p.giveItem('tablet');
   const w = new World(LEVELS.estate, p, { entry: 'home', seed: 1 });
   for (const e of w.encounters) e.status = 'cleared';
   let full = 0;
@@ -215,7 +215,7 @@ test('storage: deposit and withdraw move items (no copies), capacity and upgrade
   assert(uidsUnique(p), 'uids repeated');
   // Capacity.
   p.save.storage = [];
-  for (let i = 0; i < BASE_STORAGE_SLOTS; i++) p.stashNew('watch_basic');
+  for (let i = 0; i < BASE_STORAGE_SLOTS; i++) p.stashNew('tablet');
   p.giveItem('phone_cheap');
   const phone = p.save.inventory.find((s) => s.id === 'phone_cheap')!;
   assert(!p.deposit(phone.uid).ok && p.save.inventory.some((s) => s.uid === phone.uid), 'deposit into a full stash');
@@ -260,7 +260,7 @@ test('clothes shop: buying costs money, fails cleanly when broke, full pockets d
   assert(r2.ok && r2.where === 'pocket' && p.owns('leather_jacket'), 'buy');
   assert(p.save.cash.pocket + p.save.cash.bank === 530 - price, 'wrong money taken');
   p.save.inventory = [];
-  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) p.giveItem('watch_basic');
+  for (let i = 0; i < BASE_INVENTORY_SLOTS; i++) p.giveItem('tablet');
   const r3 = buyItem(p, 'beanie', 1);
   assert(r3.ok && r3.where === 'storage' && p.save.storage.some((s) => s.id === 'beanie'), 'full pockets lost the purchase');
   assert(!buyItem(p, 'gaffer_ledger', 1).ok, 'sold a quest item');
@@ -335,7 +335,8 @@ test('the pawn shop can be robbed too: valuables grabbed, door shut, offers drop
   const r = robShop(p, w, 'pawn', keeper, () => 0.1); // 0.1: he fights back
   assert(r.resisted && keeper.team === 'enemy' && p.has('pawn_robbable'), 'Mr Kaur did not fight back');
   assert(r.grabbed.length === 3 && r.grabbed.every((id) => ['valuable', 'accessory'].includes(ITEMS[id].category)), `grabbed ${r.grabbed}`);
-  assert(p.save.inventory.filter((s) => s.stolen).length === 3, 'not marked stolen');
+  // Stolen jewellery goes in the jewellery box (still stolen), the rest in your pockets.
+  assert(p.save.inventory.filter((s) => s.stolen).length + p.save.jewellery.owned.filter((o) => o.stolen).length === 3, 'not marked stolen');
   const door = LEVELS.city.exits.find((e) => e.to === 'pawn_shop')!;
   assert(exitLocked(door, p) && !p.isShopOpen('pawn'), 'pawn shop still open');
   assert(p.shop('pawn').priceMult > 1 && p.shop('threads').robberies === 0, 'robbery recorded against the wrong shop');

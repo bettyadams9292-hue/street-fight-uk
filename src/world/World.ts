@@ -9,7 +9,7 @@ import { atmOpen, bankOf } from '../money/atm';
 import { doorX } from '../city/doorSpots';
 import { BODY_RADIUS } from '../core/constants';
 import { BOSS_DAMAGE_TAKEN, ENEMY_DAMAGE_TAKEN, fightStrength, SECOND_WIND } from './fightTuning';
-import { JEWEL_ITEMS } from '../items/jewellery';
+import { jewelOfItem } from '../items/jewellery';
 import { ARCHETYPES, GRUNT_NAMES, NAMED_GRUNTS, archetypeAppearance, type Archetype, type ArchetypeId } from '../ai/archetypes';
 import { AttackTokens } from '../ai/AttackTokens';
 import { BOSSES, type BossDef, type BossPhase } from '../ai/bosses';
@@ -2646,7 +2646,7 @@ export class World {
           if (over) {
             this.keepOnGround(over, e.boss!.pos.x + (i - 0.5) * 0.7, e.boss!.pos.z + 0.35);
             left.push(ITEMS[id].name);
-          } else items.push(`${ITEMS[id].name}${JEWEL_ITEMS[id] ? ' (in your jewellery box)' : ''}`);
+          } else items.push(`${ITEMS[id].name}${jewelOfItem(id) ? ' (in your jewellery box)' : ''}`);
         });
       }
       this.pay(cash, xp);
@@ -3752,7 +3752,7 @@ export class World {
     if (left) this.items.splice(idx, 0, { ...g, stack: left });
     if (g.kept) this.keptTaken(uid, left);
     this.markPickupTaken(g);
-    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen, jewel: !!JEWEL_ITEMS[d.id] && !stack.stolen });
+    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen, jewel: !!jewelOfItem(d.id) });
     if (left) this.events.emit('item:full', { name: d.name });
     return true;
   }

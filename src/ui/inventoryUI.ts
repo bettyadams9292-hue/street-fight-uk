@@ -23,6 +23,8 @@ import { icon, type IconName } from './icons';
 import { hotbarEmptyIcon, itemIconUrl } from './itemIcons';
 import type { Screen, UIManager } from './UIManager';
 import { jewelleryBoxPanel } from './jewelleryUI';
+import { isWorn, pawnJewel, pawnJewelOffer, pieceName } from '../items/jewelleryBox';
+import { FINISHES } from '../items/jewellery';
 import { cycleHotbar, HOTBAR_EMPTY_ICON, HOTBAR_LABELS, HOTBAR_SLOTS, hotbarChoices, hotbarView, setHotbar, slotFor } from '../items/hotbar';
 
 /**
@@ -570,6 +572,32 @@ export function pawnScreen(progress: Progress, ui: UIManager, changed: () => voi
     bad = b;
   };
   const sellable = () => progress.save.inventory.filter((x) => offerFor(x) > 0);
+  // Jewellery lives in the jewellery box, not your pockets: anything you're not wearing, stolen or not.
+  let confirmJewel: string | null = null;
+  const jewelRows = (): HTMLElement | null => {
+    const s = progress.save;
+    const pieces = s.jewellery.owned.filter((o) => !isWorn(s, o.uid)).sort((a, b) => pawnJewelOffer(b, mult) - pawnJewelOffer(a, mult));
+    const wornN = s.jewellery.owned.length - pieces.length;
+    if (!s.jewellery.owned.length) return null;
+    return h('div', { class: 'pawn-jewels' },
+      h('h4', { text: 'From your jewellery box' }),
+      pieces.length ? null : h('p', { class: 'hint', text: 'Everything in it is on you. Take a piece off to sell it.' }),
+      ...pieces.map((o) => {
+        const offer = pawnJewelOffer(o, mult);
+        const sure = confirmJewel === o.uid;
+        return h('div', { class: 'pawn-jewel' },
+          h('div', { class: 'pj-name' }, h('b', { text: pieceName(o) }), h('span', { text: `${FINISHES[o.finish].name}${o.stolen ? ' · stolen: knocked down' : ''}` })),
+          menuButton(sure ? `Sell for £${offer}: sure?` : `£${offer}`, () => {
+            if (!sure) { confirmJewel = o.uid; build(); return; }
+            const r = pawnJewel(progress, o.uid, mult);
+            confirmJewel = null;
+            if (r.ok) { say(`Sold the ${pieceName(o)} for £${r.amount}. "Lovely bit of tom."`); changed(); }
+            else say(r.reason, true);
+            build();
+          }, undefined, sure ? 'danger' : 'quiet'));
+      }),
+      wornN ? h('p', { class: 'hint', text: `${wornN} piece${wornN > 1 ? 's' : ''} on you: take ${wornN > 1 ? 'them' : 'it'} off in your jewellery box to sell.` }) : null);
+  };
 
   const build = (focusSel = false) => {
     const s = progress.save;
@@ -616,7 +644,7 @@ export function pawnScreen(progress: Progress, ui: UIManager, changed: () => voi
       h(
         'div',
         { class: 'inv-body' },
-        h('div', { class: 'inv-left' }, h('div', { class: 'item-grid' }, ...list.map((x) => itemTile(x, { selected: x.uid === selected, price: `£${offerFor(x)}`, onClick: () => { selected = x.uid; qty = 1; build(true); } })))),
+        h('div', { class: 'inv-left' }, h('div', { class: 'item-grid' }, ...list.map((x) => itemTile(x, { selected: x.uid === selected, price: `£${offerFor(x)}`, onClick: () => { selected = x.uid; qty = 1; build(true); } }))), jewelRows()),
         h('div', { class: 'inv-right' }, detail, h('div', { class: `hub-msg${bad ? ' bad' : ''}`, text: message })),
       ),
       h(
