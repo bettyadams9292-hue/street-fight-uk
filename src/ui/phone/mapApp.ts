@@ -582,7 +582,7 @@ export function mapApp(d: MapAppDeps): HTMLElement {
         if (dest) setSheet('peek');
         if (dest) fitRoute();
       } }, on ? 'End route' : 'Directions', h('small', { text: on ? '' : walk.label.replace('Walk: ', '').replace(/, free, .*$/, '') })));
-      // Or run it on your own (Game.startRun): free, along the streets; move to take over.
+      // Or run it on your own (TravelController): free, along the streets; move to take over.
       actions.push(h('button', { class: 'pm-act', disabled: !d.calm, onclick: () => d.travel(m.area, walk) }, 'Run there', h('small', { text: d.calm ? `Free · ${riskWord(walk.risk ?? 0)}` : 'Not with a fight on' })));
     }
     if (home) actions.push(h('button', { class: 'pm-act', disabled: !home.ok, onclick: () => d.travel(m.area, home) }, 'Go home', h('small', { text: home.ok ? 'On foot' : home.why ?? '' })));
