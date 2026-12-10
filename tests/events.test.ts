@@ -136,13 +136,13 @@ test('in the game: the gang’s car brings three lads; police on foot answer a m
   // Police on foot: mug someone and they're there inside PATROL_SECONDS, every time.
   const f = find('foot_patrol', 'city', H(11));
   assert(f, 'a foot patrol came up on some trip');
-  const w = f!.w as unknown as { civilians: { f: { isKO: boolean } }[]; mug: (t: unknown) => unknown; policeDue: { at: number } | null; sim: { frame: number }; step: (c: unknown) => void };
+  const w = f!.w as unknown as { civilians: { f: { isKO: boolean } }[]; mug: (t: unknown) => unknown; cops: { due: { at: number } | null }; sim: { frame: number }; step: (c: unknown) => void };
   for (let i = 0; i < 60 && !w.civilians.length; i++) w.step(emptyCommand());
   const c = w.civilians.find((x) => !x.f.isKO);
   let tried = 0;
   if (c) {
     w.mug(c.f);
-    assert(w.policeDue && w.policeDue.at - w.sim.frame <= 8 * 60, 'police called, and close');
+    assert(w.cops.due && w.cops.due.at - w.sim.frame <= 8 * 60, 'police called, and close');
     tried++;
   }
   assert(tried > 0, 'a foot patrol with someone to mug came up');
