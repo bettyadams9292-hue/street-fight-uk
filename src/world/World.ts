@@ -20,6 +20,7 @@ import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEv
 import { hoursText, shutText } from './hours';
 import { CivilianBrain } from './civilians';
 import { Pedestrians, type PedestrianWorld } from './Pedestrians';
+import { Duels, type DuelWorld } from './Duels';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
 import type { CrewOrder } from '../companions/brain';
@@ -35,8 +36,7 @@ import type { WeaponData, WeaponId } from '../combat/Weapons';
 import { SIM_HZ } from '../core/constants';
 import { EventBus } from '../core/EventBus';
 import { Rng } from '../core/Rng';
-import { clubTick, foughtTonight, nextBout, type Bout } from '../fightclub/club';
-import { PIT, PIT_CORNERS, PIT_WAIT } from './interiors';
+import type { Bout } from '../fightclub/club';
 import { gangMods, HEAT, huntChance, KNOWN_FACE_HEAT } from '../progress/heat';
 import { BRIBERY_HEAT, BUNG_COOL, bungPrice, copFor, REFUSED_DEALT, REFUSED_TAKEN, TIPOFF_SECONDS, type Cop } from '../progress/cops';
 import { ARREST_HEAT } from './robbery';
@@ -335,6 +335,9 @@ export function fightIsOn(def: EncounterDef, area: string, trips: number, stage 
   return hash01(`fight:${area}:${def.id}:${trips}`) < chance;
 }
 
+/** Whatever drives a fighter in this world. */
+export type Brain = FighterAI | DummyBrain | CivilianBrain | CompanionBrain | LeaveBrain | TutorialBrain;
+
 export class World {
   readonly sim: Simulation;
   readonly arena: Arena;
@@ -355,7 +358,7 @@ export class World {
   /** Frames left of searching a container (the player stands still). */
   searching = 0;
   private searchTarget: ContainerDef | null = null;
-  private brains = new Map<Fighter, FighterAI | DummyBrain | CivilianBrain | CompanionBrain | LeaveBrain | TutorialBrain>();
+  private brains = new Map<Fighter, Brain>();
   private archetypeOf = new Map<Fighter, string>();
   private koAt = new Map<Fighter, number>();
   private gateObstacles = new Map<string, Obstacle>();
@@ -1091,247 +1094,115 @@ export class World {
   /** Set while a scripted move carries the player (stairs). */
   stairAnim = false;
 
-  // ---- sparring and challenge fights -----------------------------------------------------
+  // ---- sparring, lessons, challenges and the Scrap Yard fight club (world/Duels.ts) --------------------------
 
   duel: { f: Fighter; kind: 'spar' | 'challenge' | 'club'; id: string; landed: number; blocked: number; started: number } | null = null;
 
+  private readonly duels = new Duels(this.duelWorld());
+
+  /** What Duels needs from this world: read through, with the duel and the fight list it changes. */
+  private duelWorld(): DuelWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get level() {
+        return w.level;
+      },
+      get progress() {
+        return w.progress;
+      },
+      get arena() {
+        return w.arena;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get tokens() {
+        return w.tokens;
+      },
+      get player() {
+        return w.player;
+      },
+      get events() {
+        return w.events;
+      },
+      get activeEncounter() {
+        return w.activeEncounter;
+      },
+      get sparPartner() {
+        return w.sparPartner;
+      },
+      get npcs() {
+        return w.npcs;
+      },
+      get brains() {
+        return w.brains;
+      },
+      get koAt() {
+        return w.koAt;
+      },
+      get duel() {
+        return w.duel;
+      },
+      set duel(d) {
+        w.duel = d;
+      },
+      get enemies() {
+        return w.enemies;
+      },
+      set enemies(e: Fighter[]) {
+        w.enemies = e;
+      },
+      nextId: () => w.nextId++,
+      say: (f, lines) => w.say(f, lines),
+      enemyBrain: (f, a) => w.enemyBrain(f, a),
+      putAwayWeapon: () => w.putAwayWeapon(),
+    };
+  }
+
   /** Mo puts his gloves up. He hits softly and stops before anyone gets hurt. */
   startSpar(): boolean {
-    const f = this.sparPartner;
-    if (!f || this.duel || this.activeEncounter) return false;
-    f.team = 'enemy';
-    f.stats.addModifier({ id: 'spar_soft', source: 'spar', stat: 'damageMult', mul: 0.35 });
-    this.brains.set(f, new FighterAI(f, { ...ARCHETYPES.casual, aggression: 0.35, blockChance: 0.45, comboLength: 2, specialChance: 0, grabChance: 0.05 }, this.sim.rng, this.tokens, this.arena));
-    this.duel = { f, kind: 'spar', id: 'mo', landed: 0, blocked: 0, started: this.sim.frame };
-    this.events.emit('duel:start', { kind: 'spar', name: f.name });
-    return true;
+    return this.duels.startSpar();
   }
 
-  /**
-   * A tutorial lesson with Mo (src/tutorial): sparring, with his choices scripted by TutorialBrain. His hits
-   * barely land and he never goes down, so a lesson can't be lost; walk away and it stops like any spar.
-   */
+  /** A tutorial lesson with Mo (src/tutorial), his choices scripted by TutorialBrain. */
   startLesson(mode: LessonMode): boolean {
-    const f = this.sparPartner;
-    if (!f || this.activeEncounter) return false;
-    if (this.duel && this.duel.id !== 'lesson') return false;
-    if (!this.duel) {
-      f.team = 'enemy';
-      f.stats.addModifier({ id: 'spar_soft', source: 'spar', stat: 'damageMult', mul: 0.02 });
-      this.duel = { f, kind: 'spar', id: 'lesson', landed: 0, blocked: 0, started: this.sim.frame };
-      this.events.emit('duel:start', { kind: 'spar', name: f.name });
-    }
-    let brain = this.brains.get(f);
-    if (!(brain instanceof TutorialBrain)) {
-      brain = new TutorialBrain(f);
-      this.brains.set(f, brain);
-    }
-    brain.setMode(mode, this.sim.frame);
-    return true;
+    return this.duels.startLesson(mode);
   }
 
-  /** Mo, in a lesson or not (the tutorial checks he's there before asking for him). */
+  /** Mo, in a lesson or not. */
   get sparringPartner(): Fighter | null {
-    return this.sparPartner ?? null;
+    return this.duels.sparringPartner;
   }
 
   /** In a tutorial lesson with Mo now. */
   get inLesson(): boolean {
-    return this.duel?.id === 'lesson';
+    return this.duels.inLesson;
   }
 
   /** A pub regular wants a straightener before they'll join you. */
   startChallenge(station: StationDef, def: CompanionDef): boolean {
-    const f = this.npcs.get(station);
-    if (!f || this.duel || this.activeEncounter) return false;
-    // Up off their seat and out onto the floor first.
-    if (f.anchored) {
-      f.anchored = false;
-      f.activity = null;
-      f.pos.z = station.z;
-      this.arena.clamp(f.pos);
-    }
-    f.ambientPose = null;
-    f.team = 'enemy';
-    // A proper scrap: tougher than an ordinary regular.
-    f.stats.addModifier({ id: 'challenger', source: 'challenge', flat: 'maxHealth', add: 40 });
-    f.vitals.reset();
-    const a = { ...ARCHETYPES.grappler, ...def.ai, style: def.style, look: () => ({}) };
-    this.brains.set(f, new FighterAI(f, a, this.sim.rng, this.tokens, this.arena));
-    this.duel = { f, kind: 'challenge', id: def.id, landed: 0, blocked: 0, started: this.sim.frame };
-    this.events.emit('duel:start', { kind: 'challenge', name: def.nickname });
-    return true;
+    return this.duels.startChallenge(station, def);
   }
 
   /** Stop sparring (walk away or ask). */
   stopDuel(): void {
-    if (this.duel) this.endDuel(false, true);
+    this.duels.stopDuel();
   }
 
-  private updateDuel(): void {
-    const d = this.duel;
-    if (!d) return;
-    const p = this.player;
-    const them = d.f;
-    // A lesson can't be lost or won: both of you stay on your feet (only walking away ends it).
-    if (d.id === 'lesson') {
-      for (const x of [p, them]) if (!x.isKO) x.vitals.health = Math.max(x.vitals.health, x.vitals.maxHealth * 0.6);
-      if (Math.abs(p.pos.x - them.pos.x) > 7) this.endDuel(false, true);
-      return;
-    }
-    // The Scrap Yard: to the stoppage. Down and out (or walk out of the pit) loses; put them down to win.
-    if (d.kind === 'club') {
-      if (them.isKO || them.vitals.health <= 0) this.endDuel(true, false);
-      else if (p.isKO || p.vitals.health <= 0) {
-        if (this.clubDownAt < 0) this.clubDownAt = this.sim.frame;
-        // Let the knockdown land before the doctor's in.
-        if (this.sim.frame - this.clubDownAt > SIM_HZ * 1.5) this.endDuel(false, false);
-      } else if (Math.abs(p.pos.x - PIT.x) > PIT.w / 2 + 3) this.endDuel(false, true);
-      return;
-    }
-    const pLow = p.isKO || p.vitals.health <= p.vitals.maxHealth * 0.25;
-    const tLow = them.isKO || them.vitals.health <= them.vitals.maxHealth * 0.2;
-    // Walked well away: it's over.
-    const walked = Math.abs(p.pos.x - them.pos.x) > 7;
-    if (tLow) this.endDuel(true, false);
-    else if (pLow) this.endDuel(false, false);
-    else if (walked) this.endDuel(false, true);
+  /** The next fight club opponent, waiting at the side of the pit (not in the fight list till the bell). */
+  get clubFoe(): { f: Fighter; bout: Bout } | null {
+    return this.duels.clubFoe;
   }
-
-  private endDuel(won: boolean, stopped: boolean): void {
-    const d = this.duel!;
-    const p = this.player;
-    const f = d.f;
-    f.team = 'neutral';
-    f.stats.removeModifier('spar_soft');
-    const brain = new DummyBrain(f, this.sim.rng);
-    brain.mode = 'stand';
-    this.brains.set(f, brain);
-    // Nobody leaves hurt: you both get patched up.
-    for (const x of [p, f]) {
-      if (x.isKO) {
-        const pos = { ...x.pos };
-        x.respawn();
-        x.pos = { x: pos.x, y: 0, z: pos.z };
-      }
-      x.vitals.health = Math.max(x.vitals.health, Math.round(x.vitals.maxHealth * 0.6));
-    }
-    this.tokens.release(f);
-    // The Scrap Yard: their fight's over, they're off out of the pit (and off the fight list).
-    if (d.kind === 'club') {
-      this.clubDownAt = -1;
-      this.enemies = this.enemies.filter((e) => e !== f);
-      this.koAt.delete(f);
-      this.clubFoe = null;
-    }
-    const frames = this.sim.frame - d.started;
-    this.duel = null;
-    this.events.emit('duel:end', { kind: d.kind, id: d.id, won, stopped, landed: d.landed, blocked: d.blocked, seconds: Math.round(frames / SIM_HZ) });
-  }
-
-  // ---- the Scrap Yard fight club (fightclub/club.ts) -----------------------------------------
-
-  /** The next opponent, waiting at the side of the pit (not in the fight list till the bell). */
-  clubFoe: { f: Fighter; bout: Bout } | null = null;
-  private clubDownAt = -1;
-  /** The crowd round the pit. */
-  private clubCrowd: Fighter[] = [];
 
   /** The fight's on in the pit now. */
   get clubBout(): boolean {
-    return this.duel?.kind === 'club';
+    return this.duels.clubBout;
   }
 
-  /** Into the Scrap Yard: the crowd round the pit, and tonight's opponent if you've a fight to have. */
-  private setUpClub(): void {
-    if (this.level.id !== 'fight_club') return;
-    const p = this.progress;
-    const r = new Rng(31 + p.save.trips * 7);
-    // The crowd: along the back wall and either end of the pit, never on it.
-    const spots = [
-      { x: 8.4, z: -1.0 }, { x: 10.0, z: -1.15 }, { x: 11.7, z: -1.0 }, { x: 13.4, z: -1.15 }, { x: 15.1, z: -1.0 }, { x: 16.7, z: -1.1 },
-      { x: PIT.x - PIT.w / 2 - 0.9, z: PIT.z + 0.6 }, { x: PIT.x - PIT.w / 2 - 1.1, z: PIT.z + 1.8 }, { x: PIT.x + PIT.w / 2 + 0.9, z: PIT.z + 1.4 },
-    ];
-    for (const sp of spots) {
-      const body = r.next() < 0.25 ? 'female' : 'male';
-      const look: CharacterAppearance = { ...randomAppearance(() => r.next(), body), accessories: [] };
-      const f = new Fighter({ id: this.nextId++, name: '', team: 'neutral', attributes: defaultAttributes(5), style: getStyle('street'), x: sp.x, z: sp.z, appearance: look });
-      f.facing = sp.x < PIT.x ? 1 : -1;
-      f.background = true;
-      this.sim.add(f);
-      const brain = new DummyBrain(f, this.sim.rng);
-      brain.mode = 'stand';
-      this.brains.set(f, brain);
-      this.clubCrowd.push(f);
-    }
-    clubTick(p);
-    const bout = nextBout(p);
-    if (!bout || foughtTonight(p)) return;
-    const who = bout.who;
-    const rr = new Rng(Math.floor(hash01(`club:${who.id}`) * 1e6) + 5);
-    const a = ARCHETYPES[who.arch];
-    const look: CharacterAppearance = { ...archetypeAppearance(a, Math.floor(rr.next() * 1e6)), body: who.body, accessories: ['wraps'] };
-    if (who.body === 'female') Object.assign(look, randomAppearance(() => rr.next(), 'female'), { top: 'vest', bottoms: 'shorts', accessories: ['wraps'] });
-    const f = new Fighter({
-      id: this.nextId++,
-      name: who.name,
-      team: 'neutral',
-      attributes: { strength: who.attr, speed: who.attr, endurance: who.attr, agility: who.attr, defence: who.attr, technique: who.attr },
-      level: Math.max(1, who.attr - 5),
-      style: getStyle(who.style),
-      x: PIT_WAIT.x,
-      z: PIT_WAIT.z,
-      appearance: look,
-      weapon: null,
-    });
-    f.tag = bout.kind === 'defence' ? 'Wants your belt' : bout.kind === 'title' ? (bout.rematch ? 'Has your belt' : 'Champion') : `“${who.nick}”`;
-    f.facing = -1;
-    this.sim.add(f);
-    const brain = new DummyBrain(f, this.sim.rng);
-    brain.mode = 'stand';
-    this.brains.set(f, brain);
-    this.clubFoe = { f, bout };
-  }
-
-  /**
-   * The bell: you and them to your corners, and it's on. No weapons in the pit (yours goes in your pocket), no
-   * crew (they watch). The buy-in's already paid (club.ts enterBout).
-   */
+  /** The bell at the Scrap Yard: you and them to your corners, and it's on. */
   startClubFight(): { ok: boolean; reason?: string } {
-    const c = this.clubFoe;
-    if (!c || this.duel || this.activeEncounter) return { ok: false, reason: 'Nobody to fight' };
-    if (this.player.weapon && !this.putAwayWeapon()) return { ok: false, reason: 'No weapons in the pit, and your pockets are full' };
-    const { f, bout } = c;
-    const who = bout.who;
-    const p = this.player;
-    p.pos = { x: PIT_CORNERS.you.x, y: 0, z: PIT_CORNERS.you.z };
-    p.facing = 1;
-    p.vitals.reset();
-    f.pos = { x: PIT_CORNERS.them.x, y: 0, z: PIT_CORNERS.them.z };
-    f.facing = -1;
-    f.team = 'enemy';
-    f.stats.addModifier({ id: 'club_health', source: 'club', flat: 'maxHealth', add: who.health });
-    f.vitals.reset();
-    const base = ARCHETYPES[who.arch];
-    const a: Archetype = {
-      ...base,
-      style: who.style,
-      weapon: undefined,
-      cashDrop: 0,
-      xp: 0,
-      reactionFrames: Math.max(6, base.reactionFrames - Math.max(0, who.attr - 9)),
-      blockChance: Math.min(0.6, base.blockChance + (who.attr - 9) * 0.02),
-      aggression: Math.min(0.85, base.aggression + 0.1),
-      // Champions and challengers fight like bosses: their whole bag of tricks.
-      comboLength: Math.min(5, base.comboLength + (bout.kind === 'ladder' ? 0 : 1)),
-    };
-    this.enemies.push(f);
-    this.brains.set(f, this.enemyBrain(f, a));
-    this.duel = { f, kind: 'club', id: bout.kind === 'ladder' ? `ladder:${bout.rank}` : bout.kind, landed: 0, blocked: 0, started: this.sim.frame };
-    this.clubDownAt = -1;
-    this.say(f, [who.line]);
-    this.events.emit('duel:start', { kind: 'club', name: who.name });
-    return { ok: true };
+    return this.duels.startClubFight();
   }
 
   /** XP from the fight club, levelling you up like any other (World.pay). */
@@ -1475,7 +1346,7 @@ export class World {
     }
     // Jobs: the people at the far end of the one you're on, and maybe someone on the street with one for you.
     this.setUpJob();
-    this.setUpClub();
+    this.duels.setUpClub();
     if (opts.civilians !== false) {
       this.setUpStreetGiver();
       this.setUpDealer();
@@ -1880,7 +1751,7 @@ export class World {
     this.peds.update();
     this.updateNpcLife();
     this.updateEvent();
-    this.updateDuel();
+    this.duels.update();
     this.checkEdgeExits(cmd);
 
     if (p.isKO && !this.defeated && !this.duel) {
