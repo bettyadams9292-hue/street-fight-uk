@@ -12,6 +12,7 @@ import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
 import { dartsScreen, poolScreen } from './ui/pubGamesUI';
 import { interp } from './render/interp';
+import { TravelController } from './controllers/TravelController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -56,8 +57,7 @@ import { Fighter } from './fighter/Fighter';
 import { Arena } from './world/Arena';
 import { STYLES } from './data/styles';
 import { defaultAttributes } from './stats/Stats';
-import { emptyCommand, type AttackButton, type CommandFrame } from './input/Commands';
-import { ambushSize, jumped } from './travel/onFoot';
+import { emptyCommand, type AttackButton } from './input/Commands';
 import type { StudioFraming } from './render/StudioView';
 import { parseImport, SaveStore, type Slot } from './save/SaveStore';
 import { downloadText, pickTextFile, savesScreen } from './ui/savesUI';
@@ -78,10 +78,9 @@ import { LEVELS } from './world/levels';
 import type { Simulation as Sim } from './core/Simulation';
 import { mapScreen } from './ui/mapUI';
 import { profileScreen } from './ui/profileUI';
-import { cabMiles, cabStop, nextExit, type TravelOption } from './map/worldMap';
-import { clockOf, passMinutes, period, rideMinutes, shortClock, sleepThrough, tickClock } from './world/clock';
+import { nextExit } from './map/worldMap';
+import { clockOf, period, shortClock, sleepThrough, tickClock } from './world/clock';
 import { ROOM_PRICE } from './world/upstairs';
-import type { ParkingSpot } from './property/parking';
 import { Phone } from './ui/phone/Phone';
 import { barScreen, sofaScreen, storyPauseMenu, tinScreen, type PauseStatus } from './ui/hub';
 import { outcomeScreen, type OutcomeRow } from './ui/outcome';
@@ -89,7 +88,7 @@ import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
 import { loadCharacterModels } from './render/characterModels';
 import { resolveLevel } from './property/levels';
-import { BIKES, CARS, FURNITURE, ROOMS, bikeHandling, type RoomId } from './property/catalogue';
+import { BIKES, FURNITURE, ROOMS, bikeHandling, type RoomId } from './property/catalogue';
 import { STAIRWELL, checkPlacement, suggestSpot, wallZ } from './property/home';
 import { mountBike, parkBike, placeFurniture, ridingBike, sellFurniture, storeBike, storeFurniture, type PlacedAt } from './property/state';
 import { EQUIPMENT, equipmentResale } from './business/catalogue';
@@ -195,13 +194,30 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
-  /**
-   * Running somewhere on your own (map → Run there; travel/onFoot.ts): where to, the journey's number (its ambush
-   * rolls), the street you're on and whether it's rolled, and a pause while a fight's on. Any input takes over.
-   */
-  private autoRun: {
-    dest: AreaId; journey: number; from: string; area: string; enterX: number; jump: boolean; fought: boolean; resumeAt: number; useAt: number; lastX: number; stuck: number; swerve: number;
-  } | null = null;
+  /** Cabs, driving and Run there (controllers/TravelController.ts). */
+  private readonly travel = new TravelController({
+    world: () => this.world,
+    progress: () => this.progress,
+    time: () => this.time,
+    calm: () => this.calm(),
+    toast: (t, k) => this.hud.toast(t, k),
+    play: () => {
+      this.ui.replaceAll(null);
+      this.state = 'playing';
+    },
+    backToPlay: () => this.backToPlay(),
+    putPhoneAway: () => {
+      if (!this.phone.isOpen) return;
+      this.ui.setHost(null);
+      this.ui.replaceAll(null);
+      this.phone.dismiss();
+    },
+    dismount: () => this.dismount(),
+    goHome: () => this.goHome(false),
+    goTo: (area, entry) => this.changeArea(area, entry, this.world?.carry() ?? null),
+    save: () => this.saveGame(),
+    flushInput: () => this.input.flush(),
+  });
   /** The house's activities: cooking, eating, washing, sleeping. */
   private house!: HouseController;
   private state: GameState = 'menu';
@@ -352,7 +368,7 @@ export class Game {
       messages: () => this.hud.messages(),
       markRead: () => this.hud.markRead(),
       unread: () => this.hud.unreadCount(),
-      travel: (area, opt) => this.travelTo(area, opt),
+      travel: (area, opt) => this.travel.travelTo(area, opt),
       saved: () => this.saveGame(),
       atHome: () => this.world?.level.id === 'home',
       editHome: () => {
@@ -444,7 +460,7 @@ export class Game {
   // ---- flow ----------------------------------------------------------------
 
   private showMainMenu(): void {
-    this.autoRun = null;
+    this.travel.cancel();
     this.tutorial?.stop();
     this.state = 'menu';
     this.studio = null;
@@ -1384,7 +1400,7 @@ export class Game {
     const p = this.progress!;
     const dest = p.save.destination;
     if (!dest) return null;
-    const name = `${this.autoRun ? 'Running to ' : ''}${LEVELS[dest].name}`;
+    const name = `${this.travel.running ? 'Running to ' : ''}${LEVELS[dest].name}`;
     const ex = nextExit(p, w.level.id, dest);
     if (!ex) return `${name}: no way through from here yet`;
     const dx = ex.x - w.player.pos.x;
@@ -1618,7 +1634,7 @@ export class Game {
         this.saveGame();
       }),
       ev.on('player:defeated', ({ byPolice }) => {
-        this.autoRun = null;
+        this.travel.cancel();
         const p = this.progress!;
         // Down on a job with something to lose: the parcel, the package, the goods or the money's gone with it.
         const job = p.save.jobs.active;
@@ -1908,7 +1924,7 @@ export class Game {
         });
         break;
       case 'car':
-        screen = carScreen(p, w.level.id, this.calm(), close, saved, (area, opt) => this.travelTo(area, opt), () => {
+        screen = carScreen(p, w.level.id, this.calm(), close, saved, (area, opt) => this.travel.travelTo(area, opt), () => {
           this.ui.replaceAll(null);
           this.enterArea(w.level.id, 'start', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
           this.hud.toast('Car swapped', 'item');
@@ -2609,209 +2625,6 @@ export class Game {
     this.phone.open();
   }
 
-  /** Go somewhere by cab, or head home: from the map or the phone. */
-  /** On the train to `to`: the doors close, the ride passes in the dark, and you're on the platform there. */
-  private travelTo(area: AreaId, opt: TravelOption): void {
-    this.autoRun = null;
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    // Off in a cab (from the map inside the phone): put the phone away first.
-    if (this.phone.isOpen) {
-      this.ui.setHost(null);
-      this.ui.replaceAll(null);
-      this.phone.dismiss();
-    }
-    // A ride home, a cab or a drive takes its time on the town's clock (world/clock.ts).
-    const ride = () => passMinutes(p, rideMinutes(opt.miles ?? cabMiles(w.level.id as AreaId, area, w.player.pos.x)));
-    if (opt.kind === 'home') {
-      ride();
-      this.ui.replaceAll(null);
-      this.state = 'playing';
-      if (p.save.property.riding) this.dismount();
-      return this.goHome(false);
-    }
-    if (opt.kind === 'walk') return this.startRun(area);
-    if (opt.kind === 'drive') {
-      if (!opt.ok) {
-        this.backToPlay();
-        return this.hud.toast(opt.why ?? 'Can’t drive there', 'warn');
-      }
-      ride();
-      return this.driveTo(area, opt.park ?? null, opt.entry);
-    }
-    if (opt.kind !== 'cab' || !opt.entry) return this.backToPlay();
-    if (!p.pay(opt.cost)) {
-      this.backToPlay();
-      return this.hud.toast(`The fare’s £${opt.cost}. You haven’t got it on you${p.save.bank ? ' or on your card' : ''}.`, 'warn');
-    }
-    if (p.save.destination === area) p.save.destination = null;
-    ride();
-    this.ui.replaceAll(null);
-    this.state = 'playing';
-    // The bike stays parked where you got off it.
-    if (p.save.property.riding) this.dismount();
-    this.hud.toast(`Duber: ${opt.miles !== undefined ? `${opt.miles.toFixed(1)} miles, ` : ''}£${opt.cost}. ${LEVELS[area].name}, sorted.`, 'cash');
-    this.changeArea(area, opt.entry, w.carry());
-  }
-
-  /**
-   * Drive your own car (map → Drive, or the car's own screen): free, no street fights on the way, and the car is
-   * left at the other end (`park`; null puts it back on the drive at home). Only one car is ever out.
-   */
-  private driveTo(area: AreaId, park: ParkingSpot | null, entry?: string): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    const prop = p.save.property;
-    const car = prop.cars.find((c) => c.uid === prop.activeCar);
-    if (!car) return this.backToPlay();
-    prop.carOut = park ? { uid: car.uid, ...park } : null;
-    if (p.save.destination === area) p.save.destination = null;
-    this.ui.replaceAll(null);
-    this.state = 'playing';
-    if (prop.riding) this.dismount();
-    this.saveGame();
-    const name = CARS[car.id].name;
-    if (!park) {
-      this.hud.toast(`Drove the ${name} home. It’s on the drive.`, 'item');
-      return this.goHome(false);
-    }
-    this.hud.toast(`Drove the ${name} to ${LEVELS[area].name}. It’s parked${park.area === area ? ' up the road' : ` on ${LEVELS[park.area].name}`}.`, 'item');
-    this.changeArea(area, entry ?? cabStop(area)?.entry ?? 'left', w.carry());
-  }
-
-  /** Run there (map → Run there): your fighter runs the route on their own; move or press anything to take over. */
-  private startRun(dest: AreaId): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    if (nextExit(p, w.level.id, dest) === null) {
-      this.backToPlay();
-      return this.hud.toast('No way through from here yet', 'warn');
-    }
-    if (p.save.property.riding) this.dismount();
-    p.save.destination = dest;
-    this.autoRun = { dest, journey: Math.floor(Math.random() * 1e6), from: w.level.id, area: w.level.id, enterX: w.player.pos.x, jump: false, fought: false, resumeAt: 0, useAt: 0, lastX: w.player.pos.x, stuck: 0, swerve: 0 };
-    this.ui.replaceAll(null);
-    this.state = 'playing';
-    this.input.flush();
-    this.hud.toast(`Running to ${LEVELS[dest].name}. Move to take over.`, 'item');
-  }
-
-  private stopRun(text?: string): void {
-    this.autoRun = null;
-    if (text) this.hud.toast(text, 'info');
-  }
-
-  /** One step of the run: steer for the next exit on the route, use its door, stop for fights and at the end. */
-  private autoCommand(cmd: CommandFrame): CommandFrame {
-    const a = this.autoRun!;
-    const w = this.world!;
-    const p = this.progress!;
-    const pressed = Object.values(cmd.pressed).some(Boolean);
-    if (Math.abs(cmd.moveX) > 0.25 || Math.abs(cmd.moveZ) > 0.25 || pressed || cmd.use || cmd.block) {
-      this.stopRun('You’ve taken over.');
-      return cmd;
-    }
-    const here = w.level.id as AreaId;
-    if (here === a.dest || (a.dest === 'basement' && here === 'home')) {
-      this.stopRun(`You’re at ${LEVELS[a.dest].name}.`);
-      return cmd;
-    }
-    // A new street: roll once for being jumped on it (never the one you set off from), and run a bit first.
-    if (a.area !== here) {
-      a.area = here;
-      a.enterX = w.player.pos.x;
-      a.jump = jumped(p, here, a.journey);
-    }
-    // A fight: you're on your own till it's done, then off again after a breather.
-    if (!this.calm()) {
-      a.fought = true;
-      a.resumeAt = 0;
-      return cmd;
-    }
-    if (a.fought) {
-      if (!a.resumeAt) {
-        a.resumeAt = this.time + 1.6;
-        this.hud.toast(`Back on your way to ${LEVELS[a.dest].name}. Move to take over.`, 'item');
-      }
-      if (this.time < a.resumeAt) return cmd;
-      a.fought = false;
-      a.resumeAt = 0;
-    }
-    if (a.jump && Math.abs(w.player.pos.x - a.enterX) > 9) {
-      a.jump = false;
-      if (w.ambush(ambushSize(p))) {
-        a.fought = true;
-        this.hud.toast('Jumped! Sort them out and you’ll carry on.', 'warn');
-        return cmd;
-      }
-    }
-    const ex = nextExit(p, here, a.dest);
-    if (!ex) {
-      this.stopRun('No way through from here yet.');
-      return cmd;
-    }
-    const pos = w.player.pos;
-    const out: CommandFrame = { ...cmd, pressed: { ...cmd.pressed } };
-    const dx = ex.x - pos.x;
-    // Stuck on something (a skip, a parked car): swing out into the road for a bit.
-    if (Math.abs(pos.x - a.lastX) < 0.004) a.stuck++;
-    else a.stuck = Math.max(0, a.stuck - 2);
-    a.lastX = pos.x;
-    if (a.stuck > 25) a.swerve = 50;
-    const near = ex.kind === 'door' && Math.abs(dx) < 2.2;
-    // Run in the open lane (props stand against the wall or at the kerb), cutting in to a door only at the end. If
-    // something stands in the lane ahead (a parked van, a skip), take the clearest line past it instead.
-    const want = near ? ex.z + 0.55 : 0.15;
-    let tz = want;
-    if (!near) {
-      const lane = this.clearLane(w, pos.x, pos.z, Math.sign(dx) || 1, want);
-      if (lane !== null) tz = lane;
-    }
-    if (a.swerve > 0) {
-      // Still stuck on the line it chose: try the far side of the walkway.
-      tz = a.swerve > 25 ? w.arena.bounds.maxZ - 0.3 : w.arena.bounds.minZ + 0.3;
-      a.swerve--;
-    }
-    const dz = tz - pos.z;
-    out.moveZ = Math.abs(dz) > 0.12 ? Math.sign(dz) * Math.min(1, Math.max(0.4, Math.abs(dz) * 2)) : 0;
-    if (ex.kind === 'door') {
-      if (Math.abs(dx) > 0.35) {
-        out.moveX = Math.sign(dx) * Math.min(1, Math.max(0.35, Math.abs(dx)));
-        out.run = Math.abs(dx) > 2.5;
-      } else if (Math.abs(dz) < 0.45 && this.time >= a.useAt) {
-        out.use = true;
-        a.useAt = this.time + 0.8;
-      }
-    } else {
-      // Off the end of the street.
-      out.moveX = Math.sign(dx) || 1;
-      out.run = true;
-    }
-    return out;
-  }
-
-  /**
-   * The line (z) to run along past whatever is ahead: the clear line nearest `want` along the next 3.5 m, that can
-   * be reached from where you are. Null if every line is blocked.
-   */
-  private clearLane(w: World, x: number, z: number, dir: number, want: number): number | null {
-    const { minZ, maxZ } = w.arena.bounds;
-    const clear = (lz: number): boolean => {
-      for (let d = 0.3; d <= 3.5; d += 0.25) if (w.arena.blocked(x + dir * d, lz)) return false;
-      // Getting across to it: the strip between here and there, just ahead.
-      const step = lz > z ? 0.2 : -0.2;
-      for (let q = z; Math.abs(q - lz) > 0.2; q += step) if (w.arena.blocked(x + dir * 0.35, q)) return false;
-      return true;
-    };
-    if (clear(want)) return want;
-    let best: number | null = null;
-    for (let lz = minZ + 0.3; lz <= maxZ - 0.3; lz += 0.2) if (clear(lz) && (best === null || Math.abs(lz - want) < Math.abs(best - want))) best = lz;
-    return best;
-  }
-
   /** The town map: see everything, set a route, take a cab or head home (with a confirm step). */
   private openMap(select?: AreaId): void {
     const w = this.world;
@@ -2833,7 +2646,7 @@ export class Game {
           p.save.destination = area;
           this.saveGame();
         },
-        travel: (area, opt) => this.travelTo(area, opt),
+        travel: (area, opt) => this.travel.travelTo(area, opt),
       }),
     );
   }
@@ -4073,7 +3886,7 @@ export class Game {
         }
         if (this.world) {
           if (this.house.active) cmd = this.house.command(cmd, DT);
-          else if (this.autoRun) cmd = this.autoCommand(cmd);
+          else cmd = this.travel.command(cmd);
           this.world.step(cmd);
           // Waiting: the wait moves the clock and the needs itself (world/waiting.ts); the businesses keep play time.
           if (!this.ffwd) this.businessClock(DT);

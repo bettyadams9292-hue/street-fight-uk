@@ -85,3 +85,15 @@ with and without the change.
 
 Home is about 22 ms (40%) quicker to step into. The estate's listing build was too small to tell apart here (its
 street is built later, in the background), so no claim is made for it.
+
+## A crowd arriving (finding P0-16)
+
+Method: `?debug`, a new game, the estate, `world.ambush(8, true)`, CPU profile for 10 s, the people worker built
+as Vite builds it (the workspace's stand-in build now bundles it too).
+
+| | Without the worker (old stand-in build) | With the worker (as shipped) |
+|---|---|---|
+| Main thread building the 8 (`addFighter`) | 676 ms (563 ms of it `computeHuman`) | **68 ms**, one person a frame |
+| Biggest part | Cutting clothes to the body | Fitting jewellery (52 ms: chains shaped to each body) |
+
+No stall in real play. The earlier 622 ms came from the test page having no worker.

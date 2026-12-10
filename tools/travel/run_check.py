@@ -1,5 +1,5 @@
 """
-Watch a "Run there" all the way (Game.startRun / autoCommand) in the browser on a ?shot= page, printing every street
+Watch a "Run there" all the way (TravelController.travelTo / command) in the browser on a ?shot= page, printing every street
 change, fight and stall. Street fights are won for you and you can't be hurt, so only the running is tested.
     (build, serve the build on 127.0.0.1:8765) python3 tools/travel/run_check.py high_street 10 nightlife
 Checked 26 Nov 2026: High Street to the Neon Mile is ten streets, 35 to 45 half-second steps each, no stalls.
@@ -18,14 +18,14 @@ with sync_playwright() as p:
       for (const f of ['boss_gaffer','boss_sully','boss_ratcatcher','boss_dunc','has_vip_pass','boss_estate_king']) s.flags[f] = true;
       s.tutorial && (s.tutorial.done = true);
       const L = window.__levels || {}; for (const a of ['high_street','city','precinct','nightlife','market','estate','back_alleys','mall','kingsway']) for (let i=0;i<20;i++) s.flags[`cleared:${a}:${i}`]=true;
-      g.startRun('""" + DEST + """'); }""")
+      g.travel.travelTo('""" + DEST + """', { kind: 'walk', label: 'Run there', cost: 0, ok: true }); }""")
     log = []
     last = None
     for step in range(500):
         page.evaluate("""() => { const g = window.__game; const w = g.world; w.player.vitals.health = w.player.vitals.maxHealth;
           if (!g.calm()) for (const f of w.sim.fighters) if (f !== w.player && f.team === 'enemy' && !f.isKO) { f.vitals.health = 0; f.knockOut(); }
           g.advance(30); }""")
-        st = page.evaluate("""() => { const g = window.__game; const w = g.world; return { area: w.level.id, x: +w.player.pos.x.toFixed(1), z: +w.player.pos.z.toFixed(2), run: !!g.autoRun, calm: g.calm(), state: g.state, enemies: w.sim.fighters.filter(f=>f.team==='enemy' && !f.isKO).length }; }""")
+        st = page.evaluate("""() => { const g = window.__game; const w = g.world; return { area: w.level.id, x: +w.player.pos.x.toFixed(1), z: +w.player.pos.z.toFixed(2), run: !!g.travel.running, calm: g.calm(), state: g.state, enemies: w.sim.fighters.filter(f=>f.team==='enemy' && !f.isKO).length }; }""")
         if last is None or st['area'] != last['area'] or st['run'] != last['run'] or st['calm'] != last['calm'] or st['state'] != last['state']:
             log.append((step, st))
         last = st
