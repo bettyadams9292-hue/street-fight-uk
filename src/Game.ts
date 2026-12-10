@@ -15,6 +15,7 @@ import { PlacementController } from './controllers/PlacementController';
 import { TrainingController } from './controllers/TrainingController';
 import { StudioShopsController } from './controllers/StudioShopsController';
 import { StationsController } from './controllers/StationsController';
+import { CHALLENGE_PAY, WorldEventsController } from './controllers/WorldEventsController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -22,12 +23,11 @@ import { isSideStreet } from './world/sideStreets';
 import { safeResume } from './progress/resume';
 import { bankPrompt } from './ui/bankPrompt';
 import { setHumansEnabled } from './render/human/HumanRig';
-import { DRUG_DEFS, dealingOpen, tickPrep } from './business/dealing';
+import { dealingOpen, tickPrep } from './business/dealing';
 import { streetDealerScreen } from './ui/dealingUI';
 import { canFight, clubOpen, enterBout, settleBout, type Bout } from './fightclub/club';
 import { acceptJob, completeJob, failJob, objectiveOf, type Job } from './jobs/jobs';
 import { offerScreen, type JobActions } from './ui/jobsUI';
-import { slugify } from './ui/titles';
 import { AudioManager, type MusicTrack } from './audio/AudioManager';
 import { moveListScreen, type Device } from './ui/moveList';
 import { DT } from './core/constants';
@@ -64,11 +64,11 @@ import { downloadText, pickTextFile, savesScreen } from './ui/savesUI';
 import { newSave, Progress, type AreaId } from './progress/Progress';
 import { xpForNextLevel } from './progress/catalogue';
 import { STARTER_ACCESSORIES, STARTER_BOTTOMS, STARTER_SHOES, STARTER_TOPS } from './character/Appearance';
-import { ITEMS, RARITY_COLOURS } from './items/items';
+import { ITEMS } from './items/items';
 import { HOTBAR_SLOTS, hotbarView, type HotbarSlot } from './items/hotbar';
 
 import { inventoryScreen } from './ui/inventoryUI';
-import { ARREST_HEAT, ROBBABLE, robShop } from './world/robbery';
+import { ROBBABLE, robShop } from './world/robbery';
 import { book, repayCrew, timeLeft } from './world/custody';
 import { World } from './world/World';
 import { gateNeeds, type GateNeed } from './world/gates';
@@ -82,7 +82,6 @@ import { clockOf, period, shortClock, sleepThrough, tickClock } from './world/cl
 import { ROOM_PRICE } from './world/upstairs';
 import { Phone } from './ui/phone/Phone';
 import { storyPauseMenu, type PauseStatus } from './ui/hub';
-import { outcomeScreen, type OutcomeRow } from './ui/outcome';
 import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
 import { loadCharacterModels } from './render/characterModels';
@@ -95,7 +94,7 @@ import { type RealtyActions } from './ui/realtyUI';
 import { PROPERTIES } from './realty/catalogue';
 import { access, settle as settlePortfolio } from './realty/portfolio';
 import { COMPANIONS, COMPANION_WAITS_OUTSIDE, companionAvailable, companionRecover, crewState, followMe, relaxAtHome, winChallenge } from './companions/companions';
-import { healOverTime, injuryName, treatInjury } from './condition/condition';
+import { healOverTime, treatInjury } from './condition/condition';
 import { applyCrewModifiers } from './companions/crewFighter';
 import { SPAR_FATIGUE, SPAR_TRAINS, finishSession, recover, type RepGrade } from './training/gym';
 import { themeProfile } from './render/themes';
@@ -158,6 +157,49 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
+  /** The HUD's word, sounds, saves and result screens for what happens in the world (controllers/WorldEventsController.ts). */
+  private readonly worldEvents = new WorldEventsController({
+    progress: () => this.progress,
+    world: () => this.world,
+    time: () => this.time,
+    hud: () => this.hud,
+    audio: () => this.audio,
+    ui: () => this.ui,
+    police: () => this.police,
+    travel: () => this.travel,
+    tutorial: () => this.tutorial,
+    save: () => this.saveGame(),
+    shake: (amount) => {
+      if (this.settings.get().screenShake) this.renderer.cameraRig.addShake(amount);
+    },
+    later: (delay, show) => {
+      this.pending = { at: this.time + delay, show };
+    },
+    pausePlay: () => {
+      this.state = 'paused';
+      this.touch.release();
+      this.updateTouchVisibility();
+    },
+    resume: () => this.resume(),
+    goHome: (full) => this.goHome(full),
+    knockOff: () => {
+      this.knockOff = true;
+    },
+    koShot: () => this.koShot,
+    nicked: (delay) => this.nicked(delay),
+    walkStairs: (w, to, entry) => this.walkStairs(w, to, entry),
+    crossSeam: (w, to, entry) => this.crossSeam(w, to, entry),
+    changeArea: (area, entry, carry) => this.changeArea(area, entry, carry),
+    duelEnded: (w, e) => this.duelEnded(w, e),
+    openStation: (id, from) => this.openStation(id, from),
+    jobOffer: (job, name) => this.jobOffer(job, name),
+    streetDealer: (district) => this.streetDealer(district),
+    addictAsk: (name) => this.addictAsk(name),
+    benchWait: () => this.benchWait(),
+    judgeBossRun: (id) => this.judgeBossRun(id),
+    unlockedBy: (flag) => this.unlockedBy(flag),
+    gateAfter: (boss, w) => this.gateAfter(boss, w),
+  });
   /** What each station around town and at home opens (controllers/StationsController.ts). */
   private readonly stations = new StationsController({
     ui: () => this.ui,
@@ -1464,278 +1506,9 @@ export class Game {
   }
 
   private wireWorld(w: World): void {
-    const ev = w.events;
     this.worldUnsub.push(...this.tutorial.attach(w, w.sim.bus));
     this.worldUnsub.push(...this.repWire(w));
-    this.worldUnsub.push(
-      ev.on('area:exit', ({ to, entry, seam }) => {
-        // The basement is down a real flight of stairs: walk down (or up) them, then arrive.
-        if ((w.level.id === 'home' && to === 'basement') || (w.level.id === 'basement' && to === 'home')) return this.walkStairs(w, to, entry);
-        // The next district of the long street: no door, no fade, you just keep walking.
-        if (seam) return this.crossSeam(w, to, entry);
-        // Released after being booked in (bail paid, time done, paperwork lost): you're taken home. Walked in to see
-        // the desk, you walk out onto Market Square.
-        if (w.level.id === 'police_station' && this.progress?.save.police.custody) {
-          this.changeArea('home', 'door', w.carry());
-          return this.hud.toast('Released. You get a lift home.', 'info');
-        }
-        this.changeArea(to, entry, w.carry());
-      }),
-      ev.on('area:locked', ({ text }) => this.hud.toast(text, 'warn')),
-      ev.on('duel:end', (e) => this.duelEnded(w, e)),
-      ev.on('companion:up', ({ name }) => this.hud.toast(`${name}’s back on their feet`, 'item')),
-      ev.on('injury', ({ who, name, injuries }) => {
-        const list = injuries.map((i) => injuryName(i).toLowerCase()).join(', ');
-        this.hud.toast(who === 'you' ? `You’re hurt: ${list}. Rest at home or use first aid (H to check).` : `${name} is hurt: ${list}.`, 'warn');
-      }),
-      ev.on('companion:level', ({ name, level }) => this.hud.toast(`${name} is level ${level} now`, 'item')),
-      ev.on('crew:say', ({ fighter, name, text }) => this.hud.speech(fighter, name, text)),
-      ev.on('enemy:say', ({ fighter, text }) => this.hud.speech(fighter, '', text)),
-      // A real hit while riding knocks you off; the bike's left where you fell.
-      w.sim.bus.on('hit:landed', ({ target }) => {
-        if (target === w.player && this.progress?.save.property.riding && this.world === w) this.knockOff = true;
-      }),
-      ev.on('encounter:start', ({ boss }) => {
-        if (boss) {
-          this.hud.notify(boss.name.toUpperCase(), 'big', [slugify(boss.name), slugify(boss.title)]);
-          this.hud.toast(`“${boss.intro}”`, 'warn');
-          if (this.settings.get().screenShake) this.renderer.cameraRig.addShake(0.15);
-        } else {
-          this.hud.notify('FIGHT!', 'big', ['fight']);
-        }
-        this.audio.guardBreak();
-      }),
-      ev.on('encounter:wave', ({ wave, of }) => this.hud.notify(`MORE OF THEM — ${wave}/${of}`, 'warn')),
-      ev.on('encounter:cleared', ({ cash, xp, optional, secondWind }) => {
-        this.hud.notify('SORTED', 'big');
-        if (secondWind) this.hud.toast('Second wind: back on your feet', 'info');
-        if (cash || xp) this.hud.toast(`+£${cash}  +${xp} XP${optional ? '' : ''}`, 'cash');
-        this.saveGame();
-      }),
-      ev.on('boss:phase', ({ phase }) => {
-        this.hud.notify(phase.name.toUpperCase(), 'warn');
-        this.hud.toast(`“${phase.line}”`, 'warn');
-        if (this.settings.get().screenShake) this.renderer.cameraRig.addShake(0.2);
-        this.audio.guardBreak();
-      }),
-      ev.on('boss:defeated', ({ boss, first, cash, xp, items, left, worth }) => {
-        this.hud.notify(`${boss.name.toUpperCase()} IS DONE`, 'big');
-        const challenges = this.judgeBossRun(boss.id);
-        const next = first ? this.unlockedBy(boss.flag) : null;
-        // Gates that need several things (Hale House): opened by this, or exactly what is still to do.
-        const gate = first ? this.gateAfter(boss, w) : null;
-        // Still shut: point the map's route at the next thing, unless you've set one yourself.
-        if (gate?.needs.length && gate.needs[0].area && !this.progress!.save.destination) this.progress!.save.destination = gate.needs[0].area as AreaId;
-        this.saveGame();
-        this.pending = {
-          at: this.time + 2.6,
-          show: () => {
-            this.state = 'paused';
-            this.touch.release();
-            this.updateTouchVisibility();
-            const rows: OutcomeRow[] = [
-              { label: 'Purse', value: `+£${cash.toLocaleString('en-GB')} in your pocket`, mood: 'gain' },
-              { label: 'Experience', value: `+${xp} XP, level ${this.progress!.save.level}`, mood: 'gain' },
-            ];
-            if (items.length) rows.push({ label: 'Took', value: items.join(', '), mood: 'gain' });
-            if (worth > 0) rows.push({ label: 'Worth about', value: `£${worth.toLocaleString('en-GB')} at the jeweller or the pawn shop` });
-            if (left.length) rows.push({ label: 'Left on the ground', value: `${left.join(', ')} (pockets full)`, mood: 'lost' });
-            if (next) rows.push({ label: 'Unlocked', value: next, mood: 'gain' });
-            if (gate && !gate.needs.length) rows.push({ label: 'Unlocked', value: gate.name, mood: 'gain' });
-            else if (gate) for (const n of gate.needs) rows.push({ label: `${gate.name} still needs`, value: `${n.label}${n.where ? ` (${n.where})` : ''}` });
-            for (const c of challenges) rows.push({ label: c.name, value: c.done ? (c.paid ? `Done, +£${CHALLENGE_PAY}` : 'Done before') : 'Missed', mood: c.done ? 'gain' : 'lost' });
-            const notes: string[] = [];
-            if (boss.flag === 'boss_dunc') notes.push('Dunc’s phone has one contact: THE BOSS. He’s at Hale House, past the Pit.');
-            if (boss.flag === 'boss_final') notes.push('That’s the lot. The whole town is yours.');
-            notes.push('Bank the cash at home or a branch: what’s in your pocket can be taken.');
-            const shot = this.koShot;
-            this.ui.replaceAll(
-              outcomeScreen({
-                tone: 'win',
-                kicker: `${boss.title} beaten on ${w.level.district}`,
-                title: `${boss.name} is done`,
-                lead: `“${boss.defeat}”`,
-                rows,
-                note: notes.join(' '),
-                actions: [
-                  { label: 'Head home', sub: 'Bank your cash, train up, save', go: () => this.goHome(false) },
-                  { label: 'Stay and explore', go: () => this.resume() },
-                  ...(shot ? [{ label: 'Share KO photo', sub: 'Save or send the knockout', go: () => void shareKoPhoto(shot, boss.name) }] : []),
-                ],
-              }),
-            );
-          },
-        };
-      }),
-      ev.on('cash', ({ amount }) => {
-        this.audio.coins();
-        this.hud.toast(`+\u00a3${amount}`, 'cash');
-      }),
-      ev.on('item:picked', ({ name, qty, rarity, stolen, jewel }) => {
-        this.audio.uiConfirm();
-        this.hud.toast(`${name}${qty > 1 ? ` \u00d7${qty}` : ''}${stolen ? ' (stolen)' : ''}${jewel ? ': in your jewellery box' : ''}`, 'item', RARITY_COLOURS[rarity as keyof typeof RARITY_COLOURS]);
-        this.saveGame();
-      }),
-      ev.on('item:held', ({ name }) => {
-        this.audio.uiConfirm();
-        this.hud.toast(`Holding: ${name}. Light/heavy to swing, Grab to throw or drop.`, 'item');
-        this.saveGame();
-      }),
-      ev.on('item:full', ({ name }) => this.hud.toast(`Pockets full: no room for the ${name.toLowerCase()}. Open the inventory (I, RB, or the bag button) to make space.`, 'warn')),
-      ev.on('searched', ({ label, found }) => {
-        if (found.length) this.audio.uiConfirm();
-        this.hud.toast(found.length ? `${label}: ${found.join(', ')}` : `${label}: nothing`, found.length ? 'item' : 'info');
-        if (found.length) this.saveGame();
-      }),
-      ev.on('broken', ({ label }) => {
-        this.audio.impact(0.8, false);
-        this.hud.toast(label, 'info');
-      }),
-      ev.on('mug', ({ resisted, items, cash, heat, witnesses, hero, police, known }) => {
-        const seen = witnesses ? ` ${witnesses} saw it.` : ' Nobody saw.';
-        if (resisted) {
-          this.audio.swing(true);
-          this.hud.toast(`Mugging: they’re having none of it. Put them down and it’s yours.${seen} Heat +${heat}.`, 'warn');
-        } else {
-          this.audio.coins();
-          const what = items.map((id) => ITEMS[id]?.name.toLowerCase()).filter(Boolean);
-          this.hud.toast(`Mugging: £${cash}${what.length ? `, ${what.join(', ')}` : ''} on the floor, hot.${seen} Heat +${heat}.`, 'item');
-        }
-        if (hero) this.hud.toast(`Have-a-go hero: ${hero}’s stepping in.`, 'warn');
-        if (police) this.hud.toast(`999: someone’s rung the police. About ${police}s: get gone or get ready.`, 'warn');
-        if (known) this.hud.toast('Known face: people round here have started to recognise you. They’ll cross the road.', 'warn');
-      }),
-      ev.on('assault', ({ name, heat }) => this.hud.toast(`Assault: ${name} was only defending themselves. Heat +${heat}.`, 'warn')),
-      ev.on('gang:hunt', ({ count }) => {
-        this.hud.notify('THEY’RE AFTER YOU', 'warn');
-        this.hud.toast(`Gang heat: ${count} of their crew have come looking for you. Put them down and it eases.`, 'warn');
-      }),
-      ev.on('gang:beaten', () => this.hud.toast('Gang heat: you saw off the lads they sent. They’ll think twice.', 'item')),
-      ev.on('grudge', () => this.hud.toast('Gang heat: their crew remember you. This lot come at you harder.', 'warn')),
-      ev.on('known:face', () => this.hud.toast('Known face: people round here know you for muggings. The nervy ones keep their distance.', 'warn')),
-      ev.on('alarm', () => {
-        this.hud.notify('ALARM!', 'warn');
-        this.hud.toast('The alarm\u2019s going. Police on their way: get out or get ready.', 'warn');
-      }),
-      ev.on('police:arrive', ({ count, lead, known, talk }) => {
-        this.hud.notify('POLICE!', 'big');
-        if (!talk) {
-          this.hud.toast(`${count} officers. If they put you down, you\u2019re nicked: stolen gear seized and a fine.`, 'warn');
-          return;
-        }
-        // A moment before it kicks off: have a word, come quietly, or have it out.
-        this.pending = {
-          at: this.time + 0.5,
-          show: () => {
-            if (!this.world?.policeActive) return;
-            this.state = 'paused';
-            this.touch.release();
-            this.updateTouchVisibility();
-            this.ui.replaceAll(this.police.oldBill(count, lead, known));
-          },
-        };
-      }),
-      ev.on('police:tipoff', ({ seconds }) => {
-        this.hud.toast(`Kerrigan: "Plod are on their way to you. You\u2019ve got about ${seconds} seconds." Get off the street.`, 'warn');
-      }),
-      ev.on('secret', ({ label }) => {
-        this.audio.uiConfirm();
-        this.hud.notify('SECRET FOUND', 'warn');
-        this.hud.toast(label, 'item');
-        this.saveGame();
-      }),
-      ev.on('unlock', ({ text }) => {
-        this.hud.toast(text, 'item');
-        this.saveGame();
-      }),
-      ev.on('gate:opened', ({ label }) => this.hud.toast(`${label} open`, 'item')),
-      ev.on('level:up', ({ level }) => {
-        this.hud.notify(`LEVEL ${level}`, 'big');
-        this.hud.toast('+1 training point: spend it at the gym', 'item');
-      }),
-      ev.on('station', ({ id, station }) => this.openStation(id, station)),
-      // Jobs (src/jobs): a passer-by's offer, the job moving on, paid, or gone wrong.
-      ev.on('job:offer', ({ job, name }) => this.jobOffer(job, name)),
-      // A street dealer (business/streetDealers.ts): buy off him, tax him or run him off.
-      ev.on('dealer:talk', ({ district }) => this.streetDealer(district)),
-      ev.on('addict:ask', ({ name }) => this.addictAsk(name)),
-      ev.on('seat:wait', () => this.benchWait()),
-      ev.on('folk:helped', ({ item, qty }) => this.hud.toast(`A passer-by gave you ${qty} ${item.toLowerCase()}.`, 'item')),
-      ev.on('dealer:down', ({ name, district }) => {
-        this.hud.toast(`${name}’s down. His stash is on the floor, and ${district} is your corner now.`, 'cash');
-        this.saveGame();
-      }),
-      ev.on('job:step', ({ text }) => {
-        this.hud.toast(`Job: ${text}`, 'info');
-        this.saveGame();
-      }),
-      ev.on('job:done', ({ paid, text }) => {
-        this.hud.toast(`Job done: ${text}`, 'cash');
-        if (paid.tier) this.hud.toast(`${paid.giver} trusts you more: ${paid.tier}`, 'item');
-        this.audio.coins();
-        this.saveGame();
-      }),
-      ev.on('deal:sold', ({ drug, qty, price, undercover }) => {
-        if (undercover) this.hud.toast('Plain clothes: that punter was police. Get away, quick.', 'warn');
-        else {
-          this.hud.toast(`Sold ${qty > 1 ? `${qty} ${DRUG_DEFS[drug].dealPlural}` : DRUG_DEFS[drug].dealName.toLowerCase()}: £${price}`, 'cash');
-          this.audio.coins();
-        }
-        this.saveGame();
-      }),
-      ev.on('job:failed', ({ text }) => {
-        this.hud.toast(`Job failed: ${text}`, 'warn');
-        this.saveGame();
-      }),
-      ev.on('player:defeated', ({ byPolice }) => {
-        this.travel.cancel();
-        const p = this.progress!;
-        // Down on a job with something to lose: the parcel, the package, the goods or the money's gone with it.
-        const job = p.save.jobs.active;
-        if (job && (job.kind === 'deliver' || job.kind === 'deal' || job.stage === 'back')) {
-          failJob(p, 'failed');
-          this.tutorial.feed({ type: 'job', stage: 'failed' });
-          this.hud.toast(`Job failed: they took ${job.kind === 'deliver' ? 'the parcel' : job.kind === 'deal' ? 'the package' : job.kind === 'debt' ? 'the money' : 'it'} off you. ${job.giver.split(' ')[0]} won’t be pleased.`, 'warn');
-        }
-        if (byPolice || p.save.heat >= ARREST_HEAT) {
-          this.nicked(0.4);
-          return;
-        }
-        const had = p.save.cash.pocket;
-        const lost = p.losePocket(0.25);
-        p.save.stats.deaths++;
-        p.save.mealBuff = false;
-        this.saveGame();
-        const w = this.world;
-        const by = (w?.enemies ?? []).filter((e) => !e.isKO).map((e) => e.name);
-        const jobLost = job && (job.kind === 'deliver' || job.kind === 'deal' || job.stage === 'back');
-        this.pending = {
-          at: this.time + 0.4,
-          show: () => {
-            this.state = 'paused';
-            this.touch.release();
-            this.updateTouchVisibility();
-            this.ui.replaceAll(
-              outcomeScreen({
-                tone: 'loss',
-                kicker: w ? `Knocked out on ${w.level.district}` : 'Knocked out',
-                title: 'Battered',
-                lead: by.length === 1 ? `${by[0]} left you on the pavement.` : by.length > 1 ? `${by[0]} and ${by.length - 1 === 1 ? by[1] : `${by.length - 1} others`} left you on the pavement.` : 'You got done in and left on the pavement.',
-                rows: [
-                  { label: 'Taken from your pockets', value: lost > 0 ? `−£${lost} of £${had}` : had > 0 ? 'Nothing' : 'Nothing on you', mood: lost > 0 ? 'lost' : 'kept' },
-                  ...(jobLost ? [{ label: 'Job', value: `Failed: ${job!.giver.split(' ')[0]} lost out`, mood: 'lost' as const }] : []),
-                  { label: 'Bank and tin', value: 'Untouched', mood: 'kept' },
-                  { label: 'Bag, clothes and jewellery', value: 'Still yours', mood: 'kept' },
-                  { label: 'Level and story', value: `Level ${p.save.level}, bosses stay beaten`, mood: 'kept' },
-                ],
-                note: 'Keep less cash on you: the tin at home and the bank are safe.',
-                actions: [{ label: 'Wake up at home', sub: 'Back on your feet, fully healed', go: () => this.goHome(true) }],
-              }),
-            );
-          },
-        };
-      }),
-    );
+    this.worldUnsub.push(...this.worldEvents.wire(w));
   }
 
   /**
@@ -3343,29 +3116,8 @@ export class Game {
   }
 }
 
-/** Boss challenges: what each pays the first time, and the time limit on Quick work. */
-const CHALLENGE_PAY = 25;
+/** Boss challenges: the time limit on Quick work (what each pays is CHALLENGE_PAY in WorldEventsController). */
 const BOSS_QUICK_SECONDS = 75;
-
-/** Send the KO photo through the phone's share sheet, or download it where there isn't one. */
-async function shareKoPhoto(dataUrl: string, bossName: string): Promise<void> {
-  const fileName = `street-fight-uk-ko-${bossName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`;
-  try {
-    const blob = await (await fetch(dataUrl)).blob();
-    const file = new File([blob], fileName, { type: 'image/jpeg' });
-    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-    if (nav.share && nav.canShare?.({ files: [file] })) {
-      await nav.share({ files: [file], title: `Knocked out ${bossName}`, text: `Just put ${bossName} down in Hard Graft` });
-      return;
-    }
-  } catch {
-    /* share cancelled or unsupported: fall through to a download */
-  }
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = fileName;
-  a.click();
-}
 
 /** Places with no music: home, shops, the pub and other rooms (their own sounds carry them). */
 const INDOOR_THEMES = new Set<string>(['home', 'shop', 'pawn', 'pub', 'furniture_store', 'car_showroom', 'bike_shop', 'basement', 'grow_shop', 'gym_store', 'casino']);
