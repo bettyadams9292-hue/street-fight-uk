@@ -14,6 +14,7 @@ import { dartsScreen, poolScreen } from './ui/pubGamesUI';
 import { interp } from './render/interp';
 import { TravelController } from './controllers/TravelController';
 import { PlacementController } from './controllers/PlacementController';
+import { TrainingController } from './controllers/TrainingController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -94,7 +95,7 @@ import { STAIRWELL } from './property/home';
 import { mountBike, parkBike, ridingBike, storeBike } from './property/state';
 import { tickBusiness } from './business/production';
 import { growShopScreen, terminalScreen } from './ui/businessUI';
-import { coachBoardScreen, DrillGame, gymStoreScreen, RepGame, styleCoachScreen } from './ui/gymUI';
+import { coachBoardScreen, gymStoreScreen, styleCoachScreen } from './ui/gymUI';
 import { workshopScreen } from './ui/workshopUI';
 import { recruitScreen } from './ui/companionUI';
 import { computerScreen } from './ui/propertyUI';
@@ -105,11 +106,8 @@ import { access, settle as settlePortfolio } from './realty/portfolio';
 import { COMPANIONS, COMPANION_WAITS_OUTSIDE, companionAvailable, companionRecover, crewState, followMe, relaxAtHome, winChallenge } from './companions/companions';
 import { healOverTime, injuryName, treatInjury } from './condition/condition';
 import { applyCrewModifiers } from './companions/crewFighter';
-import { GYM_KIT, SPAR_FATIGUE, SPAR_TRAINS, canTrain, finishSession, recover, type RepGrade, type TrainingActivity } from './training/gym';
-
-/** How long each exercise in a gym routine lasts before the next. */
-const ROUTINE_SECONDS = 6;
-import { FIGHT_GYMS, canDrill, drillSet, finishDrill, nextRankNeeds, styleRank, type FightGym } from './training/styleGyms';
+import { SPAR_FATIGUE, SPAR_TRAINS, canTrain, finishSession, recover, type RepGrade } from './training/gym';
+import { type FightGym } from './training/styleGyms';
 import { themeProfile } from './render/themes';
 import { TutorialManager } from './tutorial/TutorialManager';
 import { barberScreen } from './ui/barberUI';
@@ -193,6 +191,20 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
+  /** Home gym sessions and fighting-gym drills (controllers/TrainingController.ts). */
+  private readonly trainingSession = new TrainingController({
+    progress: () => this.progress,
+    world: () => this.world,
+    toast: (t, k) => this.hud.toast(t, k),
+    overlay: (el) => this.uiRoot.append(el),
+    setState: (st) => {
+      this.state = st;
+    },
+    touchControls: () => this.updateTouchVisibility(),
+    backToPlay: () => this.backToPlay(),
+    enterArea: (area, entry, opts) => this.enterArea(area, entry, opts),
+    save: () => this.saveGame(),
+  });
   /** Placing furniture and basement kit, and Edit home (controllers/PlacementController.ts). */
   private readonly placing = new PlacementController({
     progress: () => this.progress,
@@ -1827,10 +1839,10 @@ export class Game {
       }
       case 'train':
         this.backToPlay();
-        return this.startGymSession(station?.tab ?? '');
+        return this.trainingSession.startGymSession(station?.tab ?? '');
       case 'style_drill':
         this.backToPlay();
-        return this.startDrill((station?.tab ?? 'boxing_gym') as FightGym['id']);
+        return this.trainingSession.startDrill((station?.tab ?? 'boxing_gym') as FightGym['id']);
       case 'sparring':
         this.backToPlay();
         if (w.duel) {
@@ -2007,113 +2019,6 @@ export class Game {
         return;
     }
     this.ui.replaceAll(screen);
-  }
-
-  // ---- home gym training and fighting-gym drills -----------------------------------------
-
-  private session: { game: RepGame | DrillGame; restore: { x: number; z: number; facing: 1 | -1 }; routine?: TrainingActivity[]; clock?: number } | null = null;
-
-  /** Use a piece of home gym kit: the rep timing game while your fighter does the work. */
-  private startGymSession(kitId: string): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p || this.session) return;
-    const kit = GYM_KIT[kitId];
-    if (!kit) return;
-    if (!p.save.gym.owned.includes(kitId)) return this.hud.toast(`No ${kit.name.toLowerCase()} yet. PureGraft in Leisure Park sells them.`, 'warn');
-    const can = canTrain(p, kit.trains);
-    if (!can.ok) return this.hud.toast(can.reason, 'warn');
-    const f = w.player;
-    const restore = { x: f.pos.x, z: f.pos.z, facing: f.facing };
-    f.pos.x = kit.slot.x + kit.use.dx;
-    f.pos.z = kit.slot.z + kit.use.dz;
-    f.pos.y = kit.use.y ?? 0;
-    f.facing = kit.use.facing;
-    f.activity = kit.activity;
-    const rank = p.save.upgrades[kit.trains];
-    const game = new RepGame(kit, kit.name, kit.attribute, rank, 10, () => this.endTraining(), () => this.endTraining());
-    this.session = { game, restore, routine: kit.routine, clock: 0 };
-    this.state = 'training';
-    this.updateTouchVisibility();
-    this.uiRoot.append(game.el);
-  }
-
-  private endTraining(): void {
-    const s = this.session;
-    const w = this.world;
-    const p = this.progress;
-    if (!s || !w || !p) return;
-    this.session = null;
-    s.game.el.remove();
-    const f = w.player;
-    f.activity = null;
-    f.pos = { x: s.restore.x, y: 0, z: s.restore.z };
-    f.facing = s.restore.facing;
-    this.backToPlay();
-    if (s.game instanceof RepGame) {
-      const kit = s.game.kit!;
-      const r = finishSession(p, kit.trains, kit.perRep, kit.fatigue, s.game.grades);
-      if (!r.ok) return;
-      const perfect = s.game.grades.filter((g) => g === 'perfect').length;
-      this.hud.toast(`${kit.attribute}: +${r.xp} XP (${perfect} perfect)${r.rankedUp ? ` — RANK ${r.rank}!` : ` · ${r.toNext}/${r.needed} to rank ${r.rank + 1}`} · fatigue ${r.fatigue}%`, r.rankedUp ? 'cash' : 'item');
-      // Rank ups change your stats: rebuild the fighter in place.
-      if (r.rankedUp) this.enterArea(w.level.id, 'start', { at: { x: f.pos.x, z: f.pos.z }, carry: w.carry() });
-      else this.saveGame();
-    } else {
-      const g = s.game;
-      const gymId = this.drillGym!;
-      const gym = FIGHT_GYMS.find((x) => x.id === gymId)!;
-      const style = this.drillStyle!;
-      if (!g.results.length) return;
-      const r = finishDrill(p, style, g.results);
-      const clean = g.results.filter((x) => x.clean).length;
-      const need = nextRankNeeds(p, style);
-      this.hud.toast(`${STYLES[style].name} drill: ${clean}/${g.results.length} clean, +${r.xp} drill XP${need?.xp ? ` (${Math.min(r.total, need.xp)}/${need.xp} for rank ${need.rank})` : ''}. See ${gym.coach} to rank up.`, 'item');
-      this.saveGame();
-    }
-  }
-
-  private drillGym: FightGym['id'] | null = null;
-  private drillStyle: StyleId | null = null;
-
-  /** Pad work at a fighting gym: throw the style's real combinations on cue. */
-  private startDrill(gymId: FightGym['id']): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p || this.session) return;
-    const gym = FIGHT_GYMS.find((g) => g.id === gymId)!;
-    // Drill your main style if it's taught here, otherwise the first one you know from this gym.
-    const style = gym.styles.includes(p.save.styles.primary) && styleRank(p, p.save.styles.primary) > 0 ? p.save.styles.primary : gym.styles.find((st) => styleRank(p, st) > 0);
-    if (!style) return this.hud.toast(`Learn ${gym.styles.map((st) => STYLES[st].name).join(' or ')} from ${gym.coach} first`, 'warn');
-    const can = canDrill(p, style);
-    if (!can.ok) return this.hud.toast(can.reason, 'warn');
-    const combos = drillSet(style, styleRank(p, style), p.save.gym.sessions + (p.save.styleTraining[style]?.xp ?? 0));
-    if (!combos.length) return;
-    p.save.gym.sessions++;
-    const f = w.player;
-    const restore = { x: f.pos.x, z: f.pos.z, facing: f.facing };
-    f.facing = 1;
-    f.activity = 'bag';
-    this.drillGym = gymId;
-    this.drillStyle = style;
-    const game = new DrillGame(combos, `${STYLES[style].name} pad drill`, () => this.endTraining());
-    this.session = { game, restore };
-    this.state = 'training';
-    this.uiRoot.append(game.el);
-  }
-
-  private trainingKey(e: KeyboardEvent): void {
-    const g = this.session?.game;
-    if (!g) return;
-    const k = e.code;
-    if (k === 'Escape') g instanceof RepGame ? g.finish(true) : g.end();
-    else if (g instanceof RepGame && (k === 'Space' || k === 'KeyE' || k === 'KeyU' || k === 'Enter')) g.press();
-    else if (g instanceof DrillGame) {
-      const map: Record<string, string> = { KeyJ: 'lp', KeyI: 'hp', KeyK: 'lk', KeyL: 'hk' };
-      if (map[k]) g.input(map[k]);
-      else return;
-    } else return;
-    e.preventDefault();
   }
 
   /** Sparring and challenge fights finishing. */
@@ -3218,7 +3123,7 @@ export class Game {
 
   private onKey(e: KeyboardEvent): void {
     if (this.state === 'editing') return this.placing.editorKey(e);
-    if (this.state === 'training') return this.trainingKey(e);
+    if (this.state === 'training') return this.trainingSession.trainingKey(e);
     if (e.code === 'F1') {
       e.preventDefault();
       this.settings.update({ showHitboxes: !this.settings.get().showHitboxes });
@@ -3730,13 +3635,7 @@ export class Game {
     const player = this.activePlayer;
     const inFight = (this.state === 'playing' || this.state === 'paused' || this.state === 'transition' || this.state === 'editing' || this.state === 'training') && !!player;
     this.updateStairs(dt);
-    this.session?.game.update(dt);
-    // Work through the kit's exercises in turn, a few seconds each.
-    const sess = this.session;
-    if (sess?.routine && sess.routine.length > 1 && player) {
-      sess.clock = (sess.clock ?? 0) + dt;
-      player.activity = sess.routine[Math.floor(sess.clock / ROUTINE_SECONDS) % sess.routine.length];
-    }
+    this.trainingSession.update(dt);
     // The main menu's painted streets cover the whole screen: nothing 3D is drawn behind them.
     if (this.state !== 'menu') {
       this.renderer.frameCpuMs = performance.now() - frameStart;
