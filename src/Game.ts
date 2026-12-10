@@ -15,6 +15,7 @@ import { interp } from './render/interp';
 import { TravelController } from './controllers/TravelController';
 import { PlacementController } from './controllers/PlacementController';
 import { TrainingController } from './controllers/TrainingController';
+import { StudioShopsController } from './controllers/StudioShopsController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -53,7 +54,7 @@ import { characterCreator } from './ui/CharacterCreator';
 import { characterSheet, confirmScreen } from './ui/CharacterSheet';
 import { CharacterStore } from './save/CharacterStore';
 import type { PlayerCharacter } from './character/Character';
-import { randomAppearance, type CharacterAppearance, type TattooSlot } from './character/Appearance';
+import { randomAppearance, type CharacterAppearance } from './character/Appearance';
 import { Simulation } from './core/Simulation';
 import { Fighter } from './fighter/Fighter';
 import { Arena } from './world/Arena';
@@ -70,7 +71,7 @@ import { ITEMS, RARITY_COLOURS } from './items/items';
 import { HOTBAR_SLOTS, hotbarView, type HotbarSlot } from './items/hotbar';
 
 import { PAWN_HATCH_RATE } from './items/shops';
-import { clothesShopScreen, inventoryScreen, pawnScreen, storageScreen } from './ui/inventoryUI';
+import { inventoryScreen, pawnScreen, storageScreen } from './ui/inventoryUI';
 import { ARREST_HEAT, ROBBABLE, robShop } from './world/robbery';
 import { book, repayCrew, timeLeft } from './world/custody';
 import { World } from './world/World';
@@ -110,11 +111,9 @@ import { SPAR_FATIGUE, SPAR_TRAINS, canTrain, finishSession, recover, type RepGr
 import { type FightGym } from './training/styleGyms';
 import { themeProfile } from './render/themes';
 import { TutorialManager } from './tutorial/TutorialManager';
-import { barberScreen } from './ui/barberUI';
 import { atmOpen, bankOf } from './money/atm';
 import { atmScreen } from './ui/atmUI';
 import { branchScreen } from './ui/branchUI';
-import { tattooScreen } from './ui/tattooUI';
 import { DYNAMIC_LEVELS, everySetSettled, levelProgress, levelReady, prepareLevel, recordLevel } from './performance/levelAssets';
 import { LevelView } from './render/LevelView';
 import { PRIORITY } from './performance/requests';
@@ -135,12 +134,6 @@ import {
 
 /** How long a hotbar press waits for you to be free to act (ms). */
 const HOTBAR_BUFFER_MS = 650;
-
-/** What comes off your head in the barber's chair. */
-const HATS: ReadonlySet<string> = new Set(['cap', 'beanie', 'bucket_hat', 'flat_cap', 'headguard']);
-
-/** The tattoo studio turns you to show the place being inked (radians on the studio set). */
-const TATTOO_YAW: Record<TattooSlot, number> = { rightUpperArm: 1.1, rightForearm: 1.1, leftUpperArm: -1.1, leftForearm: -1.1, chest: 0, neck: 0 };
 
 /** Longest an arrival waits for its area's models before the built-in versions stand in. */
 const LEVEL_WAIT_MS = 20000;
@@ -191,6 +184,33 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
+  /** JD Streets, the barber and the tattooist on the studio set (controllers/StudioShopsController.ts). */
+  private readonly studioShops = new StudioShopsController({
+    progress: () => this.progress,
+    world: () => this.world,
+    ui: () => this.ui,
+    show: (screen) => this.ui.replaceAll(screen),
+    enterStudio: (look, chair) => {
+      this.enterStudio(look);
+      if (chair) {
+        this.inChair = true;
+        this.updateStudioPanel();
+      }
+    },
+    studioUp: () => !!this.studio,
+    preview: (look) => {
+      if (this.studio) this.studio.pending = look;
+    },
+    frame: (f) => {
+      if (this.studio) this.studio.framing = f;
+      this.renderer.setStudioFraming(f);
+    },
+    rotate: (d) => this.renderer.rotateStudio(d),
+    setYaw: (y) => this.renderer.setStudioYaw(y),
+    enterArea: (area, entry, opts) => this.enterArea(area, entry, opts),
+    rob: (at) => this.robShop('threads', at),
+    save: () => this.saveGame(),
+  });
   /** Home gym sessions and fighting-gym drills (controllers/TrainingController.ts). */
   private readonly trainingSession = new TrainingController({
     progress: () => this.progress,
@@ -1775,9 +1795,9 @@ export class Game {
     const at = station ? { x: w.player.pos.x, z: w.player.pos.z } : undefined;
     if (id === 'wardrobe') return this.openCreator('edit', 'home', at);
     if (id === 'mirror') return this.openSheet('home', at);
-    if (id === 'clothes_counter' || id === 'changing') return this.openClothesShop();
-    if (id === 'barber_chair') return this.openBarber();
-    if (id === 'tattoo_chair') return this.openTattoo();
+    if (id === 'clothes_counter' || id === 'changing') return this.studioShops.openClothesShop();
+    if (id === 'barber_chair') return this.studioShops.openBarber();
+    if (id === 'tattoo_chair') return this.studioShops.openTattoo();
     if (id === 'bike') return this.mountParkedBike();
     if (id === 'pub_room') return this.kipAtRays();
     // The house: the fridge, the cooker, the bathroom, the bed... (they freeze nothing until a list opens).
@@ -2531,142 +2551,6 @@ export class Game {
   }
 
   // ---- shops ------------------------------------------------------------------------
-
-  /** JD Streets: browse with your fighter on the studio set, then back into the shop. */
-  private openClothesShop(): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    const at = { x: w.player.pos.x, z: w.player.pos.z };
-    const carry = w.carry();
-    const area = w.level.id;
-    this.enterStudio(p.appearance());
-    this.renderer.setStudioFraming('full');
-    let framing: StudioFraming = 'full';
-    const back = () => this.enterArea(area, 'door', { at, carry });
-    this.ui.replaceAll(
-      clothesShopScreen(
-        p,
-        this.ui,
-        {
-          preview: (id) => {
-            if (!this.studio) return;
-            const look = p.appearance();
-            const wear = id ? ITEMS[id]?.wear : undefined;
-            if (wear) {
-              if (wear.top) { look.top = wear.top; look.topColour = wear.colour ?? look.topColour; }
-              if (wear.bottoms) { look.bottoms = wear.bottoms; look.bottomsColour = wear.colour ?? look.bottomsColour; }
-              if (wear.shoes) { look.shoes = wear.shoes; look.shoesColour = wear.colour ?? look.shoesColour; }
-              if (wear.accessory && !look.accessories.includes(wear.accessory)) look.accessories = [...look.accessories, wear.accessory];
-              if (wear.chain) look.chainColour = wear.chain;
-              if ((wear.slot === 'head' || wear.slot === 'face') && wear.colour) look.headColour = wear.colour;
-            }
-            this.studio.pending = look;
-          },
-          rotate: (d) => this.renderer.rotateStudio(d),
-          zoom: () => {
-            framing = framing === 'full' ? 'upper' : framing === 'upper' ? 'face' : 'full';
-            if (this.studio) this.studio.framing = framing;
-            this.renderer.setStudioFraming(framing);
-          },
-          changed: () => this.saveGame(),
-          rob: () => this.robShop('threads', at),
-          priceMult: p.priceMult('threads'),
-        },
-        back,
-      ),
-    );
-  }
-
-  /** Peaky Barbers: in Vinny's chair on the studio set, close on the face, trying cuts on before you pay. */
-  private openBarber(): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    const at = { x: w.player.pos.x, z: w.player.pos.z };
-    const carry = w.carry();
-    const area = w.level.id;
-    this.enterStudio(p.appearance());
-    this.inChair = true;
-    this.updateStudioPanel();
-    let framing: StudioFraming = 'face';
-    this.renderer.setStudioFraming(framing);
-    if (this.studio) this.studio.framing = framing;
-    const back = () => this.enterArea(area, 'door', { at, carry });
-    this.ui.replaceAll(
-      barberScreen(
-        p,
-        this.ui,
-        {
-          preview: (cut) => {
-            if (!this.studio) return;
-            // Hat off in the chair, so the cut shows.
-            const look = { ...p.appearance(), ...cut };
-            look.accessories = look.accessories.filter((x) => !HATS.has(x));
-            this.studio.pending = look;
-          },
-          rotate: (d) => this.renderer.rotateStudio(d),
-          zoom: () => {
-            framing = framing === 'face' ? 'upper' : framing === 'upper' ? 'full' : 'face';
-            if (this.studio) this.studio.framing = framing;
-            this.renderer.setStudioFraming(framing);
-          },
-          changed: () => this.saveGame(),
-        },
-        back,
-      ),
-    );
-  }
-
-  /**
-   * Ink & Iron: on the studio set with your top off, trying designs on before Shaz does them. The fighter turns to
-   * show the place you're looking at; the hat and gloves come off too, so nothing hides the ink.
-   */
-  private openTattoo(): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p) return;
-    const at = { x: w.player.pos.x, z: w.player.pos.z };
-    const carry = w.carry();
-    const area = w.level.id;
-    this.enterStudio(p.appearance());
-    this.inChair = true;
-    this.updateStudioPanel();
-    let framing: StudioFraming = 'upper';
-    const frame = (f: StudioFraming) => {
-      framing = f;
-      if (this.studio) this.studio.framing = f;
-      this.renderer.setStudioFraming(f);
-    };
-    frame('upper');
-    let lastSlot: TattooSlot | null | undefined;
-    const back = () => this.enterArea(area, 'door', { at, carry });
-    this.ui.replaceAll(
-      tattooScreen(
-        p,
-        this.ui,
-        {
-          preview: (ink, slot) => {
-            if (!this.studio) return;
-            const base = p.appearance();
-            const look = { ...base, ...ink, top: base.body === 'female' ? ('vest' as const) : ('none' as const) };
-            look.accessories = look.accessories.filter((x) => !HATS.has(x) && x !== 'wraps' && x !== 'snood');
-            this.studio.pending = look;
-            // Turn to the place being looked at, once per change of place (Turn still works in between).
-            if (slot !== lastSlot) {
-              lastSlot = slot;
-              this.renderer.setStudioYaw(slot ? TATTOO_YAW[slot] : 0);
-              frame(slot === 'neck' ? 'face' : 'upper');
-            }
-          },
-          rotate: (d) => this.renderer.rotateStudio(d),
-          zoom: () => frame(framing === 'face' ? 'upper' : framing === 'upper' ? 'full' : 'face'),
-          changed: () => this.saveGame(),
-        },
-        back,
-      ),
-    );
-  }
 
   /**
    * Robbing JD Streets. Priya either empties the till or fights back; either
