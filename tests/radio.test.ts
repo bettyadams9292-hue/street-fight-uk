@@ -369,7 +369,10 @@ test('your earbuds come first: the radio in the room is turned down for you, not
 
 test('wired into the game: frame loop, music, station, phone app, store, settings and the hint', () => {
   const game = readFileSync('src/Game.ts', 'utf8');
-  assert(game.includes('this.radio.tick(') && game.includes("this.radio.audible) want = null") && game.includes("case 'radio':"), 'Game');
+  assert(game.includes('this.radio.tick(') && game.includes("this.radio.audible) want = null"), 'Game');
+  // The radio station opens through the stations controller (moved out of Game.ts in the Game.ts split).
+  const stations = readFileSync('src/controllers/StationsController.ts', 'utf8');
+  assert(game.includes('this.stations.screenFor(') && stations.includes("case 'radio':") && stations.includes('radioScreen('), 'station');
   assert(game.includes('onUnlock((ctx, out) => this.radio.engine.attach'), 'primed in the first tap');
   const phone = readFileSync('src/ui/phone/Phone.ts', 'utf8');
   assert(readFileSync('src/progress/phoneApps.ts', 'utf8').includes("id: 'radio'") && readFileSync('src/ui/phone/shopApp.ts', 'utf8').includes("giveItem('calipods')"), 'phone app (CaliStore) and CaliPods (CaliLabs shop)');

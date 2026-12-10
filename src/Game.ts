@@ -7,29 +7,26 @@ import { newRumours, rumourText } from './world/rumours';
 const REP_ORDER: RepTier[] = ['hated', 'disliked', 'unknown', 'known', 'respected', 'legend'];
 import { FIRMS, gbp, newsText, ownedFirms, settleFirms } from './business/firms';
 import { RadioController } from './controllers/RadioController';
-import { radioScreen } from './ui/radioUI';
 import { MetroController } from './controllers/MetroController';
 import { addictScreen } from './ui/folkUI';
-import { dartsScreen, poolScreen } from './ui/pubGamesUI';
 import { interp } from './render/interp';
 import { TravelController } from './controllers/TravelController';
 import { PlacementController } from './controllers/PlacementController';
 import { TrainingController } from './controllers/TrainingController';
 import { StudioShopsController } from './controllers/StudioShopsController';
+import { StationsController } from './controllers/StationsController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
 import { isSideStreet } from './world/sideStreets';
 import { safeResume } from './progress/resume';
-import { suppliesBody } from './home/supplies';
 import { bankPrompt } from './ui/bankPrompt';
 import { setHumansEnabled } from './render/human/HumanRig';
 import { DRUG_DEFS, dealingOpen, tickPrep } from './business/dealing';
-import { prepScreen, streetDealerScreen, wholesaleRows } from './ui/dealingUI';
-import { clubScreen } from './ui/fightClubUI';
+import { streetDealerScreen } from './ui/dealingUI';
 import { canFight, clubOpen, enterBout, settleBout, type Bout } from './fightclub/club';
-import { acceptJob, completeJob, failJob, objectiveOf, type ContactId, type Job } from './jobs/jobs';
-import { contactScreen, offerScreen, type JobActions } from './ui/jobsUI';
+import { acceptJob, completeJob, failJob, objectiveOf, type Job } from './jobs/jobs';
+import { offerScreen, type JobActions } from './ui/jobsUI';
 import { slugify } from './ui/titles';
 import { AudioManager, type MusicTrack } from './audio/AudioManager';
 import { moveListScreen, type Device } from './ui/moveList';
@@ -70,8 +67,7 @@ import { STARTER_ACCESSORIES, STARTER_BOTTOMS, STARTER_SHOES, STARTER_TOPS } fro
 import { ITEMS, RARITY_COLOURS } from './items/items';
 import { HOTBAR_SLOTS, hotbarView, type HotbarSlot } from './items/hotbar';
 
-import { PAWN_HATCH_RATE } from './items/shops';
-import { inventoryScreen, pawnScreen, storageScreen } from './ui/inventoryUI';
+import { inventoryScreen } from './ui/inventoryUI';
 import { ARREST_HEAT, ROBBABLE, robShop } from './world/robbery';
 import { book, repayCrew, timeLeft } from './world/custody';
 import { World } from './world/World';
@@ -85,7 +81,7 @@ import { nextExit } from './map/worldMap';
 import { clockOf, period, shortClock, sleepThrough, tickClock } from './world/clock';
 import { ROOM_PRICE } from './world/upstairs';
 import { Phone } from './ui/phone/Phone';
-import { barScreen, sofaScreen, storyPauseMenu, tinScreen, type PauseStatus } from './ui/hub';
+import { storyPauseMenu, type PauseStatus } from './ui/hub';
 import { outcomeScreen, type OutcomeRow } from './ui/outcome';
 import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
@@ -95,42 +91,20 @@ import { BIKES, bikeHandling } from './property/catalogue';
 import { STAIRWELL } from './property/home';
 import { mountBike, parkBike, ridingBike, storeBike } from './property/state';
 import { tickBusiness } from './business/production';
-import { growShopScreen, terminalScreen } from './ui/businessUI';
-import { coachBoardScreen, gymStoreScreen, styleCoachScreen } from './ui/gymUI';
-import { workshopScreen } from './ui/workshopUI';
-import { recruitScreen } from './ui/companionUI';
-import { computerScreen } from './ui/propertyUI';
-import { jewellerScreen } from './ui/jewelleryUI';
-import { estateAgentScreen, propertyBrochureScreen, realtyBody, type RealtyActions } from './ui/realtyUI';
+import { type RealtyActions } from './ui/realtyUI';
 import { PROPERTIES } from './realty/catalogue';
 import { access, settle as settlePortfolio } from './realty/portfolio';
 import { COMPANIONS, COMPANION_WAITS_OUTSIDE, companionAvailable, companionRecover, crewState, followMe, relaxAtHome, winChallenge } from './companions/companions';
 import { healOverTime, injuryName, treatInjury } from './condition/condition';
 import { applyCrewModifiers } from './companions/crewFighter';
-import { SPAR_FATIGUE, SPAR_TRAINS, canTrain, finishSession, recover, type RepGrade } from './training/gym';
-import { type FightGym } from './training/styleGyms';
+import { SPAR_FATIGUE, SPAR_TRAINS, finishSession, recover, type RepGrade } from './training/gym';
 import { themeProfile } from './render/themes';
 import { TutorialManager } from './tutorial/TutorialManager';
-import { atmOpen, bankOf } from './money/atm';
-import { atmScreen } from './ui/atmUI';
-import { branchScreen } from './ui/branchUI';
 import { DYNAMIC_LEVELS, everySetSettled, levelProgress, levelReady, prepareLevel, recordLevel } from './performance/levelAssets';
 import { LevelView } from './render/LevelView';
 import { PRIORITY } from './performance/requests';
 import type { LevelDef } from './world/LevelTypes';
 import { tutorialLibrary } from './tutorial/library';
-import {
-  bikeShopScreen,
-  blackjackScreen,
-  carDealerScreen,
-  carScreen,
-  cashierScreen,
-  furnitureShopScreen,
-  garageBikeScreen,
-  plannerScreen,
-  rouletteScreen,
-  slotsScreen,
-} from './ui/propertyUI';
 
 /** How long a hotbar press waits for you to be free to act (ms). */
 const HOTBAR_BUFFER_MS = 650;
@@ -184,6 +158,36 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
+  /** What each station around town and at home opens (controllers/StationsController.ts). */
+  private readonly stations = new StationsController({
+    ui: () => this.ui,
+    hud: () => this.hud,
+    audio: () => this.audio,
+    phone: () => this.phone,
+    radio: () => this.radio,
+    police: () => this.police,
+    metro: () => this.metro,
+    placing: () => this.placing,
+    training: () => this.trainingSession,
+    travel: () => this.travel,
+    world: () => this.world,
+    backToPlay: () => this.backToPlay(),
+    resume: () => this.resume(),
+    calm: () => this.calm(),
+    enterArea: (area, entry, opts) => this.enterArea(area, entry, opts),
+    save: () => this.saveGame(),
+    markDirty: () => {
+      this.hubDirty = true;
+    },
+    hired: (id) => {
+      if (id) this.justHired = id;
+    },
+    realtyActions: () => this.realtyActions(),
+    jobActions: (close) => this.jobActions(close),
+    clubFight: (w, b, close) => this.clubFight(w, b, close),
+    robShop: (shop, at) => this.robShop(shop, at),
+    restAtHome: () => this.restAtHome(),
+  });
   /** JD Streets, the barber and the tattooist on the studio set (controllers/StudioShopsController.ts). */
   private readonly studioShops = new StudioShopsController({
     progress: () => this.progress,
@@ -1827,218 +1831,8 @@ export class Game {
         this.hud.toast('Kit updated', 'item');
       } else this.resume();
     };
-    let screen;
-    switch (id) {
-      case 'gym':
-        screen = coachBoardScreen(p, close, changed);
-        break;
-      case 'computer':
-        // The property portfolio is on the home computer too.
-        screen = computerScreen(p, close, saved, (uid, room) => this.placing.startPlacing(uid, room), [{ id: 'supplies', name: 'Supplements', body: suppliesBody(p, saved) }, { id: 'property', name: 'Property', body: realtyBody(p, this.realtyActions(), p.save.portfolio.holdings.length ? 'mine' : 'market') }]);
-        break;
-      case 'gym_counter':
-        screen = gymStoreScreen(p, close, saved, station?.tab);
-        break;
-      case 'style_coach':
-        screen = styleCoachScreen(p, close, changed, (station?.tab ?? 'boxing_gym') as FightGym['id']);
-        break;
-      case 'recruit': {
-        const before = new Set(p.save.companions.recruited);
-        screen = recruitScreen(p, station?.tab ?? '', close, () => {
-          saved();
-          this.hubDirty = true;
-          // Hired here: they get up from their seat when the bar's rebuilt, not stand there waiting for hire.
-          this.justHired = p.save.companions.recruited.find((id) => !before.has(id)) ?? this.justHired;
-        }, () => {
-          this.ui.replaceAll(null);
-          this.backToPlay();
-          const def = COMPANIONS[station?.tab ?? ''];
-          if (station && def && w.startChallenge(station, def)) this.hud.toast(`${def.nickname} squares up. Beat them and they’ll join you.`, 'warn');
-        });
-        break;
-      }
-      case 'train':
-        this.backToPlay();
-        return this.trainingSession.startGymSession(station?.tab ?? '');
-      case 'style_drill':
-        this.backToPlay();
-        return this.trainingSession.startDrill((station?.tab ?? 'boxing_gym') as FightGym['id']);
-      case 'sparring':
-        this.backToPlay();
-        if (w.duel) {
-          w.stopDuel();
-          return;
-        }
-        {
-          const can = canTrain(p, SPAR_TRAINS);
-          if (!can.ok) return this.hud.toast(can.reason, 'warn');
-        }
-        if (w.startSpar()) this.hud.toast('Gloves up. Mo hits softly and it stops before anyone’s hurt. Walk away to stop.', 'item');
-        return;
-      case 'garage':
-        screen = workshopScreen(p, close, () => {
-          saved();
-          // What's in your hands may have changed (repaired, upgraded): rebuild the fighter's weapon.
-          const held = p.save.held;
-          if (held) w.player.equipWeapon(ITEMS[held.id].weapon!, held.hits, held.mods);
-        });
-        break;
-      case 'storage':
-        screen = storageScreen(p, this.ui, changed, close);
-        break;
-      case 'sofa':
-        // Sitting down to catch up is rest: fatigue drops, injuries ease, the crew recover.
-        recover(p.save.gym, p.save.playTime, 25);
-        this.hud.toast(this.restAtHome(), 'item');
-        screen = sofaScreen(p, close, () => this.saveGame());
-        break;
-      case 'contacts':
-        // The landline: ring Duber on the phone.
-        this.backToPlay();
-        this.phone.open('cabs');
-        return;
-      case 'tin':
-        screen = tinScreen(p, close, saved, () => {
-          // Redraw the house so the desk carries the new tin; you stay where you stood.
-          const w = this.world;
-          if (!w || w.level.id !== 'home') return;
-          close();
-          this.enterArea('home', 'start', { at: { x: w.player.pos.x, z: w.player.pos.z } });
-          this.hud.toast('Savings moved into the new tin', 'item');
-        });
-        break;
-      case 'metro_board':
-        return this.metro.board();
-      case 'metro_train': {
-        const sc = this.metro.doors(w.level.id, close);
-        if (!sc) return;
-        screen = sc;
-        break;
-      }
-      case 'bank_counter':
-        screen = branchScreen(p, station?.tab === 'lloyds' ? 'lloyds' : 'califax', saved, close);
-        break;
-      case 'atm':
-        if (!atmOpen(p)) {
-          this.backToPlay();
-          return this.hud.toast('OUT OF SERVICE. Sorry for any inconvenience.', 'warn');
-        }
-        screen = atmScreen(p, this.ui, w.level.district, bankOf(station?.tab), saved, close, (k) => this.audio.atm(k));
-        break;
-      case 'front_desk':
-        screen = this.police.frontDesk(close);
-        break;
-      case 'contact':
-        screen = contactScreen(p, (station?.tab ?? 'terry') as ContactId, close, this.jobActions(close), station?.tab === 'kez' && dealingOpen(p) ? (msg, rebuild) => wholesaleRows(p, msg, rebuild, saved) : undefined);
-        break;
-      case 'fight_club':
-        screen = clubScreen(p, close, (b) => this.clubFight(w, b, close));
-        break;
-      case 'prep':
-        screen = prepScreen(p, close, saved, changed);
-        break;
-      case 'radio':
-        screen = radioScreen(p, this.radio, station?.tab ?? '', close, saved);
-        break;
-      case 'cash_hatch':
-        screen = pawnScreen(p, this.ui, saved, close, { priceMult: 1 / PAWN_HATCH_RATE });
-        this.hud.toast('Stash Converters: they pay less than Cash Degenerator in the City Centre.', 'info');
-        break;
-      case 'pawn_counter':
-        screen = pawnScreen(p, this.ui, saved, close, { rob: () => this.robShop('pawn', at ?? { x: 7.2, z: 0.6 }), priceMult: p.priceMult('pawn') });
-        break;
-      case 'bar':
-        screen = barScreen(p, close, saved, () => this.robShop('pub', at ?? { x: 6.5, z: 0.6 }));
-        break;
-      case 'planner':
-        screen = plannerScreen(p, close, saved, (uid, room) => this.placing.startPlacing(uid, room));
-        break;
-      case 'furniture_counter':
-        screen = furnitureShopScreen(p, close, saved);
-        break;
-      case 'car_counter':
-        screen = carDealerScreen(p, close, saved);
-        break;
-      case 'bike_counter':
-        screen = bikeShopScreen(p, close, saved);
-        break;
-      case 'bike_rack':
-        screen = garageBikeScreen(p, () => {
-          // The garage bays change when bikes come and go: rebuild the house.
-          this.ui.replaceAll(null);
-          this.enterArea(w.level.id, 'start', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
-        }, saved, () => {
-          this.ui.replaceAll(null);
-          this.enterArea(w.level.id, 'start', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
-          this.hud.toast('Bike’s out by the front door', 'item');
-        });
-        break;
-      case 'car':
-        screen = carScreen(p, w.level.id, this.calm(), close, saved, (area, opt) => this.travel.travelTo(area, opt), () => {
-          this.ui.replaceAll(null);
-          this.enterArea(w.level.id, 'start', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
-          this.hud.toast('Car swapped', 'item');
-        });
-        break;
-      case 'terminal':
-        screen = terminalScreen(p, close, saved, (uid) => this.placing.startInstalling(uid), () => {
-          this.ui.replaceAll(null);
-          this.enterArea('basement', 'stairs', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
-        });
-        break;
-      case 'grow_counter':
-      case 'grow_display':
-        screen = growShopScreen(p, close, saved, station?.tab ?? 'tents');
-        break;
-      case 'casino_slots':
-      case 'pub_fruit':
-        screen = slotsScreen(p, close, saved);
-        break;
-      case 'pub_darts':
-        screen = dartsScreen(p, close, saved);
-        break;
-      case 'pub_pool':
-        screen = poolScreen(p, close, saved);
-        break;
-      case 'casino_roulette':
-        screen = rouletteScreen(p, close, saved);
-        break;
-      case 'casino_blackjack':
-        screen = blackjackScreen(p, close, saved);
-        break;
-      case 'casino_cashier':
-        screen = cashierScreen(p, close, saved, () => this.hud.toast('Prize won: it’s waiting at home', 'cash'));
-        break;
-      case 'jeweller_case':
-      case 'jeweller_counter':
-        screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.priceMult('jeweller'));
-        break;
-      case 'agent_desk':
-      case 'agent_window':
-        screen = estateAgentScreen(p, close, this.realtyActions(), station?.tab === 'rentals' ? 'rentals' : id === 'agent_desk' && p.save.portfolio.holdings.length ? 'mine' : 'market');
-        break;
-      case 'prop_info': {
-        const inside = p.save.portfolio.inside;
-        if (!inside) return this.resume();
-        // Buying or selling changes the door and the rooms: rebuild the place on close.
-        screen = propertyBrochureScreen(p, inside, () => {
-          this.ui.replaceAll(null);
-          this.enterArea(w.level.id, inside, { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
-        }, this.realtyActions());
-        break;
-      }
-      case 'prop_rest':
-        // Your own bed in your own place: the same rest as the sofa at home.
-        recover(p.save.gym, p.save.playTime, 25);
-        this.hud.toast(this.restAtHome(), 'item');
-        this.saveGame();
-        this.resume();
-        return;
-      default:
-        this.resume();
-        return;
-    }
-    this.ui.replaceAll(screen);
+    const screen = this.stations.screenFor(id, station, at, p, w, { close, saved, changed });
+    if (screen) this.ui.replaceAll(screen);
   }
 
   /** Sparring and challenge fights finishing. */
