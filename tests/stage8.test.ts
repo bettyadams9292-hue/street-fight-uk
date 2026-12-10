@@ -236,9 +236,10 @@ test('two pedestrians walking into each other pass, and everyone calms down afte
   const lvl = LEVELS.high_street;
   const w = new World(lvl, p, { entry: lvl.entries[0].id, at: { x: 12, z: 1 }, seed: 5 });
   // Clear the street and put two people head to head on the same line.
-  while (w.civilians.length) (w as unknown as { removeCivilian: (i: number) => void }).removeCivilian(0);
-  const spawn = w as unknown as { spawnCivilian: (spot?: unknown) => void };
-  for (let i = 0; i < 20 && w.civilians.length < 2; i++) spawn.spawnCivilian();
+  // Passers-by live in World's Pedestrians (world/Pedestrians.ts).
+  const peds = (w as unknown as { peds: { remove: (i: number) => void; spawn: () => void } }).peds;
+  while (w.civilians.length) peds.remove(0);
+  for (let i = 0; i < 20 && w.civilians.length < 2; i++) peds.spawn();
   assert(w.civilians.length === 2, 'two pedestrians to test with');
   {
     const [a, b] = w.civilians;

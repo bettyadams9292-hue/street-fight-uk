@@ -3,7 +3,7 @@
  * windows come on, and how busy the pavements are (Living World, Stage C step 2).
  *
  * Pure numbers from the clock. The renderer (GameRenderer.applyDaylight, LevelView.setDaylight, PostFX.setDaylight
- * and the window shader's `WINDOW_NIGHT`) turns them into light; World.setUpCivilians into people.
+ * and the window shader's `WINDOW_NIGHT`) turns them into light; Pedestrians.setUp into people.
  *
  * The day: first light from 06:00, full daylight 07:30–17:00, dusk to 19:00, night from then until morning. Golden
  * hour warms the light around sunrise and sunset. Street lamps come on as the daylight goes and stay on all night.
