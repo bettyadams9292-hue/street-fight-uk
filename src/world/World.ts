@@ -1,5 +1,4 @@
 import { optionalChance, payScale, scaledArchetype, scaledWave, storyStage, waveCap } from './encounterScale';
-import { endGrapple } from '../combat/Grapple';
 import { greeting, repIn, tierOf } from '../progress/reputation';
 import { CELL } from './interiors';
 import { metroVisit, tickMetro, trainAt } from '../travel/metro';
@@ -43,6 +42,7 @@ import { gangMods, HEAT, huntChance } from '../progress/heat';
 import { TIPOFF_SECONDS } from '../progress/cops';
 import { Police, type PoliceWorld } from './Police';
 import { Mugging, type MuggingWorld } from './Mugging';
+import { Bail, type BailResult, type BailWorld } from './Bail';
 import { ASSAULT_HEAT } from './Mugging';
 import { Simulation } from '../core/Simulation';
 import { getStyle } from '../data/styles';
@@ -169,7 +169,7 @@ export interface WorldEvents {
   'duel:end': { kind: 'spar' | 'challenge' | 'club'; id: string; won: boolean; stopped: boolean; landed: number; blocked: number; seconds: number };
 }
 
-interface EncounterState {
+export interface EncounterState {
   def: EncounterDef;
   /** After you pussy out, it doesn't start again until this frame (they're busy with your money). */
   retryAt?: number;
@@ -207,15 +207,7 @@ export interface CashPickup {
   bait?: boolean;
 }
 
-/** Pussying out of a fight (World.bailOut): what it cost you. */
-export type BailResult = { ok: true; dropped: number; grudge: boolean; share: number } | { ok: false; reason: string };
-/**
- * Share of the cash on you that you throw down to get away: rolled once per fight between these (so the button
- * can tell you what it'll cost), never the same twice in a row.
- */
-export const BAIL_MIN = 0.25;
-export const BAIL_MAX = 0.6;
-
+export { BAIL_MAX, BAIL_MIN, type BailResult } from './Bail';
 export { ASSAULT_HEAT, heroChance, MUG_HEAT, MUG_WITNESS_HEAT, mugHaul, mugResistChance, policeCallChance, valuablesOf } from './Mugging';
 
 export interface SecretSpot {
@@ -1552,10 +1544,10 @@ export class World {
     commands.set(PLAYER_ID, this.steerAround(p, cmd, frame));
     // Passers-by find their own way round things (CivilianBrain); everyone else gets the same help as you.
     for (const [f, brain] of this.brains) {
-      const grab = this.scrambleCommand(f, frame);
+      const grab = this.running.scrambleCommand(f, frame);
       commands.set(f.id, grab ?? (f.team === 'neutral' ? brain.think(frame) : this.steerAround(f, brain.think(frame), frame)));
     }
-    this.endScramble(frame);
+    this.running.endScramble(frame);
     this.sim.step(commands);
     this.holdInCell();
     if (this.level.theme === 'metro') {
@@ -1803,145 +1795,90 @@ export class World {
 
   // ---- encounters and bosses ------------------------------------------------------
 
+  /** Pussying out (world/Bail.ts): the price, the cash thrown down, and them scrambling for it. */
+  private readonly running = new Bail(this.bailWorld());
+
+  /** What Bail needs from this world. */
+  private bailWorld(): BailWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get progress() {
+        return w.progress;
+      },
+      get arena() {
+        return w.arena;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get player() {
+        return w.player;
+      },
+      get events() {
+        return w.events;
+      },
+      get lootRng() {
+        return w.lootRng;
+      },
+      get tokens() {
+        return w.tokens;
+      },
+      get cash() {
+        return w.cash;
+      },
+      get encounters() {
+        return w.encounters;
+      },
+      get activeEncounter() {
+        return w.activeEncounter;
+      },
+      get activeBoss() {
+        return w.activeBoss;
+      },
+      get police() {
+        return w.police;
+      },
+      get duel() {
+        return w.duel;
+      },
+      get inFight() {
+        return w.inFight;
+      },
+      get brains() {
+        return w.brains;
+      },
+      get mugs() {
+        return w.mugs;
+      },
+      get enemies() {
+        return w.enemies;
+      },
+      set enemies(e: Fighter[]) {
+        w.enemies = e;
+      },
+      itemSeq: () => w.itemSeq++,
+    };
+  }
+
   /** Pussying out: you sprint off, they go for the money you threw down, then drift off. */
-  bail: { dir: number; until: number; crew: Set<Fighter>; doneAt: number } | null = null;
+  get bail(): Bail['bail'] {
+    return this.running.bail;
+  }
 
   /** Can you pussy out right now? Not from a boss, the police, a duel or a spar; not on the floor or held. */
   canBail(): { ok: true; cost: number; share: number } | { ok: false; reason: string } {
-    const p = this.player;
-    if (!this.inFight) {
-      // A new fight rolls a new price for running from it.
-      this.bailShare = null;
-      return { ok: false, reason: 'There’s nobody to run from' };
-    }
-    if (this.activeBoss || this.encounters.some((e) => e.status === 'active' && e.boss)) return { ok: false, reason: 'No running from a boss. Stand and fight.' };
-    if (this.duel) return { ok: false, reason: 'You agreed to this one: see it through' };
-    if (this.police.some((e) => !e.isKO)) return { ok: false, reason: 'You can’t pay off the police' };
-    if (p.isKO || !p.isFree) return { ok: false, reason: 'Get up first' };
-    const pocket = this.progress.save.cash.pocket;
-    if (this.bailShare === null) {
-      let share = this.lastBailShare;
-      // Never the same as last time (to the nearest 5%), so it's a gamble every time.
-      for (let i = 0; i < 6 && Math.abs(share - this.lastBailShare) < 0.05; i++) share = Math.round((BAIL_MIN + this.bailRng.next() * (BAIL_MAX - BAIL_MIN)) * 100) / 100;
-      this.bailShare = this.lastBailShare = share;
-    }
-    const share = this.bailShare;
-    return { ok: true, share, cost: pocket > 0 ? Math.max(1, Math.round(pocket * share)) : 0 };
+    return this.running.canBail();
   }
-
-  /** This fight's price for running (a share of the cash on you), rolled the first time it's asked for. */
-  private bailShare: number | null = null;
-  private lastBailShare = 0;
-  /** Its own dice, so running away never changes what fights drop. */
-  private readonly bailRng = new Rng(0x5eed);
 
   get inFight(): boolean {
     const p = this.player;
     return !!this.activeEncounter || this.enemies.some((e) => !e.isKO && !this.bail?.crew.has(e) && Math.abs(e.pos.x - p.pos.x) < 9);
   }
 
-  /**
-   * Pussy out: throw down a share of the cash on you (BAIL_MIN–BAIL_MAX, rolled per fight) and leg it. They go for the money instead of
-   * you, and you sprint off the screen. With nothing on you they let you go, but the district remembers: its next
-   * fight comes at you twice as hard (grudgeKey). The fight is called off and starts again when you come back.
-   */
+  /** Pussy out (world/Bail.ts): throw down a share of the cash on you and leg it. */
   bailOut(): BailResult {
-    const can = this.canBail();
-    if (!can.ok) return can;
-    const p = this.player;
-    const frame = this.sim.frame;
-    const e = this.activeEncounter;
-    // Everyone in it: the fight's own lads, anyone close, and anyone at all who's after you.
-    const crew = new Set<Fighter>(this.enemies.filter((f) => !f.isKO && (e?.enemies.includes(f) || Math.abs(f.pos.x - p.pos.x) < 12 || f.target === p)));
-    // Anyone of theirs holding someone (one of your crew) lets go: they're after the money now.
-    for (const f of crew) if (f.grapple) endGrapple(f.grapple.role === 'holder' ? f : f.grapple.partner, this.sim.bus, 'release');
-    // Run away from them: from the middle of the crowd, or towards the open side if they're all one way.
-    const mid = [...crew].reduce((a, f) => a + f.pos.x, 0) / Math.max(1, crew.size);
-    const b = this.arena.bounds;
-    let dir = p.pos.x >= mid ? 1 : -1;
-    if ((dir > 0 && b.maxX - p.pos.x < 3) || (dir < 0 && p.pos.x - b.minX < 3)) dir = -dir;
-    const dropped = can.cost;
-    if (dropped > 0) {
-      this.progress.save.cash.pocket -= dropped;
-      // Scattered behind you, between you and them: notes and coins, out of your reach.
-      const piles = Math.min(6, Math.max(2, Math.ceil(dropped / 15)));
-      let left = dropped;
-      for (let i = 0; i < piles; i++) {
-        const amount = i === piles - 1 ? left : Math.max(1, Math.round(dropped / piles));
-        left -= amount;
-        if (amount <= 0) continue;
-        const x = Math.max(b.minX + 0.3, Math.min(b.maxX - 0.3, p.pos.x - dir * (1.1 + i * 0.35) + (this.lootRng.next() - 0.5) * 0.4));
-        const z = Math.max(b.minZ + 0.2, Math.min(b.maxZ - 0.2, p.pos.z + (this.lootRng.next() - 0.5) * 1.2));
-        this.cash.push({ key: `c${this.itemSeq++}`, x, z, amount, def: null, bait: true });
-      }
-    }
-    // Their crew don't forget it: a bit for running, a lot for running with nothing for them.
-    this.progress.addHeatOf(dropped > 0 ? HEAT.bail : HEAT.bailBroke);
-    // The fight's off; it'll be waiting when you come back (after they've finished with your money).
-    if (e) {
-      e.status = 'waiting';
-      e.wave = 0;
-      e.enemies = [];
-      e.retryAt = frame + 8 * SIM_HZ;
-    }
-    this.arena.lock = null;
-    for (const f of crew) this.tokens.release(f);
-    p.stats.removeModifier('bail_run');
-    p.stats.addModifier({ id: 'bail_run', source: 'bail', stat: 'moveSpeedMult', mul: 1.7 });
-    this.bail = { dir, until: frame + Math.round(2.6 * SIM_HZ), crew, doneAt: frame + 7 * SIM_HZ };
-    // Nobody body-blocks the way out: you run through anyone in your path (a lad on the side you ran to stood in
-    // front of you, both pushing, and you were stuck on him).
-    p.ghost = true;
-    this.events.emit('bail', { dropped, grudge: dropped === 0 });
-    const share = can.share;
-    this.bailShare = null;
-    return { ok: true, dropped, grudge: dropped === 0, share };
-  }
-
-  /** One of the crew you ran from: after the nearest of your money, then wandering off the other way. */
-  private scrambleCommand(f: Fighter, frame: number): CommandFrame | null {
-    if (!this.bail || !this.bail.crew.has(f) || f.isKO) return null;
-    let best: CashPickup | null = null;
-    let bd = Infinity;
-    for (const c of this.cash) {
-      if (!c.bait) continue;
-      const d = Math.hypot(c.x - f.pos.x, c.z - f.pos.z);
-      if (d < bd) {
-        bd = d;
-        best = c;
-      }
-    }
-    if (best && bd < 0.45) {
-      // Pocketed: gone.
-      this.cash.splice(this.cash.indexOf(best), 1);
-      return emptyCommand();
-    }
-    if (best) {
-      const dx = best.x - f.pos.x;
-      const dz = best.z - f.pos.z;
-      const n = Math.max(1e-6, Math.hypot(dx, dz));
-      return { ...emptyCommand(), moveX: dx / n, moveZ: dz / n, run: bd > 1.2 };
-    }
-    // Money's gone: off they go, away from where you ran.
-    return frame < this.bail.doneAt ? { ...emptyCommand(), moveX: -this.bail.dir } : emptyCommand();
-  }
-
-  /** Once they've had the money and wandered off, they're gone (no loot: you didn't beat them). */
-  private endScramble(frame: number): void {
-    const b = this.bail;
-    if (!b || frame < b.doneAt) return;
-    for (const f of b.crew) {
-      this.mugs.mugLoot.delete(f);
-      this.sim.remove(f);
-      this.brains.delete(f);
-      this.tokens.release(f);
-      this.enemies = this.enemies.filter((x) => x !== f);
-    }
-    // Whatever they didn't get to is swept up with them.
-    for (let i = this.cash.length - 1; i >= 0; i--) if (this.cash[i].bait) this.cash.splice(i, 1);
-    this.player.stats.removeModifier('bail_run');
-    this.player.ghost = false;
-    this.bail = null;
+    return this.running.bailOut();
   }
 
   private updateEncounters(): void {
