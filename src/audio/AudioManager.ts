@@ -589,6 +589,8 @@ export class AudioManager {
 
   // ---- music -----------------------------------------------------------------
 
+  /** Fetches a song not downloaded yet (set by audio/recorded.ts; songs other than the menu's load when wanted). */
+  fetchSong: ((id: string) => void) | null = null;
   private musicWant: MusicTrack | null = null;
   private musicNow: { track: MusicTrack; stop: () => number } | null = null;
   /** Where each song had got to when it last stopped, and when: back on the street within a few minutes, it carries on. */
@@ -601,6 +603,8 @@ export class AudioManager {
   setMusic(track: MusicTrack | null): void {
     if (track === this.musicWant) return;
     this.musicWant = track;
+    // Not downloaded yet: ask for it (audio/recorded.ts), sound or no sound yet; addRecorded decodes it when it lands.
+    if (track && !this.raw.has(`sfx_music_${track}`)) this.fetchSong?.(`sfx_music_${track}`);
     this.syncMusic();
   }
 
