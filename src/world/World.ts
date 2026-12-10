@@ -16,7 +16,7 @@ import { DummyBrain } from '../ai/DummyBrain';
 import { FighterAI } from '../ai/FighterAI';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
 import { clockOf, hourOf, minuteOfDay } from './clock';
-import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEvent, PATROL_CALL, PATROL_SECONDS, PAY_DAY_CASH, PAY_DAY_CROWD, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, SUNDAY_CROWD, VAN_GOODS, type EventId } from './events';
+import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEvent, PAY_DAY_CASH, PAY_DAY_CROWD, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, SUNDAY_CROWD, VAN_GOODS, type EventId } from './events';
 import { hoursText, shutText } from './hours';
 import { CivilianBrain } from './civilians';
 import { Pedestrians, type PedestrianWorld } from './Pedestrians';
@@ -39,10 +39,11 @@ import { SIM_HZ } from '../core/constants';
 import { EventBus } from '../core/EventBus';
 import { Rng } from '../core/Rng';
 import type { Bout } from '../fightclub/club';
-import { gangMods, HEAT, huntChance, KNOWN_FACE_HEAT } from '../progress/heat';
+import { gangMods, HEAT, huntChance } from '../progress/heat';
 import { TIPOFF_SECONDS } from '../progress/cops';
 import { Police, type PoliceWorld } from './Police';
-import { ARREST_HEAT } from './robbery';
+import { Mugging, type MuggingWorld } from './Mugging';
+import { ASSAULT_HEAT } from './Mugging';
 import { Simulation } from '../core/Simulation';
 import { getStyle } from '../data/styles';
 import { Fighter } from '../fighter/Fighter';
@@ -52,7 +53,7 @@ import type { ItemStack } from '../items/Inventory';
 import { ITEMS, weaponItemId } from '../items/items';
 import { hash01 } from '../realty/catalogue';
 import { isJunction, JUNCTION_GAP } from './sideStreets';
-import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, GIFT_STREET_HEAT, resistShift, ROUGH_LINES } from './streetFolk';
+import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, DECENT_HELP, DECENT_LINES, GIFT_STREET_HEAT, ROUGH_LINES } from './streetFolk';
 import { competition } from '../business/streetDealers';
 import { dealingOpen, dealsOnYou, streetPrice, type Drug } from '../business/dealing';
 import { objectiveOf, timeLeft, type ActiveJob, type Job, type JobPaid } from '../jobs/jobs';
@@ -215,64 +216,7 @@ export type BailResult = { ok: true; dropped: number; grudge: boolean; share: nu
 export const BAIL_MIN = 0.25;
 export const BAIL_MAX = 0.6;
 
-/** Police heat for mugging someone in the street (handed over or not); street heat is HEAT.mug.street. */
-export const MUG_HEAT = HEAT.mug.police;
-/** More police heat for each person who saw it (they'll describe you). */
-export const MUG_WITNESS_HEAT = HEAT.witness.police;
-/** Putting down someone who only fought for their own stuff, or stepped in to help: assault. */
-export const ASSAULT_HEAT = HEAT.assault.police;
-
-/**
- * The chance someone rings the police: more witnesses, and the worse the locals think of you (street heat), the
- * likelier; once the police already want you here (ARREST_HEAT) it's certain.
- */
-export function policeCallChance(witnesses: number, street: number, police: number): number {
-  if (police >= ARREST_HEAT) return 1;
-  return Math.min(0.9, (witnesses > 0 ? 0.12 + witnesses * 0.14 : 0.04) + street / 250);
-}
-
-/** Someone steady on the street stepping in to help: likelier the worse the locals think of you. */
-export function heroChance(street: number): number {
-  return Math.min(0.65, 0.3 + street / 250);
-}
-
-/** What a passer-by is seen wearing that's worth anything (it raises the odds they'll fight for it). */
-export function valuablesOf(a: CharacterAppearance): string[] {
-  const out: string[] = [];
-  if (a.accessories.includes('chain')) out.push(a.chainColour === 'gold' ? 'chain_gold' : 'chain_silver');
-  if (a.accessories.includes('watch')) out.push('watch_basic');
-  if (a.accessories.includes('ring')) out.push('ring_signet');
-  if (a.accessories.includes('earring')) out.push('earring_silver');
-  return out;
-}
-
-/**
- * What you actually get off someone you mug: a roll for each pocket, not everything they own. Most have a wallet
- * with a few quid in it; some a phone; worn jewellery almost never comes off (one cheap piece at most, gold
- * rarely). And a street that's just been worked (`streak`: muggings here in the last MUG_MEMORY seconds) gives up
- * less: people keep their wallets in, more of them have nothing on them. So mugging is a desperate few quid,
- * never a way to fund the game (docs/ECONOMY.md).
- */
-export function mugHaul(next: () => number, a: CharacterAppearance, streak: number): { items: string[]; cash: number } {
-  const fall = 1 / (1 + 0.6 * streak);
-  if (next() < Math.min(0.75, 0.12 + 0.18 * streak)) return { items: [], cash: next() < 0.5 ? Math.round(1 + next() * 3) : 0 };
-  const items: string[] = [];
-  const cash = next() < 0.8 ? Math.round((3 + next() * 22) * fall) : 0;
-  if (next() < 0.25 * fall) items.push('phone_cheap');
-  const worn = valuablesOf(a).sort((x, y) => (ITEMS[x]?.value ?? 0) - (ITEMS[y]?.value ?? 0))[0];
-  if (worn && next() < (worn === 'chain_gold' || worn === 'ring_signet' ? 0.05 : 0.12) * fall) items.push(worn);
-  return { items, cash };
-}
-
-/**
- * Whether someone you're mugging fights for it, 0–1: by temper (the nervy hand it over, the steady won't), a bit
- * more for a man, more for something worth fighting for, less once you're a known face (your level).
- */
-export function mugResistChance(temper: 'nervy' | 'nosy' | 'steady', male: boolean, worth: number, level: number): number {
-  const base = temper === 'nervy' ? 0.12 : temper === 'nosy' ? 0.38 : 0.6;
-  const v = base + (male ? 0.1 : -0.12) + Math.min(0.15, worth / 1200) - Math.min(0.2, Math.max(0, level - 3) * 0.02);
-  return Math.max(0.05, Math.min(0.85, v));
-}
+export { ASSAULT_HEAT, heroChance, MUG_HEAT, MUG_WITNESS_HEAT, mugHaul, mugResistChance, policeCallChance, valuablesOf } from './Mugging';
 
 export interface SecretSpot {
   key: string;
@@ -574,7 +518,7 @@ export class World {
         return w.archetypeOf;
       },
       get mugged() {
-        return w.mugged;
+        return w.mugs.mugged;
       },
       get jobGiver() {
         return w.jobGiver;
@@ -932,7 +876,7 @@ export class World {
         return w.bail;
       },
       get mugged() {
-        return w.mugged;
+        return w.mugs.mugged;
       },
       get addicts() {
         return w.addicts;
@@ -947,10 +891,10 @@ export class World {
         return w.addictShare;
       },
       get knownSaid() {
-        return w.knownSaid;
+        return w.mugs.knownSaid;
       },
       set knownSaid(v: boolean) {
-        w.knownSaid = v;
+        w.mugs.knownSaid = v;
       },
       get addictTalking() {
         return w.addictTalking;
@@ -1304,8 +1248,8 @@ export class World {
       if (fighter === this.player) return;
       // Putting an officer down goes on your record, whoever gets the last hit in.
       if (this.police.includes(fighter)) progress.logCrime('assault_police');
-      if (this.mugLoot.has(fighter) && !this.assaulted.has(fighter)) {
-        this.assaulted.add(fighter);
+      if (this.mugs.mugLoot.has(fighter) && !this.mugs.assaulted.has(fighter)) {
+        this.mugs.assaulted.add(fighter);
         progress.addHeatOf(HEAT.assault);
         progress.logCrime('assault');
         this.events.emit('assault', { name: fighter.name, heat: ASSAULT_HEAT });
@@ -1987,7 +1931,7 @@ export class World {
     const b = this.bail;
     if (!b || frame < b.doneAt) return;
     for (const f of b.crew) {
-      this.mugLoot.delete(f);
+      this.mugs.mugLoot.delete(f);
       this.sim.remove(f);
       this.brains.delete(f);
       this.tokens.release(f);
@@ -2535,10 +2479,10 @@ export class World {
       if (this.encounters.some((e) => e.boss === f)) continue;
       const arch = brain instanceof FighterAI ? brain.archetype : null;
       const kind = this.archetypeOf.get(f) ?? 'thug';
-      const mugged = this.mugLoot.get(f);
+      const mugged = this.mugs.mugLoot.get(f);
       if (mugged) {
         // Whoever you mugged fought for it and lost: it's all on the floor, hot.
-        this.mugLoot.delete(f);
+        this.mugs.mugLoot.delete(f);
         mugged.items.forEach((id, k) => this.dropOnGround(this.progress.newStack(id, 1, { stolen: true }), f.pos.x + (k - mugged.items.length / 2) * 0.35, f.pos.z + 0.15 * (k % 2)));
         if (mugged.cash > 0) this.cash.push({ key: `c${this.itemSeq++}`, x: f.pos.x, z: f.pos.z - 0.15, amount: mugged.cash, def: null });
       } else if (kind !== 'shopkeeper') this.spillLoot(lootTableFor(kind), f.pos.x, f.pos.z);
@@ -2606,7 +2550,7 @@ export class World {
       best = o;
       bestD = d;
     }
-    return best ?? this.findAddict() ?? this.dealing.findPunter() ?? this.findMuggable();
+    return best ?? this.findAddict() ?? this.dealing.findPunter() ?? this.mugs.findMuggable();
   }
 
   // ---- street events (world/events.ts) ---------------------------------------------------------------------------
@@ -2745,7 +2689,7 @@ export class World {
     const p = this.player;
     if (k === 'ordinary') {
       // Ordinary folk say nothing to a stranger; once they know your name (progress/reputation.ts) they do.
-      if (!calm || c.f.isKO || this.folkDone.has(c.f) || this.mugged.has(c.f) || c.brain.activity === 'flee') return;
+      if (!calm || c.f.isKO || this.folkDone.has(c.f) || this.mugs.mugged.has(c.f) || c.brain.activity === 'flee') return;
       if (Math.abs(c.f.pos.x - p.pos.x) > 1.4 || Math.abs(c.f.pos.z - p.pos.z) > 1.0) return;
       this.folkDone.add(c.f);
       // Nobody's heard of you: nothing said, and nothing rolled (the folk dice stay as they were).
@@ -2754,7 +2698,7 @@ export class World {
       if (g && this.folkRng.next() < 0.45) this.folkSay(c.f, [g]);
       return;
     }
-    const busy = !calm || !!this.duel || this.locked || this.progress.save.property.riding || c.brain.activity === 'flee' || this.mugged.has(c.f) || c.f.isKO;
+    const busy = !calm || !!this.duel || this.locked || this.progress.save.property.riding || c.brain.activity === 'flee' || this.mugs.mugged.has(c.f) || c.f.isKO;
     if (busy) {
       if (c.brain.seek) this.addictLeaves(c, null);
       return;
@@ -2904,119 +2848,74 @@ export class World {
     if (h) h.taken = 0;
   }
 
-  /** People you've already mugged (they're running, or they've had their go). */
-  private mugged = new WeakSet<Fighter>();
-  /** What a passer-by who fought back had on them: dropped when you put them down. */
-  private mugLoot = new Map<Fighter, { items: string[]; cash: number }>();
-  private assaulted = new WeakSet<Fighter>();
-  private knownSaid = false;
+  /** Mugging: who's been mugged, what they're carrying if they fought back, the 999 call (world/Mugging.ts). */
+  private readonly mugs = new Mugging(this.muggingWorld());
 
-  /**
-   * Someone close enough to mug, when there's nothing else to use: out of a fight, on foot, and only people
-   * walking about or stood (not anyone already running from trouble).
-   */
-  private findMuggable(): Interactable | null {
-    const p = this.player;
-    if (this.inFight || this.duel || this.locked || this.progress.save.property.riding) return null;
-    let best: Fighter | null = null;
-    let bd = 1.05;
-    for (const c of this.civilians) {
-      if (this.mugged.has(c.f) || c.brain.activity === 'flee' || c.f.isKO) continue;
-      const d = Math.hypot(c.f.pos.x - p.pos.x, (c.f.pos.z - p.pos.z) * 1.2);
-      if (d >= bd || this.arena.lineBlocked(p.pos.x, p.pos.z, c.f.pos.x, c.f.pos.z)) continue;
-      best = c.f;
-      bd = d;
-    }
-    if (!best) return null;
-    const a = best.appearance;
-    const him = a.body === 'female' ? 'her' : 'him';
-    // You don't know what's in their pockets till you try.
-    const label = `Mug ${him}`;
-    return { kind: 'mug', x: best.pos.x, z: best.pos.z, label, target: best };
+  /** What Mugging needs from this world. */
+  private muggingWorld(): MuggingWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get level() {
+        return w.level;
+      },
+      get progress() {
+        return w.progress;
+      },
+      get arena() {
+        return w.arena;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get player() {
+        return w.player;
+      },
+      get events() {
+        return w.events;
+      },
+      get lootRng() {
+        return w.lootRng;
+      },
+      get civilians() {
+        return w.civilians;
+      },
+      get cash() {
+        return w.cash;
+      },
+      get archetypeOf() {
+        return w.archetypeOf;
+      },
+      get cops() {
+        return w.cops;
+      },
+      get inFight() {
+        return w.inFight;
+      },
+      get duel() {
+        return w.duel;
+      },
+      get locked() {
+        return w.locked;
+      },
+      get footPatrol() {
+        return w.footPatrol;
+      },
+      get mugCashMult() {
+        return w.mugCashMult;
+      },
+      itemSeq: () => w.itemSeq++,
+      dropOnGround: (stack, x, z) => w.dropOnGround(stack, x, z),
+      turnHostile: (f, arch) => w.turnHostile(f, arch),
+    };
   }
 
   /**
-   * Mug a passer-by. They either hand it all over and leg it (what they're wearing and their wallet, dropped at
-   * their feet, marked stolen), or square up and fight for it, and you get it off them when they're down. Either
-   * way it's heat (MUG_HEAT), and everyone about sees it.
+   * Mug a passer-by (world/Mugging.ts): they hand it over and leg it, or square up and fight for it. Heat either
+   * way, and everyone about sees it.
    */
   mug(target: Fighter): { resisted: boolean; items: string[]; cash: number } | null {
-    const i = this.civilians.findIndex((c) => c.f === target);
-    if (i < 0 || this.mugged.has(target)) return null;
-    const c = this.civilians[i];
-    const p = this.player;
-    const rng = this.lootRng;
-    const a = target.appearance;
-    const male = a.body !== 'female';
-    const streak = this.progress.mugStreak(this.level.district);
-    let { items, cash } = mugHaul(() => rng.next(), a, streak);
-    cash = Math.round(cash * this.mugCashMult);
-    // An addict's got nothing worth having.
-    if (c.brain.kind === 'addict') {
-      items = [];
-      cash = Math.min(cash, ADDICT_WALLET_MAX);
-    }
-    this.progress.noteMugging(this.level.district);
-    // What they're seen wearing makes them likelier to fight, whatever they'd actually hand over.
-    const worth = valuablesOf(a).reduce((t, id) => t + (ITEMS[id]?.value ?? 0), 0) + cash;
-    const resisted = rng.next() < Math.max(0.05, Math.min(0.9, mugResistChance(c.brain.temper, male, worth, this.progress.save.level) + resistShift(c.brain.kind)));
-    this.mugged.add(target);
-    // Who saw it (before they scatter): each one is someone who'll describe you.
-    const witnesses = this.civilians.filter((o) => o !== c && !o.f.isKO && Math.abs(o.f.pos.x - target.pos.x) < 9);
-    const wasKnown = this.progress.heatIn().street >= KNOWN_FACE_HEAT;
-    // A street that's just been worked notices quicker: each mugging here in a while adds half again.
-    const again = 1 + 0.5 * streak;
-    const heat = Math.round((HEAT.mug.police + witnesses.length * HEAT.witness.police) * again);
-    const h = this.progress.addHeatOf({ police: heat, street: Math.round((HEAT.mug.street + witnesses.length * HEAT.witness.street) * again) });
-    this.progress.logCrime('mugging');
-    target.facing = p.pos.x < target.pos.x ? -1 : 1;
-    const say = (f: Fighter, lines: string[]) => this.events.emit('enemy:say', { fighter: f, text: lines[Math.floor(rng.next() * lines.length)], kind: 'taunt' });
-    if (resisted) {
-      this.squareUp(c, c.brain.temper === 'steady' && male ? 'brawler' : 'thug', { items, cash });
-      say(target, male ? ['You what? Come on then!', 'Try it, pal.', 'Not a chance. Come on!', 'You picked the wrong one.'] : ['Get your hands off me!', 'Try it. Go on.', 'Not a chance!']);
-    } else {
-      // Handed over: dropped at their feet, and they're off.
-      const dir = target.pos.x >= p.pos.x ? 1 : -1;
-      items.forEach((id, k) => this.dropOnGround(this.progress.newStack(id, 1, { stolen: true }), target.pos.x - dir * 0.35 + (k - items.length / 2) * 0.3, target.pos.z + 0.12 * (k % 2)));
-      this.cash.push({ key: `c${this.itemSeq++}`, x: target.pos.x - dir * 0.2, z: target.pos.z - 0.1, amount: cash, def: null });
-      c.brain.bolt(p.pos.x, this.sim.frame);
-      say(target, ['Alright! Take it, take it!', 'Don’t hurt me, here!', 'Have it! Just have it!', 'Fine! It’s yours!']);
-    }
-    // A have-a-go hero: someone steady and close by won't just stand and watch.
-    const hero = witnesses.find((o) => o.brain.temper === 'steady' && o.f.appearance.body !== 'female' && !this.mugged.has(o.f) && Math.abs(o.f.pos.x - p.pos.x) < 7);
-    let stepped: Fighter | null = null;
-    if (hero && rng.next() < heroChance(h.street)) {
-      stepped = hero.f;
-      this.mugged.add(hero.f);
-      this.squareUp(hero, 'brawler', { items: [], cash: Math.round(5 + rng.next() * 20) });
-      say(hero.f, ['Oi! Leave them alone!', 'Pick on someone your own size!', 'Not on my street, pal.', 'Right, you. Come here.']);
-    }
-    // Someone rings the police.
-    let police: number | null = null;
-    if (!this.cops.due && rng.next() < Math.min(1, policeCallChance(witnesses.length, h.street, h.police) + (this.footPatrol ? PATROL_CALL : 0))) {
-      const wanted = h.police >= ARREST_HEAT;
-      police = this.footPatrol ? PATROL_SECONDS : Math.round(wanted ? 12 : 20 + rng.next() * 15);
-      this.cops.due = { at: this.sim.frame + police * SIM_HZ, count: wanted ? 3 : 2 };
-      this.cops.spawned = false;
-    }
-    for (const o of this.civilians) if (Math.abs(o.f.pos.x - target.pos.x) < 9) o.brain.react(target.pos.x, this.sim.frame);
-    this.events.emit('mug', { name: target.name, resisted, items, cash, heat, witnesses: witnesses.length, hero: stepped?.name ?? null, police, known: !wasKnown && h.street >= KNOWN_FACE_HEAT });
-    return { resisted, items, cash };
-  }
-
-  /** A passer-by off the street and into a fight: their walking pace goes, they fight at full speed, with a name. */
-  private squareUp(c: { f: Fighter; brain: CivilianBrain }, arch: ArchetypeId, loot: { items: string[]; cash: number }): void {
-    const f = c.f;
-    c.brain.release();
-    const i = this.civilians.indexOf(c);
-    if (i >= 0) this.civilians.splice(i, 1);
-    f.stats.removeModifier('stroll');
-    f.stats.removeModifier('civ_hurry');
-    this.turnHostile(f, arch);
-    this.archetypeOf.set(f, 'mugged');
-    this.mugLoot.set(f, loot);
-    const names = f.appearance.body === 'female' ? GRUNT_NAMES.female : GRUNT_NAMES.male;
-    (f as { name: string }).name = names[f.id % names.length];
+    return this.mugs.mug(target);
   }
 
   private interact(it: Interactable): void {
@@ -3054,7 +2953,7 @@ export class World {
         this.pickUp(it.item);
         return;
       case 'mug':
-        this.mug(it.target);
+        this.mugs.mug(it.target);
         return;
       case 'seat':
         if (!it.up) this.sitDown(it.x, it.z);
