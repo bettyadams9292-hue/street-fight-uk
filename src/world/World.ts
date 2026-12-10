@@ -3,7 +3,6 @@ import { endGrapple } from '../combat/Grapple';
 import { greeting, repIn, tierOf } from '../progress/reputation';
 import { CELL } from './interiors';
 import { metroVisit, tickMetro, trainAt } from '../travel/metro';
-import { PLATFORM_X0, PLATFORM_X1, STAIRS_X, TRAIN_DOORS } from './metroLevels';
 import { streetSolids } from '../city/street';
 import { atmOpen, bankOf } from '../money/atm';
 import { doorX } from '../city/doorSpots';
@@ -15,14 +14,12 @@ import { AttackTokens } from '../ai/AttackTokens';
 import { BOSSES, type BossDef, type BossPhase } from '../ai/bosses';
 import { DummyBrain } from '../ai/DummyBrain';
 import { FighterAI } from '../ai/FighterAI';
-import { npc } from '../characters/npcs';
-import { kerbFor } from '../city/street';
 import { randomAppearance, sparringPartnerAppearance, type CharacterAppearance, type HairStyle, type TopStyle } from '../character/Appearance';
 import { clockOf, hourOf, minuteOfDay } from './clock';
 import { ADDICT_SHARE, HAPPY_MULT, MATCH_CROWD, MATCH_ROUGH, MATCH_SCRAP, noteEvent, PATROL_CALL, PATROL_SECONDS, PAY_DAY_CASH, PAY_DAY_CROWD, rollEvent, SALE_MINUTES, SALE_MULT, SALE_NAMES, SALE_SHOPS, SUNDAY_CROWD, VAN_GOODS, type EventId } from './events';
-import { crowdShare } from './daylight';
 import { hoursText, shutText } from './hours';
-import { CivilianBrain, CIVILIAN_DENSITY, DESPAWN, PAIR_SHARE, SHOP_IN, SHOP_OUT, SPAWN_MAX, SPAWN_MIN, type Hotspot } from './civilians';
+import { CivilianBrain } from './civilians';
+import { Pedestrians, type PedestrianWorld } from './Pedestrians';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
 import type { CrewOrder } from '../companions/brain';
@@ -52,13 +49,12 @@ import type { ItemStack } from '../items/Inventory';
 import { ITEMS, weaponItemId } from '../items/items';
 import { hash01 } from '../realty/catalogue';
 import { isJunction, JUNCTION_GAP } from './sideStreets';
-import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, folkKind, GIFT_STREET_HEAT, resistShift, ROUGH_LINES, STROLL } from './streetFolk';
+import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, GIFT_STREET_HEAT, resistShift, ROUGH_LINES } from './streetFolk';
 import { competition, dealerIn, rivalIn, takeCorner, taxOffer, type Dealer } from '../business/streetDealers';
 import { DRUG_DEFS, DRUGS, dealingOpen, dealsOnYou, recordSale, SALE_HEAT, streetPrice, takeFromPockets, undercoverChance, type Drug } from '../business/dealing';
 import { stripAreaOf } from '../jobs/jobs';
 import { checkJob, completeJob, jobStep, objectiveOf, spotIn, streetJob, STREET_CHANCE, TARGET_ARCH, timeLeft, type ActiveJob, type Job, type JobPaid } from '../jobs/jobs';
-import { isSubwayStairs, onStrip, stripIndex } from './strip';
-import { isOpenAt } from './hours';
+import { onStrip, stripIndex } from './strip';
 import { BOOST_COOLDOWN, BOOSTS_PER_BOSS, BOOSTS_PER_FIGHT, HOTBAR_COOLDOWN, hotbarView, refillHotbar, type HotbarSlot } from '../items/hotbar';
 import { bossDropValue, lootTableFor, rollLoot } from '../items/loot';
 import type { AreaId, Progress } from '../progress/Progress';
@@ -992,142 +988,92 @@ export class World {
   /** Difficulty this world was built at (for re-applying your modifiers). */
   difficulty: 'easy' | 'normal' | 'hard' = 'normal';
   readonly civilians: { f: Fighter; brain: CivilianBrain }[] = [];
-  private hotspots: Hotspot[] = [];
-  private civLanes: number[] = [];
-  private civCap = 0;
+  /** Passers-by, people on the Metro's stairs and train passengers (world/Pedestrians.ts). */
+  private readonly peds = new Pedestrians(this.pedestrianWorld());
 
-  private setUpCivilians(): void {
-    const usual = CIVILIAN_DENSITY[this.level.id as AreaId] ?? 0;
-    if (!usual) return;
-    // Fewer about late on, more where the bars are (world/daylight.ts).
-    const cap = Math.max(1, Math.round(usual * crowdShare(clockOf(this.progress), this.level.id) * this.crowdMult));
-    this.civCap = cap;
-    const b = this.arena.bounds;
-    // On streets with a road, people keep to the pavement behind the kerb.
-    const kerb = kerbFor(this.level);
-    this.civMaxZ = kerb === null ? Infinity : kerb - 0.15;
-    const edge = Math.min(b.maxZ, this.civMaxZ);
-    if (kerb === null) {
-      this.civLanes = [b.minZ + 0.45, b.minZ + 1.0, b.maxZ - 0.4].filter((z) => z < b.maxZ - 0.1);
-    } else {
-      // A pavement is narrower than the whole street: lanes spread evenly across it, and a few
-      // fewer people so it doesn't jam.
-      // Clear of the shop doorways and benches where people stand (the back 0.7 m).
-      const z0 = b.minZ + 0.75;
-      const z1 = edge - 0.25;
-      const n = z1 > z0 ? Math.min(3, Math.floor((z1 - z0) / 0.4) + 1) : 1;
-      this.civLanes = n > 1 ? Array.from({ length: n }, (_, i) => z0 + ((z1 - z0) * i) / (n - 1)) : [(z0 + Math.max(z0, z1)) / 2];
-      this.civCap = Math.max(1, Math.round(cap * 0.7));
-    }
-    const hs: Hotspot[] = [];
-    // Shop doors on the street are somewhere to stop and look. Not someone's front door, and not inside the
-    // shopping centre, where the whole glass frontage is the window and shoppers already mill about the units.
-    if (this.level.theme !== 'mall')
-      for (const ex of this.level.exits) if (ex.kind === 'door' && ex.to !== 'property') hs.push({ kind: 'browse', x: ex.x + 1.3, z: b.minZ + 0.35, facing: -1, slots: 1, taken: 0 });
-    for (const f of this.level.facades) {
-      if (f.kind === 'pub' || f.kind === 'club' || f.kind === 'casino') hs.push({ kind: 'group', x: (f.x0 + f.x1) / 2 + 2, z: b.minZ + 0.7, slots: 3, taken: 0 });
-    }
-    for (const pr of this.level.props) if (pr.kind === 'bench') hs.push({ kind: 'sit', x: pr.x, z: pr.z + 0.15, facing: 1, slots: 1, taken: 0 });
-    for (let x = b.minX + 8; x < b.maxX - 6; x += 18) hs.push({ kind: 'chat', x: x + this.lootRng.next() * 6, z: b.minZ + 0.6, slots: 2, taken: 0 });
-    // Hotspots must be standable.
-    this.hotspots = hs.filter((h) => !this.arena.blocked(h.x, h.z, 0.3) && h.x > b.minX + 1 && h.x < b.maxX - 1);
-    // A few people already about when you arrive (just off-screen).
-    for (let i = 0; i < Math.ceil(cap / 2); i++) this.spawnCivilian();
+  /** What Pedestrians needs from this world: read through, with the three things it changes. */
+  private pedestrianWorld(): PedestrianWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get level() {
+        return w.level;
+      },
+      get progress() {
+        return w.progress;
+      },
+      get arena() {
+        return w.arena;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get player() {
+        return w.player;
+      },
+      get lootRng() {
+        return w.lootRng;
+      },
+      get events() {
+        return w.events;
+      },
+      get civilians() {
+        return w.civilians;
+      },
+      get brains() {
+        return w.brains;
+      },
+      get activeEncounter() {
+        return w.activeEncounter;
+      },
+      get locked() {
+        return w.locked;
+      },
+      get enemies() {
+        return w.enemies;
+      },
+      get police() {
+        return w.police;
+      },
+      get crew() {
+        return w.crew;
+      },
+      get bail() {
+        return w.bail;
+      },
+      get mugged() {
+        return w.mugged;
+      },
+      get addicts() {
+        return w.addicts;
+      },
+      get crowdMult() {
+        return w.crowdMult;
+      },
+      get roughShare() {
+        return w.roughShare;
+      },
+      get addictShare() {
+        return w.addictShare;
+      },
+      get knownSaid() {
+        return w.knownSaid;
+      },
+      set knownSaid(v: boolean) {
+        w.knownSaid = v;
+      },
+      get addictTalking() {
+        return w.addictTalking;
+      },
+      set addictTalking(v: Fighter | null) {
+        w.addictTalking = v;
+      },
+      nextId: () => w.nextId++,
+      folk: (c, frame, calm) => w.folk(c, frame, calm),
+    };
   }
 
-  /** Shop doors open now that people go in and out of (not houses, not shut shops). */
-  private shopDoors(): { x: number }[] {
-    const clock = clockOf(this.progress);
-    if (this.level.theme === 'mall') return [];
-    return this.level.exits.filter((e) => e.kind === 'door' && e.to !== 'property' && !isSubwayStairs(this.level, e) && isOpenAt(e.to, clock) && !this.arena.blocked(e.x, this.arena.bounds.minZ + 0.3, 0.25));
-  }
 
-  /** Pedestrians' front limit (the kerb on streets with a road). */
-  private civMaxZ = Infinity;
-
-  private spawnCivilian(): void {
-    /**
-     * How many regulars a district has. Every new look is a person built from scratch (morphing the body and
-     * cutting their clothes: a stall of a tenth of a second or more on a phone), and built people are kept
-     * (HumanBuilder's templates), so a district's crowd stops costing anything once you've seen them all.
-     */
-    const NPC_POOL = 28;
-    const p = this.player;
-    const b = this.arena.bounds;
-    const rng = this.lootRng;
-    // Sometimes they're stood at a hotspot already; otherwise walking in from either side.
-    const free = this.hotspots.filter((h) => h.taken < h.slots && Math.abs(h.x - p.pos.x) > SPAWN_MIN && Math.abs(h.x - p.pos.x) < SPAWN_MAX + 4);
-    let x: number;
-    let z: number;
-    const spot = free.length && rng.next() < 0.5 ? free[Math.floor(rng.next() * free.length)] : null;
-    // Or out of a shop door, near enough to see them step out.
-    const doors = spot ? [] : this.shopDoors().filter((d) => Math.abs(d.x - p.pos.x) > 2.5 && Math.abs(d.x - p.pos.x) < SPAWN_MAX);
-    const door = doors.length && rng.next() < SHOP_OUT ? doors[Math.floor(rng.next() * doors.length)] : null;
-    if (spot) {
-      x = spot.x;
-      z = spot.z;
-    } else if (door) {
-      x = door.x;
-      z = b.minZ + 0.3;
-    } else {
-      const side = rng.next() < 0.5 ? -1 : 1;
-      x = p.pos.x + side * (SPAWN_MIN + rng.next() * (SPAWN_MAX - SPAWN_MIN));
-      if (x < b.minX + 0.5 || x > b.maxX - 0.5) x = p.pos.x - side * (SPAWN_MIN + rng.next() * (SPAWN_MAX - SPAWN_MIN));
-      if (x < b.minX + 0.5 || x > b.maxX - 0.5) return;
-      z = this.civLanes[Math.floor(rng.next() * this.civLanes.length)];
-    }
-    if (this.arena.blocked(x, z, 0.3)) return;
-    if (this.sim.fighters.some((o) => Math.abs(o.pos.x - x) < 0.8 && Math.abs(o.pos.z - z) < 0.6)) return;
-    const seed = Math.floor(rng.next() * 1e6);
-    const r = new Rng(seed);
-    // One of the district's regulars (a stable pool of people: the same one always looks the same).
-    const look: CharacterAppearance = npc(this.level.id, seed % NPC_POOL).appearance;
-    const f = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z, appearance: look });
-    f.background = true;
-    // Who they are (streetFolk.ts), from their own seed so it never shifts anyone else's walk.
-    const kind = !this.progress.save.tutorial.essentialDone
-      ? 'ordinary'
-      : hash01(`drunk:${seed}`) < this.roughShare
-        ? 'rough'
-        : hash01(`addict:${seed}`) < this.addictShare
-          ? 'addict'
-          : folkKind(this.level.district, hash01(`folk:${seed}`));
-    const [lo, hi] = STROLL[kind];
-    f.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: lo + r.next() * (hi - lo) });
-    this.sim.add(f);
-    const brain = new CivilianBrain(f, this.arena, r, this.civLanes, 'walk', () => this.sim.fighters, this.civMaxZ);
-    brain.kind = kind;
-    if (spot) brain.claim(spot, spot.taken, this.sim.frame);
-    else if (door) {
-      brain.dir = rng.next() < 0.5 ? 1 : -1;
-      brain.considered.add(door.x);
-    } else brain.dir = x < p.pos.x ? 1 : -1;
-    if (this.activeEncounter) brain.react(p.pos.x, this.sim.frame);
-    this.brains.set(f, brain);
-    this.civilians.push({ f, brain });
-    // Some are out together: a friend walking alongside, at their pace.
-    if (!spot && !door && kind !== 'addict' && this.civilians.length < this.civCap && rng.next() < PAIR_SHARE) {
-      const side: 1 | -1 = z + 0.58 < this.civLanes[this.civLanes.length - 1] + 0.3 ? 1 : -1;
-      const z2 = z + side * 0.58;
-      if (!this.arena.blocked(x, z2, 0.3) && z2 < this.civMaxZ && z2 > b.minZ + 0.25) {
-        const seed2 = Math.floor(rng.next() * 1e6);
-        const r2 = new Rng(seed2);
-        const f2 = new Fighter({ id: this.nextId++, name: 'Passer-by', team: 'neutral', attributes: defaultAttributes(4), style: getStyle('street'), x, z: z2, appearance: npc(this.level.id, seed2 % NPC_POOL).appearance });
-        f2.background = true;
-        f2.stats.addModifier({ id: 'stroll', source: 'civilian', stat: 'moveSpeedMult', mul: f.stats.moveSpeedMultiplier });
-        this.sim.add(f2);
-        const b2 = new CivilianBrain(f2, this.arena, r2, this.civLanes, 'walk', () => this.sim.fighters, this.civMaxZ);
-        b2.kind = kind === 'rough' ? 'rough' : 'ordinary';
-        b2.dir = brain.dir;
-        b2.follow = brain;
-        b2.followSide = side;
-        b2.friend = f;
-        brain.friend = f2;
-        this.brains.set(f2, b2);
-        this.civilians.push({ f: f2, brain: b2 });
-      }
-    }
-  }
 
   // ---- the Metro ---------------------------------------------------------------------------------------------
 
@@ -1144,229 +1090,6 @@ export class World {
 
   /** Set while a scripted move carries the player (stairs). */
   stairAnim = false;
-
-  /**
-   * People using the stairs, the way you do at home (Game.walkStairs): on a street with a station, now and then a
-   * passer-by at the stairwell turns in and walks down out of sight; in a station, passengers come down from the
-   * street and walk off along the hall, and some walk up and out. Each is carried along its path by hand
-   * (anchored, so the walkway bounds don't hold them), with the walk playing from the movement.
-   */
-  private stairGoers: { f: Fighter; path: { x: number; y: number; z: number }[]; leg: number; at: number; gone: boolean; brain?: CivilianBrain }[] = [];
-  private stairClock = 0;
-
-  private stairwells(): { x: number; down: boolean }[] {
-    if (this.level.theme === 'metro') return [{ x: STAIRS_X, down: false }];
-    return this.level.exits.filter((e) => isSubwayStairs(this.level, e)).map((e) => ({ x: e.x, down: true }));
-  }
-
-  private updateStairGoers(): void {
-    const dt = 1 / 60;
-    const wells = this.stairwells();
-    if (!wells.length || !this.civCap) return;
-    const back = this.arena.bounds.minZ;
-    // Carry everyone already on the stairs.
-    for (const g of this.stairGoers) {
-      const a = g.path[g.leg];
-      const b = g.path[g.leg + 1];
-      if (!b) {
-        g.gone = true;
-        continue;
-      }
-      const len = Math.max(0.01, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
-      g.at += (1.05 * dt) / len;
-      const t = Math.min(1, g.at);
-      g.f.pos.x = a.x + (b.x - a.x) * t;
-      g.f.pos.y = a.y + (b.y - a.y) * t;
-      g.f.pos.z = a.z + (b.z - a.z) * t;
-      g.f.vel.x = g.f.vel.z = 0;
-      if (Math.abs(b.x - a.x) > 0.05) g.f.facing = b.x > a.x ? 1 : -1;
-      if (t >= 1) {
-        g.leg++;
-        g.at = 0;
-      }
-    }
-    for (const g of this.stairGoers.filter((x) => x.gone)) {
-      if (g.brain) {
-        // Down off the street stairs into the station: hand them back to walking about.
-        g.f.anchored = false;
-        g.f.pos.y = 0;
-        this.brains.set(g.f, g.brain);
-        g.brain.dir = 1;
-      } else {
-        this.sim.remove(g.f);
-        const i = this.civilians.findIndex((c) => c.f === g.f);
-        if (i >= 0) this.civilians.splice(i, 1);
-      }
-    }
-    this.stairGoers = this.stairGoers.filter((g) => !g.gone);
-    if (this.activeEncounter || this.locked) return;
-    this.stairClock += dt;
-    if (this.stairClock < 1.5) return;
-    this.stairClock = 0;
-    const rng = this.lootRng;
-    for (const w of wells) {
-      if (w.down) {
-        // A passer-by walking past the top of the stairs turns in and goes down.
-        const c = this.civilians.find((c) => this.brains.has(c.f) && Math.abs(c.f.pos.x - w.x) < 0.9 && !c.f.isKO && c.f.team === 'neutral');
-        if (!c || rng.next() > 0.45) continue;
-        this.brains.delete(c.f);
-        c.brain.release();
-        c.f.anchored = true;
-        const top = { x: w.x, y: 0, z: back - 0.1 };
-        this.stairGoers.push({ f: c.f, path: [{ ...c.f.pos }, { x: w.x, y: 0, z: back + 0.2 }, top, { x: w.x, y: -3.0, z: back - 5.2 }], leg: 0, at: 0, gone: false });
-      } else {
-        // In the station: someone comes down from the street, or a passenger by the stairs walks up and out.
-        const leaving = this.civilians.find((c) => this.brains.has(c.f) && Math.abs(c.f.pos.x - w.x) < 1.6 && !c.f.isKO && c.f.team === 'neutral');
-        if (leaving && rng.next() < 0.5) {
-          this.brains.delete(leaving.f);
-          leaving.brain.release();
-          leaving.f.anchored = true;
-          const foot = { x: w.x, y: 0, z: back + 0.15 };
-          this.stairGoers.push({ f: leaving.f, path: [{ ...leaving.f.pos }, foot, { x: w.x, y: 3.3, z: back - 4.8 }], leg: 0, at: 0, gone: false });
-        } else if (this.civilians.length < this.civCap && rng.next() < 0.55) {
-          this.spawnCivilian();
-          const c = this.civilians[this.civilians.length - 1];
-          if (!c || this.stairGoers.some((g) => g.f === c.f)) continue;
-          const brain = c.brain;
-          this.brains.delete(c.f);
-          c.f.anchored = true;
-          const top = { x: w.x, y: 3.3, z: back - 4.8 };
-          c.f.pos.x = top.x;
-          c.f.pos.y = top.y;
-          c.f.pos.z = top.z;
-          this.stairGoers.push({ f: c.f, path: [top, { x: w.x, y: 0, z: back + 0.15 }, { x: w.x + 1.2, y: 0, z: back + 0.9 }], leg: 0, at: 0, gone: false, brain });
-        }
-      }
-    }
-  }
-
-  /** The last train phase seen, so passengers get off and on once a stop. */
-  private trainPhase = '';
-
-  /**
-   * A train stopping: when its doors open a few people step off onto the platform and walk on, and a few waiting on
-   * the platform get on (walked to the nearest door and inside, then gone with the train). Carried like the stair
-   * goers (anchored, moved by hand), so nobody walks through the carriage side.
-   */
-  private updatePassengers(): void {
-    const st = trainAt(metroVisit());
-    const was = this.trainPhase;
-    this.trainPhase = st.phase;
-    if (st.phase !== 'in' || was === 'in' || !this.civCap || this.activeEncounter) return;
-    const rng = this.lootRng;
-    const inside = -3.2;
-    const edge = -1.55;
-    // Off.
-    const off = 1 + Math.floor(rng.next() * 2);
-    for (let i = 0; i < off && this.civilians.length < this.civCap; i++) {
-      this.spawnCivilian();
-      const c = this.civilians[this.civilians.length - 1];
-      if (!c || this.stairGoers.some((g) => g.f === c.f)) continue;
-      const brain = c.brain;
-      this.brains.delete(c.f);
-      c.f.anchored = true;
-      const d = TRAIN_DOORS[Math.floor(rng.next() * TRAIN_DOORS.length)];
-      c.f.pos.x = d;
-      c.f.pos.y = 0;
-      c.f.pos.z = inside;
-      this.stairGoers.push({ f: c.f, path: [{ x: d, y: 0, z: inside }, { x: d, y: 0, z: edge }, { x: d + (rng.next() < 0.5 ? -1 : 1), y: 0, z: -0.6 }], leg: 0, at: 0, gone: false, brain });
-    }
-    // On.
-    const waiting = this.civilians.filter((c) => this.brains.has(c.f) && !c.f.isKO && c.f.team === 'neutral' && c.f.pos.x > PLATFORM_X0 && c.f.pos.x < PLATFORM_X1);
-    for (const c of waiting.slice(0, 2)) {
-      if (rng.next() < 0.4) continue;
-      this.brains.delete(c.f);
-      c.brain.release();
-      c.f.anchored = true;
-      const d = TRAIN_DOORS.reduce((a, b) => (Math.abs(b - c.f.pos.x) < Math.abs(a - c.f.pos.x) ? b : a));
-      this.stairGoers.push({ f: c.f, path: [{ ...c.f.pos }, { x: d, y: 0, z: edge }, { x: d, y: 0, z: inside }], leg: 0, at: 0, gone: false });
-    }
-  }
-
-  private removeCivilian(i: number): void {
-    const c = this.civilians[i];
-    c.brain.release();
-    this.addicts.delete(c.f);
-    if (this.addictTalking === c.f) this.addictTalking = null;
-    this.sim.remove(c.f);
-    this.brains.delete(c.f);
-    this.civilians.splice(i, 1);
-  }
-
-  private updateCivilians(): void {
-    if (!this.civCap) return;
-    const p = this.player;
-    const frame = this.sim.frame;
-    const calm = !this.activeEncounter && !this.locked && !this.enemies.some((e) => !e.isKO && !this.bail?.crew.has(e));
-    // A known face round here: the nervy and the nosy cross the road when you get close (the steady don't).
-    const known = this.progress.heatIn().street >= KNOWN_FACE_HEAT;
-    if (known && !this.knownSaid && this.civilians.length) {
-      this.knownSaid = true;
-      this.events.emit('known:face', { district: this.level.district });
-    }
-    // The stretch of street the fight takes up (you, everyone in it, and your crew), as it moves: anyone in it, or
-    // about to walk into it, gets out of it to the nearer end and past (they used to stand between two fighters).
-    let lo = Infinity;
-    let hi = -Infinity;
-    if (!calm) {
-      const in_ = [p, ...this.enemies.filter((e) => !e.isKO && !this.bail?.crew.has(e) && Math.abs(e.pos.x - p.pos.x) < 14), ...this.police.filter((e) => !e.isKO), ...this.crew.map((m) => m.f)];
-      for (const f of in_) {
-        lo = Math.min(lo, f.pos.x);
-        hi = Math.max(hi, f.pos.x);
-      }
-    }
-    for (const c of this.civilians) {
-      if (calm) c.brain.calm(frame);
-      else if (frame % 10 === c.f.id % 10 && !this.mugged.has(c.f)) c.brain.clearOf(lo, hi, frame);
-      if (known && calm && frame % 15 === c.f.id % 15 && c.brain.temper !== 'steady' && c.brain.activity !== 'flee' && Math.abs(c.f.pos.x - p.pos.x) < 2.4 && Math.abs(c.f.pos.z - p.pos.z) < 1.6) c.brain.react(p.pos.x, frame);
-      c.f.ambientPose = c.brain.pose;
-      this.folk(c, frame, calm);
-      // Walkers passing a free hotspot sometimes stop there.
-      // (One of a pair doesn't wander off on their own; the one leading stops with their friend, or not at all.)
-      if (c.brain.activity === 'walk' && !c.brain.follow && !c.brain.goal && frame % 20 === c.f.id % 20) {
-        const mate = c.brain.friend ? this.civilians.find((q) => q.f === c.brain.friend) : undefined;
-        const need = mate ? 2 : 1;
-        const h = this.hotspots.find((s) => s.slots - s.taken >= need && (mate ? s.kind === 'chat' || s.kind === 'group' : true) && Math.abs(s.x - c.f.pos.x) < 0.6);
-        if (h && this.lootRng.next() < 0.35 && !this.sim.fighters.some((o) => o !== c.f && o !== mate?.f && Math.abs(o.pos.x - h.x) < 0.5 && Math.abs(o.pos.z - h.z) < 0.4 && !this.civilians.some((q) => q.f === o && q.brain.spot === h))) {
-          c.brain.claim(h, h.taken, frame);
-          if (mate) {
-            mate.brain.parted();
-            mate.brain.claim(h, h.taken, frame);
-            // They leave together too: the stop ends for both at once.
-            mate.brain.until = c.brain.until;
-          }
-        }
-      }
-    }
-    // Gone into a shop: through the door and off the street.
-    for (let i = this.civilians.length - 1; i >= 0; i--) {
-      const c = this.civilians[i];
-      if (!c.brain.arrived) continue;
-      for (const o of this.civilians) if (o.brain.follow === c.brain) o.brain.parted();
-      this.removeCivilian(i);
-    }
-    // Now and then a walker heading towards an open shop goes in (each thinks about each door once).
-    if (calm && frame % 20 === 0)
-      for (const c of this.civilians) {
-        const br = c.brain;
-        if (br.activity !== 'walk' || br.goal || br.standAt || br.follow || br.kind === 'addict') continue;
-        for (const d of this.shopDoors()) {
-          const ahead = (d.x - c.f.pos.x) * br.dir;
-          if (ahead < 2 || ahead > 9 || br.considered.has(d.x)) continue;
-          br.considered.add(d.x);
-          if (hash01(`shopper:${c.f.id}:${d.x}:${this.progress.save.trips}`) < SHOP_IN) br.goal = { x: d.x, z: this.arena.bounds.minZ + 0.25 };
-          break;
-        }
-      }
-    if (frame % 30 !== 0) return;
-    for (let i = this.civilians.length - 1; i >= 0; i--) {
-      const f = this.civilians[i].f;
-      const b = this.arena.bounds;
-      const gone = Math.abs(f.pos.x - p.pos.x) > DESPAWN || f.pos.x <= b.minX + 0.3 || f.pos.x >= b.maxX - 0.3;
-      if (gone) this.removeCivilian(i);
-    }
-    if (!this.activeEncounter && !this.locked && this.civilians.length < this.civCap) this.spawnCivilian();
-  }
 
   // ---- sparring and challenge fights -----------------------------------------------------
 
@@ -1781,7 +1504,7 @@ export class World {
     // Counter-fighters answer blocks and parries.
     this.sim.bus.on('hit:blocked', ({ target }) => this.memberOf(target)?.brain.onBlocked(this.sim.frame));
     this.sim.bus.on('hit:parried', ({ target }) => this.memberOf(target)?.brain.onBlocked(this.sim.frame));
-    if (opts.civilians !== false) this.setUpCivilians();
+    if (opts.civilians !== false) this.peds.setUp();
     this.events.on('encounter:start', () => {
       for (const c of this.civilians) c.brain.react(this.player.pos.x, this.sim.frame);
     });
@@ -2135,9 +1858,9 @@ export class World {
     this.holdInCell();
     if (this.level.theme === 'metro') {
       tickMetro(1 / 60);
-      this.updatePassengers();
+      this.peds.updatePassengers();
     }
-    this.updateStairGoers();
+    this.peds.updateStairs();
 
     this.syncHeld();
     this.collectDroppedWeapons();
@@ -2154,7 +1877,7 @@ export class World {
     this.cleanUpKOs();
     this.updateCompanion();
     this.updateInjuries();
-    this.updateCivilians();
+    this.peds.update();
     this.updateNpcLife();
     this.updateEvent();
     this.updateDuel();
@@ -3410,7 +3133,7 @@ export class World {
     p.activity = 'sit';
     p.yawOverride = 0;
     // Passers-by leave it to you.
-    const h = this.hotspots.find((s) => s.kind === 'sit' && Math.abs(s.x - x) < 0.3 && Math.abs(s.z - z) < 0.3);
+    const h = this.peds.hotspots.find((s) => s.kind === 'sit' && Math.abs(s.x - x) < 0.3 && Math.abs(s.z - z) < 0.3);
     if (h) h.taken = h.slots + 1;
     this.events.emit('seat:sat', {});
   }
@@ -3426,7 +3149,7 @@ export class World {
     // A step off the front of the bench.
     p.pos.z = s.z + 0.4;
     this.arena.clamp(p.pos);
-    const h = this.hotspots.find((x) => x.kind === 'sit' && Math.abs(x.x - s.x) < 0.3 && Math.abs(x.z - s.z) < 0.3);
+    const h = this.peds.hotspots.find((x) => x.kind === 'sit' && Math.abs(x.x - s.x) < 0.3 && Math.abs(x.z - s.z) < 0.3);
     if (h) h.taken = 0;
   }
 
