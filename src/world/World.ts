@@ -21,6 +21,7 @@ import { hoursText, shutText } from './hours';
 import { CivilianBrain } from './civilians';
 import { Pedestrians, type PedestrianWorld } from './Pedestrians';
 import { Duels, type DuelWorld } from './Duels';
+import { Dealing, type DealingWorld } from './Dealing';
 import { CompanionBrain } from '../companions/brain';
 import { COMPANIONS, companionGainXp, crewState, type CompanionDef } from '../companions/companions';
 import type { CrewOrder } from '../companions/brain';
@@ -50,11 +51,10 @@ import { ITEMS, weaponItemId } from '../items/items';
 import { hash01 } from '../realty/catalogue';
 import { isJunction, JUNCTION_GAP } from './sideStreets';
 import { ADDICT_ASK_EVERY, ADDICT_ASKS, ADDICT_GAVE_UP, ADDICT_GIVE_UP, ADDICT_NOTICE, ADDICT_PRICE_SHARE, ADDICT_SCORED, ADDICT_SPURNED, ADDICT_THANKS, ADDICT_WALLET_MAX, DECENT_HELP, DECENT_LINES, GIFT_STREET_HEAT, resistShift, ROUGH_LINES } from './streetFolk';
-import { competition, dealerIn, rivalIn, takeCorner, taxOffer, type Dealer } from '../business/streetDealers';
-import { DRUG_DEFS, DRUGS, dealingOpen, dealsOnYou, recordSale, SALE_HEAT, streetPrice, takeFromPockets, undercoverChance, type Drug } from '../business/dealing';
-import { stripAreaOf } from '../jobs/jobs';
+import { competition } from '../business/streetDealers';
+import { dealingOpen, dealsOnYou, streetPrice, type Drug } from '../business/dealing';
 import { checkJob, completeJob, jobStep, objectiveOf, spotIn, streetJob, STREET_CHANCE, TARGET_ARCH, timeLeft, type ActiveJob, type Job, type JobPaid } from '../jobs/jobs';
-import { onStrip, stripIndex } from './strip';
+import { onStrip } from './strip';
 import { BOOST_COOLDOWN, BOOSTS_PER_BOSS, BOOSTS_PER_FIGHT, HOTBAR_COOLDOWN, hotbarView, refillHotbar, type HotbarSlot } from '../items/hotbar';
 import { bossDropValue, lootTableFor, rollLoot } from '../items/loot';
 import type { AreaId, Progress } from '../progress/Progress';
@@ -666,85 +666,110 @@ export class World {
     else if (j.kind === 'deal') this.finishJob();
   }
 
-  // ---- street dealers (business/streetDealers.ts) ------------------------------------------------------------
+  // ---- the drug trade: the rival dealer and the punters (world/Dealing.ts) ----------------------------------
+
+  private readonly dealing = new Dealing(this.dealingWorld());
+
+  /** What Dealing needs from this world: read through, with the police it can call. */
+  private dealingWorld(): DealingWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get level() {
+        return w.level;
+      },
+      get progress() {
+        return w.progress;
+      },
+      get arena() {
+        return w.arena;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get player() {
+        return w.player;
+      },
+      get events() {
+        return w.events;
+      },
+      get lootRng() {
+        return w.lootRng;
+      },
+      get civilians() {
+        return w.civilians;
+      },
+      get enemies() {
+        return w.enemies;
+      },
+      get cash() {
+        return w.cash;
+      },
+      get brains() {
+        return w.brains;
+      },
+      get archetypeOf() {
+        return w.archetypeOf;
+      },
+      get mugged() {
+        return w.mugged;
+      },
+      get jobGiver() {
+        return w.jobGiver;
+      },
+      get inFight() {
+        return w.inFight;
+      },
+      get locked() {
+        return w.locked;
+      },
+      get duel() {
+        return w.duel;
+      },
+      get undercoverBoost() {
+        return w.undercoverBoost;
+      },
+      get policeDue() {
+        return w.policeDue;
+      },
+      set policeDue(d) {
+        w.policeDue = d;
+      },
+      get policeSpawned() {
+        return w.policeSpawned;
+      },
+      set policeSpawned(s: boolean) {
+        w.policeSpawned = s;
+      },
+      nextId: () => w.nextId++,
+      itemSeq: () => w.itemSeq++,
+      say: (f, lines) => w.say(f, lines),
+      standSpot: (x, i) => w.standSpot(x, i),
+      standStill: (f) => w.standStill(f),
+      spawnEnemy: (id, x, z) => w.spawnEnemy(id, x, z),
+      enemyBrain: (f, a) => w.enemyBrain(f, a),
+      dropOnGround: (stack, x, z) => w.dropOnGround(stack, x, z),
+    };
+  }
 
   /** Whoever's dealing on this street: him, his mates once he's called them, and how it's going. */
-  rival: { f: Fighter; d: Dealer; mates: { f: Fighter; arch: ArchetypeId }[]; hostile: boolean; done: boolean } | null = null;
-
-  /** A rough street with a rival dealer working it: he stands against a wall, a purple £ over his head. */
-  private setUpDealer(): void {
-    const id = this.level.id;
-    const p = this.progress;
-    if (!onStrip(id) || this.level.deep || !p.save.tutorial.essentialDone || !rivalIn(p, this.level.district)) return;
-    const d = dealerIn(p, this.level.district);
-    const r = new Rng(Math.floor(hash01(`dealerlook:${this.level.district}:${p.save.trips >> 2}`) * 1e6) + 11);
-    let x = spotIn(id, () => r.next());
-    // Not on top of someone with a job.
-    if (this.jobGiver && Math.abs(this.jobGiver.f.pos.x - x) < 4) x += x > this.jobGiver.f.pos.x ? 4 : -4;
-    const spot = this.standSpot(x, 0);
-    const look: CharacterAppearance = { ...randomAppearance(() => r.next(), 'male'), top: r.next() < 0.6 ? 'hoodie' : 'puffer', topColour: r.next() < 0.5 ? '#1b1d22' : '#2b2e35', accessories: r.next() < 0.6 ? ['cap'] : [] };
-    const f = new Fighter({ id: this.nextId++, name: d.name, team: 'neutral', attributes: defaultAttributes(Math.min(14, 4 + Math.floor(p.save.level / 2))), style: getStyle('street'), x: spot.x, z: spot.z, appearance: look });
-    f.tag = 'Dealer';
-    f.facing = f.pos.x > this.player.pos.x ? -1 : 1;
-    this.sim.add(f);
-    this.standStill(f);
-    this.rival = { f, d, mates: [], hostile: false, done: false };
+  get rival(): Dealing['rival'] {
+    return this.dealing.rival;
   }
 
   /** Lean on him: he pays a cut, or squares up. */
   taxDealer(): { paid: number } | { fights: true } | null {
-    const r = this.rival;
-    if (!r || r.hostile || r.f.isKO) return null;
-    const out = taxOffer(this.progress, this.level.district, this.lootRng.next());
-    if ('paid' in out) {
-      this.say(r.f, ['Alright, alright. Here. Now leave it.', 'Fine. Same time next week, yeah?', 'Take it. Don’t make a habit of it.']);
-      this.events.emit('cash', { amount: out.paid });
-    } else this.dealerSquareUp(['Tax? From me? Lads!', 'You’re having a laugh. Get him.', 'Wrong corner, mate.']);
-    return out;
+    return this.dealing.taxDealer();
   }
 
   /** Run him off: he and his mates have it out with you. */
   runOffDealer(): void {
-    const r = this.rival;
-    if (!r || r.hostile || r.f.isKO) return;
-    this.progress.addHeatOf({ street: 2 });
-    this.dealerSquareUp(['My corner. Always has been. Lads!', 'Come on then!', 'You want it? Take it off me.']);
+    this.dealing.runOffDealer();
   }
 
-  private dealerSquareUp(lines: readonly string[]): void {
-    const r = this.rival;
-    if (!r || r.hostile) return;
-    r.hostile = true;
-    this.say(r.f, lines);
-    const arches: ArchetypeId[] = ['thug', 'hooded', 'runner'];
-    for (let i = 0; i < r.d.mates; i++) {
-      const sp = this.standSpot(r.f.pos.x + (i ? 1.4 : -1.4), i + 1);
-      // His mates come out of the doorway behind him.
-      const m = this.spawnEnemy(arches[i % arches.length], sp.x, sp.z);
-      r.mates.push({ f: m, arch: arches[i % arches.length] });
-    }
-    r.f.team = 'enemy';
-    this.brains.set(r.f, this.enemyBrain(r.f, { ...ARCHETYPES.brawler }));
-    this.archetypeOf.set(r.f, 'brawler');
-    this.enemies.push(r.f);
-    for (const c of this.civilians) c.brain.react(this.player.pos.x, this.sim.frame);
-  }
-
-  /** He's down: the stash and his cash on the floor, the corner yours. */
-  private updateDealer(): void {
-    const r = this.rival;
-    if (!r || !r.hostile || r.done || !r.f.isKO) return;
-    r.done = true;
-    const at = r.f.pos;
-    let k = 0;
-    for (const drug of DRUGS) {
-      const n = r.d.stock[drug];
-      if (n > 0) this.dropOnGround(this.progress.newStack(DRUG_DEFS[drug].dealItem, n, { stolen: true }), at.x + (k++ - 1) * 0.35, at.z + 0.2);
-    }
-    this.cash.push({ key: `c${this.itemSeq++}`, x: at.x, z: at.z - 0.15, amount: r.d.cash, def: null });
-    takeCorner(this.progress, this.level.district);
-    this.progress.logCrime('assault');
-    this.events.emit('dealer:down', { name: r.f.name, district: this.level.district });
+  /** Punters about (for the badges over their heads). */
+  punters(): Fighter[] {
+    return this.dealing.punters();
   }
 
   // ---- your crew ---------------------------------------------------------------------
@@ -1349,7 +1374,7 @@ export class World {
     this.duels.setUpClub();
     if (opts.civilians !== false) {
       this.setUpStreetGiver();
-      this.setUpDealer();
+      this.dealing.setUpDealer();
       this.setUpEvent();
     }
 
@@ -1744,7 +1769,7 @@ export class World {
     this.updatePolice();
     this.updateHunt();
     this.updateJob();
-    this.updateDealer();
+    this.dealing.update();
     this.cleanUpKOs();
     this.updateCompanion();
     this.updateInjuries();
@@ -2726,7 +2751,7 @@ export class World {
       best = o;
       bestD = d;
     }
-    return best ?? this.findAddict() ?? this.findPunter() ?? this.findMuggable();
+    return best ?? this.findAddict() ?? this.dealing.findPunter() ?? this.findMuggable();
   }
 
   // ---- street events (world/events.ts) ---------------------------------------------------------------------------
@@ -2943,7 +2968,7 @@ export class World {
     const have = dealsOnYou(this.progress);
     const drug = (['weed', 'pills', 'coke'] as Drug[]).find((d) => have[d] > 0);
     if (!drug) return null;
-    const each = streetPrice(this.progress, drug, this.level.district, this.east(), competition(this.progress, this.level.district));
+    const each = streetPrice(this.progress, drug, this.level.district, this.dealing.east(), competition(this.progress, this.level.district));
     return { drug, price: Math.max(1, Math.round(each * ADDICT_PRICE_SHARE)) };
   }
 
@@ -2966,7 +2991,7 @@ export class World {
     const c = this.talking();
     const o = this.addictOffer();
     if (!c || !o) return false;
-    this.sellTo({ kind: 'deal', x: c.f.pos.x, z: c.f.pos.z, label: '', target: c.f, drug: o.drug, qty: 1, price: o.price });
+    this.dealing.sellTo({ kind: 'deal', x: c.f.pos.x, z: c.f.pos.z, label: '', target: c.f, drug: o.drug, qty: 1, price: o.price });
     this.addictLeaves(c, ADDICT_SCORED);
     return true;
   }
@@ -3022,105 +3047,6 @@ export class World {
     this.arena.clamp(p.pos);
     const h = this.peds.hotspots.find((x) => x.kind === 'sit' && Math.abs(x.x - s.x) < 0.3 && Math.abs(x.z - s.z) < 0.3);
     if (h) h.taken = 0;
-  }
-
-  // ---- dealing (business/dealing.ts) ---------------------------------------------------------------------------
-
-  /** About this share of passers-by are punters, when you've got something to sell. */
-  static readonly PUNTER_SHARE = 0.3;
-  private served = new WeakSet<Fighter>();
-  private soldHere = false;
-
-  /** Is this passer-by after something, and what? Fixed for the person and the trip. */
-  private punterWants(f: Fighter, have: Record<Drug, number>): { drug: Drug; qty: number } | null {
-    if (this.served.has(f) || this.mugged.has(f)) return null;
-    const h = (salt: string) => hash01(`punter:${f.id}:${this.progress.save.trips}:${salt}`);
-    if (h('is') >= World.PUNTER_SHARE) return null;
-    const east = this.east();
-    // What they're after: weed most, pills next, coke more the further east you are.
-    const weights: Record<Drug, number> = { weed: 0.5, pills: 0.3, coke: 0.2 + 0.04 * east };
-    const want = DRUGS.filter((d) => have[d] > 0);
-    if (!want.length) return null;
-    const total = want.reduce((n, d) => n + weights[d], 0);
-    let r = h('drug') * total;
-    let drug = want[0];
-    for (const d of want) {
-      if (r < weights[d]) {
-        drug = d;
-        break;
-      }
-      r -= weights[d];
-    }
-    return { drug, qty: Math.min(have[drug], 1 + Math.floor(h('qty') * 3)) };
-  }
-
-  /** How far east this street is (strip steps past the estate). */
-  private east(): number {
-    return Math.max(0, stripIndex(stripAreaOf(this.level.id)) - stripIndex('estate'));
-  }
-
-  /** Punters about (for the badges over their heads). */
-  punters(): Fighter[] {
-    if (!dealingOpen(this.progress) || this.inFight || this.level.deep) return [];
-    const have = dealsOnYou(this.progress);
-    if (!DRUGS.some((d) => have[d] > 0)) return [];
-    return this.civilians.filter((c) => c.brain.activity !== 'flee' && !c.f.isKO && this.punterWants(c.f, have)).map((c) => c.f);
-  }
-
-  /** A punter close enough to sell to, when you're carrying something they want. */
-  private findPunter(): Interactable | null {
-    const p = this.player;
-    if (!dealingOpen(this.progress) || this.inFight || this.duel || this.locked || this.progress.save.property.riding) return null;
-    const have = dealsOnYou(this.progress);
-    if (!DRUGS.some((d) => have[d] > 0)) return null;
-    let best: { f: Fighter; drug: Drug; qty: number } | null = null;
-    let bd = 1.1;
-    for (const c of this.civilians) {
-      if (c.brain.activity === 'flee' || c.f.isKO) continue;
-      const d = Math.hypot(c.f.pos.x - p.pos.x, (c.f.pos.z - p.pos.z) * 1.2);
-      if (d >= bd || this.arena.lineBlocked(p.pos.x, p.pos.z, c.f.pos.x, c.f.pos.z)) continue;
-      const w = this.punterWants(c.f, have);
-      if (!w) continue;
-      best = { f: c.f, ...w };
-      bd = d;
-    }
-    if (!best) return null;
-    const each = streetPrice(this.progress, best.drug, this.level.district, this.east(), competition(this.progress, this.level.district));
-    const dd = DRUG_DEFS[best.drug];
-    const what = best.qty > 1 ? `${best.qty} ${dd.dealPlural}` : dd.dealName.toLowerCase();
-    return { kind: 'deal', x: best.f.pos.x, z: best.f.pos.z, label: `Sell: ${what} £${each * best.qty}`, target: best.f, drug: best.drug, qty: best.qty, price: each * best.qty };
-  }
-
-  /** Sell to a punter: the money, a bit of XP, heat, and now and then it's the police. */
-  private sellTo(it: Extract<Interactable, { kind: 'deal' }>): void {
-    const p = this.progress;
-    const c = this.civilians.find((x) => x.f === it.target);
-    if (!c || this.served.has(it.target)) return;
-    if (!takeFromPockets(p, DRUG_DEFS[it.drug].dealItem, it.qty)) return;
-    this.served.add(it.target);
-    const h = p.heatIn();
-    const undercover = this.lootRng.next() < Math.min(0.9, undercoverChance(h.police) * this.undercoverBoost);
-    p.addHeatOf({ police: SALE_HEAT.police * it.qty, street: SALE_HEAT.street * it.qty }, this.level.district);
-    if (!this.soldHere || undercover) p.logCrime('dealing', this.level.district);
-    this.soldHere = true;
-    if (undercover) {
-      // Plain clothes: the money's evidence, and the van's round the corner.
-      this.say(it.target, ['Police! Stay where you are!', 'You’re nicked, son. Hands where I can see them.', 'Wrong customer, mate. Police!']);
-      p.addHeatOf({ police: 25 }, this.level.district);
-      this.policeDue = { at: this.sim.frame + 3 * SIM_HZ, count: 2 };
-      this.policeSpawned = false;
-      c.brain.bolt(this.player.pos.x, this.sim.frame);
-    } else {
-      p.addCash(it.price);
-      recordSale(p, it.drug, it.qty, it.price, this.level.district);
-      const levels = p.addXp(2 * it.qty);
-      if (levels > 0) {
-        this.player.stats.level = p.save.level;
-        this.events.emit('level:up', { level: p.save.level });
-      }
-      this.say(it.target, ['Cheers, mate.', 'Sound. Same again next week?', 'Nice one.', 'Lovely. Keep it quiet, yeah?']);
-    }
-    this.events.emit('deal:sold', { drug: it.drug, qty: it.qty, price: undercover ? 0 : it.price, undercover });
   }
 
   /** People you've already mugged (they're running, or they've had their go). */
@@ -3291,7 +3217,7 @@ export class World {
         this.events.emit('dealer:talk', { name: it.f.name, district: this.level.district });
         return;
       case 'deal':
-        this.sellTo(it);
+        this.dealing.sellTo(it);
         return;
       case 'container':
         if (it.container.requires && !this.progress.has(it.container.requires)) {
