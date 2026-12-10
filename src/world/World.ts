@@ -40,7 +40,8 @@ import { EventBus } from '../core/EventBus';
 import { Rng } from '../core/Rng';
 import type { Bout } from '../fightclub/club';
 import { gangMods, HEAT, huntChance, KNOWN_FACE_HEAT } from '../progress/heat';
-import { BRIBERY_HEAT, BUNG_COOL, bungPrice, copFor, REFUSED_DEALT, REFUSED_TAKEN, TIPOFF_SECONDS, type Cop } from '../progress/cops';
+import { TIPOFF_SECONDS } from '../progress/cops';
+import { Police, type PoliceWorld } from './Police';
 import { ARREST_HEAT } from './robbery';
 import { Simulation } from '../core/Simulation';
 import { getStyle } from '../data/styles';
@@ -372,16 +373,10 @@ export class World {
   private itemSeq = 0;
   private lastX: number;
   private lootRng: Rng;
-  /** Police arriving after an alarm: frame they turn up, how many. */
-  private policeDue: { at: number; count: number } | null = null;
-  private policeSpawned = false;
-  readonly police: Fighter[] = [];
-  /** Each officer's name and whether he's bent (progress/cops.ts). */
-  private readonly copOf = new Map<Fighter, Cop>();
+  /** The police: who's on the way, who's here, Kerrigan's tip-off, bungs (world/Police.ts). */
+  private readonly cops = new Police(this.policeWorld());
   /** Bunged officers walking off: removed when they're out of sight. */
   private readonly leaving = new Map<Fighter, number>();
-  /** Kerrigan's tip-off, waiting for the first frame to be told. */
-  private tipoff = 0;
   /** This visit's stations: the level's, plus things that come and go (a parked bike). */
   readonly stations: StationDef[];
 
@@ -597,16 +592,16 @@ export class World {
         return w.undercoverBoost;
       },
       get policeDue() {
-        return w.policeDue;
+        return w.cops.due;
       },
       set policeDue(d) {
-        w.policeDue = d;
+        w.cops.due = d;
       },
       get policeSpawned() {
-        return w.policeSpawned;
+        return w.cops.spawned;
       },
       set policeSpawned(s: boolean) {
-        w.policeSpawned = s;
+        w.cops.spawned = s;
       },
       nextId: () => w.nextId++,
       itemSeq: () => w.itemSeq++,
@@ -1326,8 +1321,8 @@ export class World {
     if (street && progress.save.heat >= 40 && this.lootRng.next() < progress.save.heat / 120) {
       // Kerrigan rings ahead: they'll be a while, and you know they're coming.
       const tipped = progress.save.police.contact;
-      this.policeDue = { at: SIM_HZ * (tipped ? TIPOFF_SECONDS : 6), count: progress.save.heat >= 75 ? 3 : 2 };
-      if (tipped) this.tipoff = TIPOFF_SECONDS;
+      this.cops.due = { at: SIM_HZ * (tipped ? TIPOFF_SECONDS : 6), count: progress.save.heat >= 75 ? 3 : 2 };
+      if (tipped) this.cops.tipoff = TIPOFF_SECONDS;
     }
     // Gang heat: their crew may come looking for you a few seconds after you walk in (once a visit).
     const gang = progress.heatIn().gang;
@@ -2418,75 +2413,69 @@ export class World {
 
   /** The alarm's gone off: police turn up after a delay. */
   raiseAlarm(shop: string, delayFrames: number, count: number): void {
-    this.policeDue = { at: this.sim.frame + delayFrames, count };
-    this.policeSpawned = false;
+    this.cops.due = { at: this.sim.frame + delayFrames, count };
+    this.cops.spawned = false;
     this.events.emit('alarm', { shop });
   }
 
-  private updatePolice(): void {
-    if (this.tipoff) {
-      this.events.emit('police:tipoff', { seconds: this.tipoff });
-      this.tipoff = 0;
-    }
-    this.updateLeaving();
-    if (!this.policeDue || this.policeSpawned || this.sim.frame < this.policeDue.at) return;
-    this.policeSpawned = true;
-    const n = this.policeDue.count;
-    // The district's own officers, in turn: you keep meeting the same faces.
-    const district = this.level.district;
-    const first = this.progress.save.trips * 2 + this.police.length;
-    let lead: Cop | null = null;
-    for (let i = 0; i < n; i++) {
-      const cop = copFor(district, first + i);
-      const f = this.spawnEnemy('police', this.spawnX(null, i), this.spawnZ(i), undefined, cop.name);
-      f.tag = 'Police';
-      this.copOf.set(f, cop);
-      this.police.push(f);
-      lead ??= cop;
-    }
-    const talk = !this.duel && !this.activeEncounter && !this.player.isKO;
-    this.events.emit('police:arrive', { count: n, lead: lead!.name, known: this.progress.save.police.known[lead!.name] ?? null, talk });
+  /** What Police needs from this world. */
+  private policeWorld(): PoliceWorld {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const w = this;
+    return {
+      get level() {
+        return w.level;
+      },
+      get progress() {
+        return w.progress;
+      },
+      get sim() {
+        return w.sim;
+      },
+      get player() {
+        return w.player;
+      },
+      get events() {
+        return w.events;
+      },
+      get duel() {
+        return w.duel;
+      },
+      get activeEncounter() {
+        return w.activeEncounter;
+      },
+      get leaving() {
+        return w.leaving;
+      },
+      spawnEnemy: (id, x, z, weapon, name, look) => w.spawnEnemy(id, x, z, weapon, name, look),
+      spawnX: (i) => w.spawnX(null, i),
+      spawnZ: (i) => w.spawnZ(i),
+      walkOff: (f) => w.walkOff(f),
+    };
   }
 
-  /** The officers on the street now, still standing. */
-  private standingPolice(): Fighter[] {
-    return this.police.filter((f) => !f.isKO && !this.leaving.has(f));
+  /** The officers who've turned up on this visit. */
+  get police(): Fighter[] {
+    return this.cops.officers;
+  }
+
+  private updatePolice(): void {
+    this.cops.tellTipoff();
+    this.updateLeaving();
+    this.cops.update();
   }
 
   /** What a bung costs the officers here now. */
   bungPrice(): number {
-    return bungPrice(this.progress.save.heat, Math.max(1, this.standingPolice().length));
+    return this.cops.bungPrice();
   }
 
   /**
-   * Have a word: offer the lead officer a bung. A bent one takes it, they all walk off and the district cools; a
-   * straight one won't have it (bribery on your record, more heat, and they come at you harder). 'broke': you
-   * haven't got it on you in cash (nothing happens).
+   * Have a word: offer the lead officer a bung (world/Police.ts). 'taken', 'refused', or 'broke' (not enough
+   * cash on you).
    */
   bung(): 'taken' | 'refused' | 'broke' {
-    const cops = this.standingPolice();
-    const lead = cops[0];
-    const cop = lead ? this.copOf.get(lead) : undefined;
-    if (!lead || !cop) return 'refused';
-    const p = this.progress;
-    const price = this.bungPrice();
-    // A bung is cash in hand.
-    if (!p.canAfford(price, 'cash')) return 'broke';
-    p.save.police.known[cop.name] = cop.bent ? 'bent' : 'straight';
-    if (cop.bent) {
-      p.pay(price, 'cash');
-      p.setHeat('police', Math.max(0, p.heatIn().police - BUNG_COOL), this.level.district);
-      for (const f of cops) this.walkOff(f);
-      this.policeDue = null;
-      return 'taken';
-    }
-    p.logCrime('bribery');
-    p.addHeatOf({ police: BRIBERY_HEAT });
-    for (const f of cops) {
-      f.stats.addModifier({ id: 'bribed_dealt', source: 'bribery', stat: 'damageMult', mul: REFUSED_DEALT });
-      f.stats.addModifier({ id: 'bribed_taken', source: 'bribery', stat: 'damageTakenMult', mul: REFUSED_TAKEN });
-    }
-    return 'refused';
+    return this.cops.bung();
   }
 
   /** Hired with no room in your crew: they get up and walk out of the door, home, and are gone. */
@@ -2516,8 +2505,7 @@ export class World {
     this.brains.set(f, new LeaveBrain(dir));
     this.tokens.release(f);
     this.enemies = this.enemies.filter((x) => x !== f);
-    const i = this.police.indexOf(f);
-    if (i >= 0) this.police.splice(i, 1);
+    this.cops.remove(f);
     f.team = 'neutral';
     this.leaving.set(f, this.sim.frame + SIM_HZ * 5);
   }
@@ -3005,11 +2993,11 @@ export class World {
     }
     // Someone rings the police.
     let police: number | null = null;
-    if (!this.policeDue && rng.next() < Math.min(1, policeCallChance(witnesses.length, h.street, h.police) + (this.footPatrol ? PATROL_CALL : 0))) {
+    if (!this.cops.due && rng.next() < Math.min(1, policeCallChance(witnesses.length, h.street, h.police) + (this.footPatrol ? PATROL_CALL : 0))) {
       const wanted = h.police >= ARREST_HEAT;
       police = this.footPatrol ? PATROL_SECONDS : Math.round(wanted ? 12 : 20 + rng.next() * 15);
-      this.policeDue = { at: this.sim.frame + police * SIM_HZ, count: wanted ? 3 : 2 };
-      this.policeSpawned = false;
+      this.cops.due = { at: this.sim.frame + police * SIM_HZ, count: wanted ? 3 : 2 };
+      this.cops.spawned = false;
     }
     for (const o of this.civilians) if (Math.abs(o.f.pos.x - target.pos.x) < 9) o.brain.react(target.pos.x, this.sim.frame);
     this.events.emit('mug', { name: target.name, resisted, items, cash, heat, witnesses: witnesses.length, hero: stepped?.name ?? null, police, known: !wasKnown && h.street >= KNOWN_FACE_HEAT });
