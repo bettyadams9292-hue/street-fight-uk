@@ -13,6 +13,7 @@ import { addictScreen } from './ui/folkUI';
 import { dartsScreen, poolScreen } from './ui/pubGamesUI';
 import { interp } from './render/interp';
 import { TravelController } from './controllers/TravelController';
+import { PlacementController } from './controllers/PlacementController';
 import { PoliceController } from './controllers/PoliceController';
 import { humanSpecLoaded, preloadHuman, type HumanSpec } from './render/human/HumanBuilder';
 import { humanSpecFor, humansOn } from './render/human/HumanRig';
@@ -88,11 +89,9 @@ import type { StationDef, StationId } from './world/LevelTypes';
 import { h } from './ui/dom';
 import { loadCharacterModels } from './render/characterModels';
 import { resolveLevel } from './property/levels';
-import { BIKES, FURNITURE, ROOMS, bikeHandling, type RoomId } from './property/catalogue';
-import { STAIRWELL, checkPlacement, suggestSpot, wallZ } from './property/home';
-import { mountBike, parkBike, placeFurniture, ridingBike, sellFurniture, storeBike, storeFurniture, type PlacedAt } from './property/state';
-import { EQUIPMENT, equipmentResale } from './business/catalogue';
-import { checkEquipmentPlacement, equipmentWallZ, installEquipment, sellEquipment, suggestEquipmentSpot, uninstallEquipment } from './business/basement';
+import { BIKES, bikeHandling } from './property/catalogue';
+import { STAIRWELL } from './property/home';
+import { mountBike, parkBike, ridingBike, storeBike } from './property/state';
 import { tickBusiness } from './business/production';
 import { growShopScreen, terminalScreen } from './ui/businessUI';
 import { coachBoardScreen, DrillGame, gymStoreScreen, RepGame, styleCoachScreen } from './ui/gymUI';
@@ -194,6 +193,25 @@ export class Game {
   private hubDirty = false;
   /** Just hired in the bar: they get up from their seat when the area's rebuilt (World justHired). */
   private justHired: string | null = null;
+  /** Placing furniture and basement kit, and Edit home (controllers/PlacementController.ts). */
+  private readonly placing = new PlacementController({
+    progress: () => this.progress,
+    world: () => this.world,
+    toast: (t, k) => this.hud.toast(t, k),
+    show: (screen) => this.ui.replaceAll(screen),
+    overlay: (el) => this.uiRoot.append(el),
+    enterArea: (area, entry, opts) => this.enterArea(area, entry, opts),
+    setState: (st) => {
+      this.state = st;
+    },
+    touchControls: () => this.updateTouchVisibility(),
+    releaseInput: () => {
+      this.touch.release();
+      this.input.flush();
+    },
+    setGhost: (item, colour, at, ok) => this.renderer.setGhost(item, colour, at, ok),
+    save: () => this.saveGame(),
+  });
   /** Cabs, driving and Run there (controllers/TravelController.ts). */
   private readonly travel = new TravelController({
     world: () => this.world,
@@ -324,7 +342,7 @@ export class Game {
         if (this.state === 'playing') this.toggleRoomZoom();
       },
       editHome: () => {
-        if (this.state === 'playing') this.openEditHome();
+        if (this.state === 'playing') this.placing.openEditHome();
       },
       phone: () => this.togglePhone(),
       bail: () => this.pussyOut(),
@@ -373,7 +391,7 @@ export class Game {
       atHome: () => this.world?.level.id === 'home',
       editHome: () => {
         this.backToPlay();
-        this.openEditHome();
+        this.placing.openEditHome();
       },
       // These open their screens inside the phone (the UI manager's host is the phone's app view).
       openMap: () => this.openMap(),
@@ -1784,7 +1802,7 @@ export class Game {
         break;
       case 'computer':
         // The property portfolio is on the home computer too.
-        screen = computerScreen(p, close, saved, (uid, room) => this.startPlacing(uid, room), [{ id: 'supplies', name: 'Supplements', body: suppliesBody(p, saved) }, { id: 'property', name: 'Property', body: realtyBody(p, this.realtyActions(), p.save.portfolio.holdings.length ? 'mine' : 'market') }]);
+        screen = computerScreen(p, close, saved, (uid, room) => this.placing.startPlacing(uid, room), [{ id: 'supplies', name: 'Supplements', body: suppliesBody(p, saved) }, { id: 'property', name: 'Property', body: realtyBody(p, this.realtyActions(), p.save.portfolio.holdings.length ? 'mine' : 'market') }]);
         break;
       case 'gym_counter':
         screen = gymStoreScreen(p, close, saved, station?.tab);
@@ -1901,7 +1919,7 @@ export class Game {
         screen = barScreen(p, close, saved, () => this.robShop('pub', at ?? { x: 6.5, z: 0.6 }));
         break;
       case 'planner':
-        screen = plannerScreen(p, close, saved, (uid, room) => this.startPlacing(uid, room));
+        screen = plannerScreen(p, close, saved, (uid, room) => this.placing.startPlacing(uid, room));
         break;
       case 'furniture_counter':
         screen = furnitureShopScreen(p, close, saved);
@@ -1931,7 +1949,7 @@ export class Game {
         });
         break;
       case 'terminal':
-        screen = terminalScreen(p, close, saved, (uid) => this.startInstalling(uid), () => {
+        screen = terminalScreen(p, close, saved, (uid) => this.placing.startInstalling(uid), () => {
           this.ui.replaceAll(null);
           this.enterArea('basement', 'stairs', { at: { x: w.player.pos.x, z: w.player.pos.z }, carry: w.carry() });
         });
@@ -2332,176 +2350,6 @@ export class Game {
     if (reason) this.hud.toast(reason, 'warn');
   }
 
-  // ---- placement editor (house furniture and basement equipment) ------------------------------------
-
-  private editor: {
-    space: 'home' | 'basement';
-    uid: string;
-    id: string;
-    colour: string;
-    at: { x: number; z: number; rot: number; room?: RoomId };
-    prev: { x: number; z: number; rot: number; room?: RoomId } | null;
-    bar: HTMLElement;
-    status: HTMLElement;
-  } | null = null;
-
-  /** Lift a house piece (or take it out of its box) and move it about with a see-through preview. */
-  private startPlacing(uid: string, room: RoomId): void {
-    const p = this.progress;
-    if (!p) return;
-    const piece = p.save.property.furniture.find((f) => f.uid === uid);
-    if (!piece) return;
-    const def = FURNITURE[piece.id];
-    const prev = piece.at ? { ...piece.at } : null;
-    piece.at = null;
-    const r = ROOMS[room];
-    const at: PlacedAt =
-      prev ?? suggestSpot(p.save.property, def, room, uid) ?? { room, x: Math.round(((r.x0 + r.x1) / 2) * 10) / 10, z: def.mount === 'wall' ? wallZ(def) : -1.2, rot: 0 };
-    this.openEditor('home', uid, piece.id, piece.colour, def.name, def.mount === 'wall', piece.keep ? -1 : piece.free ? 0 : Math.floor(def.price / 2), at, prev);
-  }
-
-  /** Same for a piece of basement equipment. */
-  private startInstalling(uid: string): void {
-    const p = this.progress;
-    if (!p) return;
-    const b = p.save.basement;
-    const piece = b.equipment.find((e) => e.uid === uid);
-    if (!piece) return;
-    const def = EQUIPMENT[piece.id];
-    const prev = piece.at ? { ...piece.at } : null;
-    piece.at = null;
-    const at = prev ?? suggestEquipmentSpot(b, def, uid) ?? { x: 4, z: def.mount === 'wall' ? equipmentWallZ(def) : -1.2, rot: 0 };
-    this.openEditor('basement', uid, piece.id, '', def.name, def.mount === 'wall', piece.faulty ? Math.floor(equipmentResale(def.price) / 2) : equipmentResale(def.price), at, prev);
-  }
-
-  private openEditor(space: 'home' | 'basement', uid: string, id: string, colour: string, name: string, wall: boolean, resale: number, at: { x: number; z: number; rot: number; room?: RoomId }, prev: typeof at | null): void {
-    this.ui.replaceAll(null);
-    this.enterArea(space, space === 'home' ? 'start' : 'stairs', { at: { x: at.x, z: 1.0 } });
-    this.state = 'editing';
-    this.updateTouchVisibility();
-    const status = h('div', { class: 'editor-status' });
-    const btn = (label: string, fn: () => void, cls = '') => h('button', { class: `editor-btn ${cls}`, onclick: (e: Event) => (e.preventDefault(), fn()), text: label });
-    // A cross of moves with the turns either side of forward; the actions underneath. Taps move 25 cm (the keys
-    // 10 cm, Shift for bigger steps).
-    const step = 0.25;
-    const bar = h('div', { class: 'placement-bar' },
-      h('div', { class: 'editor-head' },
-        h('div', { class: 'editor-title', text: `${space === 'home' ? 'Placing' : 'Installing'}: ${name}` }),
-        status,
-      ),
-      h('div', { class: `editor-dpad${wall ? ' wall' : ''}` },
-        wall ? null : btn('⟲', () => this.turn(-1), 'turn'),
-        wall ? null : btn('▲', () => this.nudge(0, -step), 'move up'),
-        wall ? null : btn('⟳', () => this.turn(1), 'turn'),
-        btn('◀', () => this.nudge(-step, 0), 'move'),
-        wall ? null : btn('▼', () => this.nudge(0, step), 'move'),
-        btn('▶', () => this.nudge(step, 0), 'move'),
-      ),
-      h('div', { class: 'editor-actions' },
-        btn(space === 'home' ? 'Place' : 'Install', () => this.confirmPlacing(), 'ok'),
-        btn('Cancel', () => this.endPlacing('cancel'), 'quiet'),
-        btn('Store', () => this.endPlacing('store')),
-        resale < 0 ? null : btn(resale > 0 ? `Sell £${resale}` : 'Get rid', () => this.endPlacing('sell'), 'bad'),
-      ),
-      h('div', { class: 'editor-keys', text: 'Arrows/WASD move · Q/E turn · Shift = bigger steps · Enter place · Esc cancel · Delete store' }),
-    );
-    this.uiRoot.append(bar);
-    this.editor = { space, uid, id, colour, at, prev, bar, status };
-    this.refreshGhost();
-  }
-
-  private editorCheck(): { ok: true; room?: RoomId } | { ok: false; reason: string } {
-    const ed = this.editor!;
-    const p = this.progress!;
-    if (ed.space === 'home') return checkPlacement(p.save.property, FURNITURE[ed.id], ed.at, ed.uid);
-    return checkEquipmentPlacement(p.save.basement, EQUIPMENT[ed.id], ed.at, ed.uid);
-  }
-
-  private editorWall(): boolean {
-    const ed = this.editor!;
-    return (ed.space === 'home' ? FURNITURE[ed.id] : EQUIPMENT[ed.id]).mount === 'wall';
-  }
-
-  private refreshGhost(): void {
-    const ed = this.editor;
-    const w = this.world;
-    if (!ed || !w) return;
-    const chk = this.editorCheck();
-    this.renderer.setGhost(ed.id, ed.colour, ed.at, chk.ok);
-    ed.status.textContent = chk.ok ? (ed.space === 'home' && chk.room ? `Fits here (${ROOMS[chk.room].name})` : 'Fits here') : chk.reason;
-    ed.status.className = `editor-status ${chk.ok ? 'ok' : 'bad'}`;
-    // Keep the camera on it: the player stands in the walkway opposite.
-    w.player.pos.x = Math.max(w.arena.bounds.minX + 0.4, Math.min(w.arena.bounds.maxX - 0.4, ed.at.x));
-    w.player.pos.z = 1.0;
-  }
-
-  private nudge(dx: number, dz: number): void {
-    const ed = this.editor;
-    const w = this.world;
-    if (!ed || !w) return;
-    const b = w.level.bounds;
-    const x = Math.max(b.minX + 0.1, Math.min(b.maxX - 0.1, Math.round((ed.at.x + dx) * 100) / 100));
-    let z = ed.at.z;
-    if (!this.editorWall()) z = Math.max(b.minZ - 0.7, Math.min(b.maxZ - 0.4, Math.round((ed.at.z + dz) * 100) / 100));
-    const room = ed.space === 'home' ? (Object.keys(ROOMS) as RoomId[]).find((r) => x > ROOMS[r].x0 && x < ROOMS[r].x1) ?? ed.at.room : undefined;
-    ed.at = { ...ed.at, x, z, room };
-    this.refreshGhost();
-  }
-
-  private turn(d: number): void {
-    const ed = this.editor;
-    if (!ed || this.editorWall()) return;
-    ed.at = { ...ed.at, rot: (ed.at.rot + d + 4) % 4 };
-    this.refreshGhost();
-  }
-
-  private confirmPlacing(): void {
-    const ed = this.editor;
-    const p = this.progress;
-    if (!ed || !p) return;
-    const r = ed.space === 'home'
-      ? placeFurniture(p, ed.uid, { ...ed.at, room: ed.at.room ?? 'living' })
-      : installEquipment(p, ed.uid, ed.at);
-    if (!r.ok) {
-      this.hud.toast(r.reason, 'warn');
-      return;
-    }
-    this.hud.toast(`${ed.space === 'home' ? FURNITURE[ed.id].name : EQUIPMENT[ed.id].name} ${ed.space === 'home' ? 'placed' : 'installed'}`, 'item');
-    this.endPlacing('done');
-  }
-
-  /** Leave the editor: put the piece back where it was (cancel), in storage (store), sold, or where you placed it. */
-  private endPlacing(how: 'done' | 'cancel' | 'store' | 'sell'): void {
-    const ed = this.editor;
-    const p = this.progress;
-    if (!ed || !p) return;
-    if (ed.space === 'home') {
-      const piece = p.save.property.furniture.find((f) => f.uid === ed.uid);
-      if (how === 'cancel' && piece && ed.prev) piece.at = { ...ed.prev, room: ed.prev.room ?? 'living' };
-      if (how === 'store') storeFurniture(p, ed.uid);
-      if (how === 'sell') {
-        const free = !!piece?.free;
-        const r = sellFurniture(p, ed.uid);
-        if (r.ok) this.hud.toast(free ? 'Got rid of it: it came with the house, so there’s nothing for it' : `Sold for £${r.refund}`, free ? 'info' : 'cash');
-      }
-    } else {
-      const piece = p.save.basement.equipment.find((e) => e.uid === ed.uid);
-      if (how === 'cancel' && piece) piece.at = ed.prev ? { x: ed.prev.x, z: ed.prev.z, rot: ed.prev.rot } : null;
-      if (how === 'store') uninstallEquipment(p, ed.uid);
-      if (how === 'sell') {
-        const r = sellEquipment(p, ed.uid);
-        if (r.ok) this.hud.toast(`Sold for £${r.refund}`, 'cash');
-      }
-    }
-    ed.bar.remove();
-    this.editor = null;
-    this.renderer.setGhost(null, '');
-    const at = { x: this.world?.player.pos.x ?? ed.at.x, z: 1.0 };
-    this.enterArea(ed.space, ed.space === 'home' ? 'start' : 'stairs', { at });
-    // Opened from Edit home: back to it, on the room the piece is in.
-    if (ed.space === 'home' && this.editHomeOpen) this.openEditHome(ed.at.room);
-  }
-
   // ---- the basement business clock ----------------------------------------------------------------
 
   private bizTimer = 0;
@@ -2583,22 +2431,6 @@ export class Game {
     }
     if (this.world) p.applyModifiers(this.world.player, this.world.difficulty);
     return fixed.length ? `Rested: ${fixed.join(', ').toLowerCase()} feel${fixed.length === 1 ? 's' : ''} better. The crew are rested too.` : 'Rested. The crew are fit and ready.';
-  }
-
-  private editorKey(e: KeyboardEvent): void {
-    const big = e.shiftKey ? 5 : 1;
-    const k = e.code;
-    if (k === 'ArrowLeft' || k === 'KeyA') this.nudge(-0.1 * big, 0);
-    else if (k === 'ArrowRight' || k === 'KeyD') this.nudge(0.1 * big, 0);
-    else if (k === 'ArrowUp' || k === 'KeyW') this.nudge(0, -0.1 * big);
-    else if (k === 'ArrowDown' || k === 'KeyS') this.nudge(0, 0.1 * big);
-    else if (k === 'KeyQ') this.turn(-1);
-    else if (k === 'KeyE') this.turn(1);
-    else if (k === 'Enter' || k === 'Space') this.confirmPlacing();
-    else if (k === 'Escape' || k === 'Backspace') this.endPlacing('cancel');
-    else if (k === 'Delete') this.endPlacing('store');
-    else return;
-    e.preventDefault();
   }
 
   // ---- inventory ------------------------------------------------------------------
@@ -3317,29 +3149,6 @@ export class Game {
 
   // ---- input -----------------------------------------------------------------
 
-  /**
-   * Edit home (the button in your own house): the planner for the room you're standing in. Move, turn, recolour,
-   * store or sell anything, or put out what's boxed; after placing a piece you come back here, not to the game.
-   */
-  private editHomeOpen = false;
-  private openEditHome(room?: RoomId): void {
-    const w = this.world;
-    const p = this.progress;
-    if (!w || !p || w.level.id !== 'home' || this.editor) return;
-    const here = room ?? (Object.keys(ROOMS) as RoomId[]).find((r) => w.player.pos.x > ROOMS[r].x0 && w.player.pos.x < ROOMS[r].x1) ?? 'living';
-    this.state = 'paused';
-    this.touch.release();
-    this.input.flush();
-    this.updateTouchVisibility();
-    this.editHomeOpen = true;
-    const close = () => {
-      this.editHomeOpen = false;
-      this.ui.replaceAll(null);
-      this.enterArea('home', 'start', { at: { x: w.player.pos.x, z: w.player.pos.z } });
-    };
-    this.ui.replaceAll(plannerScreen(p, close, () => this.saveGame(), (uid, r) => this.startPlacing(uid, r), here, 'Edit home'));
-  }
-
   /** Indoors: the whole room, zoomed in following you, or just you close up, in turn. Kept for the session. */
   private toggleRoomZoom(): void {
     const rig = this.renderer.cameraRig;
@@ -3408,7 +3217,7 @@ export class Game {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (this.state === 'editing') return this.editorKey(e);
+    if (this.state === 'editing') return this.placing.editorKey(e);
     if (this.state === 'training') return this.trainingKey(e);
     if (e.code === 'F1') {
       e.preventDefault();
