@@ -7,8 +7,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { EnvSpec, Look, RGB } from './looks';
 
 const col = (c: RGB): THREE.Color => new THREE.Color(c[0], c[1], c[2]);
@@ -18,6 +17,7 @@ const vec = (c: RGB): THREE.Vector3 => new THREE.Vector3(c[0], c[1], c[2]);
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
+    toneMappingExposure: { value: 1 },
     uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
     uTime: { value: 0 },
     uContrast: { value: 1 },
@@ -32,13 +32,21 @@ const GradeShader = {
     uPosterize: { value: 0 },
   },
   vertexShader: /* glsl */ `
+    precision highp float;
+    uniform mat4 modelViewMatrix;
+    uniform mat4 projectionMatrix;
+    attribute vec3 position;
+    attribute vec2 uv;
     varying vec2 vUv;
     void main() {
       vUv = uv;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }`,
   fragmentShader: /* glsl */ `
+    precision highp float;
     uniform sampler2D tDiffuse;
+    #include <tonemapping_pars_fragment>
+    #include <colorspace_pars_fragment>
     uniform vec2 uTexel;
     uniform float uTime;
     uniform float uContrast;
@@ -54,6 +62,28 @@ const GradeShader = {
     varying vec2 vUv;
 
     float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+    // What three.js's OutputPass did as a pass of its own: tone mapping, then the screen's colour space.
+    vec3 toScreen(vec3 c) {
+      #ifdef LINEAR_TONE_MAPPING
+        c = LinearToneMapping(c);
+      #elif defined(REINHARD_TONE_MAPPING)
+        c = ReinhardToneMapping(c);
+      #elif defined(CINEON_TONE_MAPPING)
+        c = CineonToneMapping(c);
+      #elif defined(ACES_FILMIC_TONE_MAPPING)
+        c = ACESFilmicToneMapping(c);
+      #elif defined(AGX_TONE_MAPPING)
+        c = AgXToneMapping(c);
+      #elif defined(NEUTRAL_TONE_MAPPING)
+        c = NeutralToneMapping(c);
+      #endif
+      #ifdef SRGB_TRANSFER
+        c = sRGBTransferOETF(vec4(c, 1.0)).rgb;
+      #endif
+      return c;
+    }
+    vec3 tap(vec2 uv) { return toScreen(texture2D(tDiffuse, uv).rgb); }
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
       p += dot(p, p + 45.32);
@@ -61,15 +91,15 @@ const GradeShader = {
     }
 
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c = tap(vUv);
 
       // Ink lines: where brightness changes sharply between neighbours.
       if (uEdges > 0.0) {
         vec2 t = uTexel * 1.25;
-        float l00 = luma(texture2D(tDiffuse, vUv + vec2(-t.x, -t.y)).rgb);
-        float l10 = luma(texture2D(tDiffuse, vUv + vec2( t.x, -t.y)).rgb);
-        float l01 = luma(texture2D(tDiffuse, vUv + vec2(-t.x,  t.y)).rgb);
-        float l11 = luma(texture2D(tDiffuse, vUv + vec2( t.x,  t.y)).rgb);
+        float l00 = luma(tap(vUv + vec2(-t.x, -t.y)));
+        float l10 = luma(tap(vUv + vec2( t.x, -t.y)));
+        float l01 = luma(tap(vUv + vec2(-t.x,  t.y)));
+        float l11 = luma(tap(vUv + vec2( t.x,  t.y)));
         float e = abs(l00 - l11) + abs(l10 - l01);
         c *= 1.0 - uEdges * smoothstep(0.16, 0.42, e);
       }
@@ -112,7 +142,7 @@ export class PostFX {
   private readonly composer: EffectComposer;
   private readonly renderPass: RenderPass;
   private readonly bloom: UnrealBloomPass;
-  private readonly grade: ShaderPass;
+  private readonly grade: GradePass;
   private readonly pmrem: THREE.PMREMGenerator;
   private envOut: THREE.Texture | null = null;
   private envIn: THREE.Texture | null = null;
@@ -144,10 +174,10 @@ export class PostFX {
       this.bloom.setSize = (w: number, h: number) => setSize(Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(h / 2)));
       this.bloom.setSize(size.x, size.y);
     }
-    this.grade = new ShaderPass(GradeShader);
+    this.grade = new GradePass();
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    // Tone mapping and the screen's colour space are done in the grade (GradePass): a full-screen pass fewer.
     this.composer.addPass(this.grade);
 
     const g = look.grade;
@@ -259,3 +289,56 @@ export class PostFX {
     this.composer.dispose();
   }
 }
+
+/**
+ * The look's last pass: three.js's OutputPass (tone mapping, then the screen's colour space) and the colour grade
+ * in one full-screen draw, where they were two (each read and wrote every pixel on the screen every frame). The
+ * grade does OutputPass's work on each colour it reads, with the same defines and exposure, so the picture is the
+ * same.
+ */
+class GradePass extends Pass {
+  readonly uniforms = THREE.UniformsUtils.clone(GradeShader.uniforms) as typeof GradeShader.uniforms;
+  private readonly material = new THREE.RawShaderMaterial({
+    name: 'GradeShader',
+    uniforms: this.uniforms,
+    vertexShader: GradeShader.vertexShader,
+    fragmentShader: GradeShader.fragmentShader,
+  });
+  private readonly fsQuad = new FullScreenQuad(this.material);
+  private colorSpace: string | null = null;
+  private toneMapping: THREE.ToneMapping | null = null;
+
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {
+    this.uniforms.tDiffuse.value = readBuffer.texture;
+    this.uniforms.toneMappingExposure.value = renderer.toneMappingExposure;
+    // As OutputPass: the defines follow the renderer's tone mapping and colour space.
+    if (this.colorSpace !== renderer.outputColorSpace || this.toneMapping !== renderer.toneMapping) {
+      this.colorSpace = renderer.outputColorSpace;
+      this.toneMapping = renderer.toneMapping;
+      const d: Record<string, string> = {};
+      if (THREE.ColorManagement.getTransfer(this.colorSpace) === THREE.SRGBTransfer) d.SRGB_TRANSFER = '';
+      const tm = TONE_DEFINES.get(this.toneMapping);
+      if (tm) d[tm] = '';
+      this.material.defines = d;
+      this.material.needsUpdate = true;
+    }
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    if (!this.renderToScreen && this.clear) renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
+    this.fsQuad.render(renderer);
+  }
+
+  dispose(): void {
+    this.material.dispose();
+    this.fsQuad.dispose();
+  }
+}
+
+/** OutputPass's names for the tone mappings. */
+const TONE_DEFINES = new Map<THREE.ToneMapping, string>([
+  [THREE.LinearToneMapping, 'LINEAR_TONE_MAPPING'],
+  [THREE.ReinhardToneMapping, 'REINHARD_TONE_MAPPING'],
+  [THREE.CineonToneMapping, 'CINEON_TONE_MAPPING'],
+  [THREE.ACESFilmicToneMapping, 'ACES_FILMIC_TONE_MAPPING'],
+  [THREE.AgXToneMapping, 'AGX_TONE_MAPPING'],
+  [THREE.NeutralToneMapping, 'NEUTRAL_TONE_MAPPING'],
+]);
