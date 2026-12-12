@@ -33,14 +33,33 @@ function font(face: BrandFace, px: number): string {
   }
 }
 
-/** The biggest size up to `max` at which `text` fits `w` wide. */
+/**
+ * The biggest size up to `max` at which `text` fits `w` wide: `max`, or `max` less a whole number of 2 px steps, but
+ * not under 8. Setting the font is the slow part (it was set once for every 2 px step, dozens of times for a long
+ * name), so it starts from where the width says it will land, text being as wide as its size, and walks from there.
+ * Leaves `g.font` at the size returned.
+ */
 function fitText(g: CanvasRenderingContext2D, text: string, face: BrandFace, max: number, w: number): number {
-  let px = max;
-  g.font = font(face, px);
-  while (px > 8 && g.measureText(text).width > w) {
-    px -= 2;
+  const widthAt = (px: number): number => {
     g.font = font(face, px);
+    return g.measureText(text).width;
+  };
+  const full = widthAt(max);
+  if (max <= 8 || full <= w) return max;
+  // The sizes the old step-down could stop at: max, max - 2, ... down to the first at or under 8.
+  const lowest = max - 2 * Math.ceil((max - 8) / 2);
+  const snap = (px: number): number => Math.max(lowest, Math.min(max, max - 2 * Math.ceil((max - px) / 2)));
+  let px = snap(Math.floor((max * w) / full));
+  let at = widthAt(px);
+  // Too wide: down a step at a time (what the old loop did from the top).
+  while (px > lowest && at > w) at = widthAt((px -= 2));
+  // Fits: up while the next size still fits, so it's the biggest that does.
+  while (px < max) {
+    const up = widthAt(px + 2);
+    if (up > w) break;
+    px += 2;
   }
+  g.font = font(face, px);
   return px;
 }
 
