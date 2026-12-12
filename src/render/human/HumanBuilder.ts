@@ -695,8 +695,8 @@ function assemble(spec: HumanSpec, data: HumanData): (BuiltHuman & { placed: Ret
     disposables.push(g);
     return g;
   };
-  const add = (p: PartData, mat: THREE.Material, o: { cast?: boolean; receive?: boolean; order?: number } = {}) => {
-    const mesh = new THREE.SkinnedMesh(geometryOf(p), mat);
+  const add = (p: PartData, mat: THREE.Material, o: { cast?: boolean; receive?: boolean; order?: number } = {}, geometry = geometryOf(p)) => {
+    const mesh = new THREE.SkinnedMesh(geometry, mat);
     mesh.name = p.name;
     if (o.order !== undefined) mesh.renderOrder = o.order;
     root.add(mesh);
@@ -726,20 +726,34 @@ function assemble(spec: HumanSpec, data: HumanData): (BuiltHuman & { placed: Ret
       const slot = prox.meta.slot;
       const map = m.diffuse ? textures.get(m.diffuse) ?? null : null;
       const dye = p.colour && m.tint && slot !== 'eyes' ? new THREE.Color(p.colour) : null;
-      const mat = new THREE.MeshStandardMaterial({
-        map,
-        normalMap: m.normal ? textures.get(m.normal) ?? null : null,
-        color: map ? new THREE.Color(1, 1, 1) : dye ?? new THREE.Color(m.colour[0], m.colour[1], m.colour[2]),
-        roughness: slot === 'eyes' ? 0.15 : 0.8,
-        transparent: m.alpha,
-        alphaTest: m.alpha ? 0.35 : 0,
-        side: m.alpha ? THREE.DoubleSide : THREE.FrontSide,
-        depthWrite: !m.alpha || slot === 'hair',
-      });
-      if (dye && map) dyed(mat, dye, meanLum.get(m.diffuse!) ?? 0.5);
-      if (slot === 'eyes') irisColour(mat, new THREE.Color(p.colour ?? '#5a3a22'));
-      disposables.push(mat);
-      add(p, mat, { cast: slot !== 'eyes', receive: true, order: prox.meta.zDepth });
+      const made = (side: THREE.Side) => {
+        const mat = new THREE.MeshStandardMaterial({
+          map,
+          normalMap: m.normal ? textures.get(m.normal) ?? null : null,
+          color: map ? new THREE.Color(1, 1, 1) : dye ?? new THREE.Color(m.colour[0], m.colour[1], m.colour[2]),
+          roughness: slot === 'eyes' ? 0.15 : 0.8,
+          transparent: m.alpha,
+          alphaTest: m.alpha ? 0.35 : 0,
+          side,
+          depthWrite: !m.alpha || slot === 'hair',
+        });
+        if (dye && map) dyed(mat, dye, meanLum.get(m.diffuse!) ?? 0.5);
+        if (slot === 'eyes') irisColour(mat, new THREE.Color(p.colour ?? '#5a3a22'));
+        disposables.push(mat);
+        return mat;
+      };
+      const cast = slot !== 'eyes';
+      if (!m.alpha) add(p, made(THREE.FrontSide), { cast, receive: true, order: prox.meta.zDepth });
+      else {
+        // See-through and seen from both sides (hair, eyes): back faces then front, as two meshes in that order,
+        // which is how three draws a double-sided see-through mesh anyway, minus its program look-ups every
+        // frame (render/twoSided.ts). The back one casts the shadow, from both sides as before.
+        const back = made(THREE.BackSide);
+        back.shadowSide = THREE.DoubleSide;
+        const geometry = geometryOf(p);
+        add(p, back, { cast, receive: true, order: prox.meta.zDepth }, geometry);
+        add(p, made(THREE.FrontSide), { cast: false, receive: true, order: prox.meta.zDepth }, geometry);
+      }
     } else if (p.kind === 'band') {
       const map = p.name === 'eyebrows' ? browTexture() : lashTexture();
       const bm = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(p.colour), transparent: true, alphaTest: 0.08, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 });

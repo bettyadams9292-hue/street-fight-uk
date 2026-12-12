@@ -12,6 +12,7 @@ import { stationOf, type StationId as MetroStop } from '../travel/subway';
 import { glassLettering } from './brandArt';
 import { advanceWork, DISTRICT_BUILD_BUDGET_MS } from '../performance/FrameBudget';
 import * as THREE from 'three';
+import { backThenFrontAll } from './twoSided';
 import { doorX } from '../city/doorSpots';
 import type { Daylight } from '../world/daylight';
 import { clockOf } from '../world/clock';
@@ -486,6 +487,8 @@ export class LevelView {
     yield;
     // Then the plain parts become a few meshes (after the UVs are fitted to each part's own size).
     this.mergeStatic();
+    // Glass and the like, seen from both sides: two meshes, so three needn't look its program up twice a frame.
+    backThenFrontAll(this.group);
   }
 
   /**
@@ -3868,6 +3871,7 @@ export class LevelView {
     // Items on the ground.
     sync(world.items, this.itemMeshes, (it) => {
       const m = this.groundItemMesh(it.stack.id, it.stack.colour);
+      backThenFrontAll(m);
       m.userData.born = it.bornAt < 0 ? -99 : time;
       return m;
     }, (m, it) => {
@@ -3986,7 +3990,8 @@ export class LevelView {
     }
     const tex = new THREE.TextureLoader().load(itemIconUrl(id, colour));
     tex.colorSpace = THREE.SRGBColorSpace;
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    // Flat: only one side of it ever faces the camera, so one pass draws it as three's two would.
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }));
     spin.add(card);
     g.add(spin);
     g.userData.halo = fx.halo;

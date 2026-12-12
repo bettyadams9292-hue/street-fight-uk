@@ -10,6 +10,7 @@
  * furniture costs a few draws per 12 m chunk, culled like the kit street around it.
  */
 import * as THREE from 'three';
+import { backThenFront } from '../twoSided';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { APPROVED } from './registry';
 
@@ -217,6 +218,7 @@ export function approvedObject(id: string): THREE.Group {
     mesh.castShadow = part.material !== PALETTE.glass;
     mesh.receiveShadow = true;
     g.add(mesh);
+    backThenFront(mesh);
   }
   return g;
 }
