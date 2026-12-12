@@ -117,7 +117,11 @@ export class GameRenderer {
 
   constructor(private readonly container: HTMLElement, quality: Quality, lighting = true) {
     this.quality = quality;
-    this.renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', powerPreference: 'high-performance' });
+    const look = resolveLook(window.location.search, lighting);
+    // With the look on (Settings → Lighting, the default) the scene is drawn into the look's own buffer (multisampled
+    // at high quality) and the screen only ever gets one full-screen picture: a multisampled screen would smooth
+    // nothing and cost its memory and a resolve every frame. Only the plain picture draws straight to the screen.
+    this.renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low' && !look, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // three.js reads back every program's compile and link logs the first time it's drawn, three calls that each
     // wait for the driver. Only worth it while developing (?debug, localhost), where a broken shader should shout.
@@ -139,7 +143,7 @@ export class GameRenderer {
     window.addEventListener('resize', () => this.resize());
     this.applyQuality(quality);
     this.lighting = lighting;
-    this.setLook(resolveLook(window.location.search, lighting));
+    this.setLook(look);
   }
 
   /** Draw through a look, or pass null for the plain picture. Low quality never uses one: it is the fallback for weak devices. */
