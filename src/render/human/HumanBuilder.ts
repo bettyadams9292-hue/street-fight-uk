@@ -552,6 +552,11 @@ function keepTemplate(key: string, fresh: BuiltHuman & { placed: ReturnType<type
   return t;
 }
 
+/** The materials a built person is drawn with (none if they aren't built yet): their textures can be sent ahead. */
+export function humanMaterials(spec: HumanSpec): THREE.Material[] {
+  return templates.get(JSON.stringify(spec))?.parts.map((p) => p.material) ?? [];
+}
+
 /** Already built: buildHuman will be quick. */
 export function humanBuilt(spec: HumanSpec): boolean {
   return templates.has(JSON.stringify(spec));

@@ -5,7 +5,7 @@ import { PRIORITY } from '../performance/requests';
 import { addJob, BACKGROUND_BUDGET_MS, runBackground, type JobHandle } from '../performance/scheduler';
 import { PerfStats } from '../performance/perfStats';
 import { humanSpecFor, humansOn } from './human/HumanRig';
-import { buildHumanLater, humanBuilt, humanSpecLoaded } from './human/HumanBuilder';
+import { buildHumanLater, humanBuilt, humanMaterials, humanSpecLoaded } from './human/HumanBuilder';
 import * as THREE from 'three';
 import { clockOf } from '../world/clock';
 import { daylight } from '../world/daylight';
@@ -70,6 +70,48 @@ function linked(r: THREE.WebGLRenderer, m: THREE.Material): boolean {
 function firstUse(r: THREE.WebGLRenderer, m: THREE.Material): void {
   programOf(r, m)?.getUniforms();
 }
+
+/**
+ * A texture is sent to the GPU the first time something using it is drawn, in the middle of that frame: a 512 px
+ * picture with its mipmaps is a few milliseconds on a phone, and a district or a person arriving brings dozens
+ * (the frames that ran long walking the High Street here were mostly that). These are sent ahead instead.
+ */
+function texturesIn(r: THREE.WebGLRenderer, root: THREE.Object3D, out = new Set<THREE.Texture>()): Set<THREE.Texture> {
+  root.traverse((o: THREE.Object3D) => {
+    const mats = (o as THREE.Mesh).material;
+    if (mats) for (const m of Array.isArray(mats) ? mats : [mats]) texturesOf(r, m, out);
+  });
+  return out;
+}
+
+function texturesOf(r: THREE.WebGLRenderer, m: THREE.Material, out: Set<THREE.Texture>): void {
+  const take = (v: unknown): void => {
+    const t = v as THREE.Texture | null;
+    if (t && t.isTexture && waiting(r, t)) out.add(t);
+  };
+  for (const k of Object.keys(m)) take((m as unknown as Record<string, unknown>)[k]);
+  const u = (m as THREE.ShaderMaterial).uniforms;
+  if (u) for (const k of Object.keys(u)) take(u[k]?.value);
+}
+
+/** Has a picture (or data) to send, and hasn't been sent as it is now. */
+function waiting(r: THREE.WebGLRenderer, t: THREE.Texture): boolean {
+  if (t.version === 0 || (t as THREE.VideoTexture).isVideoTexture || (t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture) return false;
+  return (r.properties.get(t) as { __version?: number }).__version !== t.version;
+}
+
+/** Send what's still waiting, stopping at `deadline` (at least one each time). True once they're all on the GPU. */
+function upload(r: THREE.WebGLRenderer, left: THREE.Texture[], deadline: number): boolean {
+  do {
+    const t = left.pop();
+    if (!t) return true;
+    if (waiting(r, t)) r.initTexture(t);
+  } while (performance.now() < deadline);
+  return left.length === 0;
+}
+
+/** How many of the streets' own lights are drawn at once (GameRenderer.extraPool). */
+const EXTRA_LIGHTS = 2;
 
 const BG = 0x0a0c12;
 /** The sky by day (a bright British overcast) and at golden hour, for applyDaylight. */
@@ -310,8 +352,11 @@ export class GameRenderer {
       this.ensureLampPool();
       this.streamNeighbours(world);
     }
-    // Compile every shader the area needs now, during the fade, instead of mid-fight.
+    // Rooms don't use the street's lights: out of the scene there, rather than six or eight lights shining nothing.
+    for (const l of [...this.lampPool, ...this.extraPool]) l.visible = !!this.levelView.street;
+    // Compile every shader the area needs now, during the fade, instead of mid-fight; and send its textures.
     this.precompile(this.scene, false);
+    upload(this.renderer, [...texturesIn(this.renderer, this.scene)], Infinity);
   }
 
   /**
@@ -353,6 +398,8 @@ export class GameRenderer {
   private linkThenShow(v: LevelView, side: 'left' | 'right', mats: Set<THREE.Material>, show: () => void): void {
     const r = this.renderer;
     const left = [...mats];
+    // Then its textures, a few a step (see texturesIn).
+    let pictures: THREE.Texture[] | null = null;
     const since = performance.now();
     const parallel = r.extensions.has('KHR_parallel_shader_compile');
     const finish = (): void => {
@@ -362,16 +409,19 @@ export class GameRenderer {
     const job = addJob({
       priority: PRIORITY.soon,
       step: (deadline) => {
+        if (pictures) return upload(r, pictures, deadline);
         // At least one a step (the scheduler runs one step every frame there's work): one program's wait at most.
         do {
           const m = left[left.length - 1];
-          if (!m) return true;
+          if (!m) break;
           // Still linking in the background: come back to it (all of them at once after LINK_WAIT_MS).
           if (parallel && !linked(r, m) && performance.now() - since < LINK_WAIT_MS) return false;
           firstUse(r, m);
           left.pop();
         } while (performance.now() < deadline);
-        return left.length === 0;
+        if (left.length) return false;
+        pictures = [...texturesIn(r, v.group)];
+        return pictures.length === 0;
       },
       done: () => {
         this.linking.delete(v);
@@ -399,7 +449,14 @@ export class GameRenderer {
     const street = !!this.levelView?.street;
     const bg = prof.interior ? 0x07080b : prof.roofed && !street ? prof.bg : street || world.level.theme === 'estate' || world.level.theme === 'high_street' ? BG : prof.bg;
     this.scene.background = new THREE.Color(bg);
-    this.scene.fog = prof.interior || (!prof.fog && !street) ? null : new THREE.FogExp2(bg, street ? 0.016 : prof.fog);
+    // The same fog kept and changed, not a new one: three.js looks every material's program up again the frame the
+    // scene's fog becomes a different object, which was every crossing from one district into the next.
+    const density = prof.interior || (!prof.fog && !street) ? 0 : street ? 0.016 : prof.fog;
+    if (!density) this.scene.fog = null;
+    else if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.set(bg);
+      this.scene.fog.density = density;
+    } else this.scene.fog = new THREE.FogExp2(bg, density);
     this.interior = !!prof.interior;
     // The sky the time of day starts from (applyDaylight); rooms and covered places keep their own.
     this.nightSky = !prof.interior && !(prof.roofed && !street) ? new THREE.Color(bg) : null;
@@ -446,6 +503,8 @@ export class GameRenderer {
   private streamJob = 0;
   /** Districts still being built, and their background jobs. */
   private pendingDistricts = new Map<LevelView, JobHandle>();
+  /** Which end of the street each of those joins on to. */
+  private pendingSide = new Map<LevelView, 'left' | 'right'>();
 
   private cancelPendingDistricts(): void {
     for (const [v, h] of this.pendingDistricts) {
@@ -453,6 +512,7 @@ export class GameRenderer {
       v.dispose();
     }
     this.pendingDistricts.clear();
+    this.pendingSide.clear();
     for (const [v, l] of this.linking) {
       l.job.cancel();
       v.dispose();
@@ -466,6 +526,48 @@ export class GameRenderer {
       const l = new THREE.PointLight(0xffb070, 0, 12, 1.6);
       this.lampPool.push(l);
       this.scene.add(l);
+    }
+    for (let i = 0; i < EXTRA_LIGHTS; i++) {
+      const l = new THREE.PointLight(0xffb070, 0, 18, 1.6);
+      this.extraPool.push(l);
+      this.scene.add(l);
+    }
+  }
+
+  /**
+   * The districts' own lights on the street (LevelView.pooledLights: the glow from across the road, a subway
+   * stairwell's light), drawn through this fixed set: the nearest to being in reach of the view. One reaches 18 m,
+   * so on any street there are seldom more than two that can light what's on screen; the rest are out of reach and
+   * add nothing. The count of lights in the scene stays the same whatever districts are standing.
+   */
+  private extraPool: THREE.PointLight[] = [];
+  private readonly extraNear: { l: THREE.PointLight; x: number; reach: number }[] = [];
+
+  private updateExtraLights(): void {
+    if (!this.extraPool.length) return;
+    const cx = this.cameraRig.focusX;
+    const near = this.extraNear;
+    near.length = 0;
+    for (const v of [this.levelView, this.near.left, this.near.right]) {
+      if (!v?.street) continue;
+      for (const l of v.pooledLights) {
+        const x = v.group.position.x + l.position.x;
+        near.push({ l, x, reach: Math.abs(x - cx) - l.distance });
+      }
+    }
+    near.sort((a, b) => a.reach - b.reach);
+    for (let i = 0; i < this.extraPool.length; i++) {
+      const p = this.extraPool[i];
+      const n = near[i];
+      if (!n) {
+        p.intensity = 0;
+        continue;
+      }
+      p.position.set(n.x, n.l.position.y, n.l.position.z);
+      p.color.copy(n.l.color);
+      p.intensity = n.l.intensity;
+      p.distance = n.l.distance;
+      p.decay = n.l.decay;
     }
   }
 
@@ -521,6 +623,7 @@ export class GameRenderer {
         step: (deadline) => v.buildUntil(deadline),
         done: () => {
           this.pendingDistricts.delete(v);
+          this.pendingSide.delete(v);
           if (job !== this.streamJob || this.world !== world) {
             v.dispose();
             return;
@@ -529,6 +632,7 @@ export class GameRenderer {
         },
       });
       this.pendingDistricts.set(v, handle);
+      this.pendingSide.set(v, side);
       if (immediate) runBackground(Infinity);
     };
     // Whichever end you are nearer comes first.
@@ -700,6 +804,7 @@ export class GameRenderer {
     this.dropNear('left');
     this.dropNear('right');
     for (const l of this.lampPool) l.intensity = 0;
+    for (const l of this.extraPool) l.intensity = 0;
     if (this.levelView) {
       this.scene.remove(this.levelView.group);
       this.park(this.levelView);
@@ -773,8 +878,21 @@ export class GameRenderer {
     this.lookState.set(f.id, 'wait');
     // Built or not (no worker: built here after all), they're shown next time round.
     const sim = this.sim;
+    const here = (): boolean => this.sim === sim && !!sim?.fighters.includes(f);
     const ready = (): void => {
-      if (this.sim === sim && sim?.fighters.includes(f)) this.lookState.set(f.id, 'now');
+      if (!here()) return;
+      // Their textures go to the GPU in the background first (see texturesIn), not on the frame they appear.
+      const pictures = new Set<THREE.Texture>();
+      for (const m of humanMaterials(spec)) texturesOf(this.renderer, m, pictures);
+      const left = [...pictures];
+      if (!left.length) return void this.lookState.set(f.id, 'now');
+      addJob({
+        priority: PRIORITY.soon,
+        step: (deadline) => !here() || upload(this.renderer, left, deadline),
+        done: () => {
+          if (here()) this.lookState.set(f.id, 'now');
+        },
+      });
     };
     void buildHumanLater(spec).then(ready, ready);
     return false;
@@ -873,6 +991,7 @@ export class GameRenderer {
           this.levelView?.update(dt, time, this.world, this.cameraRig.focusX);
           this.applyDaylight(this.world);
           this.updateLamps();
+          this.updateExtraLights();
         } else if (focus) this.cameraRig.update(dt, focus, focus.target, this.sim.arena.bounds);
         else this.cameraRig.attract(time);
       }
@@ -907,15 +1026,22 @@ export class GameRenderer {
   private districtBudget(focus: Fighter | null): number {
     if (!this.pendingDistricts.size || !this.world || !focus) return BACKGROUND_BUDGET_MS;
     const b = this.world.level.bounds;
-    const toLeft = focus.pos.x - b.minX;
-    const toRight = b.maxX - focus.pos.x;
-    const d = Math.min(toLeft, toRight);
-    if (d < FINISH_SEAM_M) return Infinity;
-    // Speed towards the nearer end.
-    const v = toLeft < toRight ? -focus.vel.x : focus.vel.x;
-    const eta = v > 0.3 ? d / v : d < URGENT_SEAM_M ? 6 : Infinity;
-    for (const [t, ms] of BUDGET_BY_ETA) if (eta <= t) return ms;
-    return BACKGROUND_BUDGET_MS;
+    // Only the ends whose district is still being built. Just over a seam you stand a step from the district you
+    // came from, which is built: going by the nearer end of either kind finished the far one at once there, a
+    // long frame straight after every crossing.
+    let budget = BACKGROUND_BUDGET_MS;
+    for (const side of this.pendingSide.values()) {
+      const d = side === 'left' ? focus.pos.x - b.minX : b.maxX - focus.pos.x;
+      if (d < FINISH_SEAM_M) return Infinity;
+      // Speed towards that end.
+      const v = side === 'left' ? -focus.vel.x : focus.vel.x;
+      const eta = v > 0.3 ? d / v : d < URGENT_SEAM_M ? 6 : Infinity;
+      for (const [t, ms] of BUDGET_BY_ETA) if (eta <= t) {
+        budget = Math.max(budget, ms);
+        break;
+      }
+    }
+    return budget;
   }
 
   /** Development numbers (performance/perfStats.ts): read from the console as `__perf()`, never drawn in game. */
