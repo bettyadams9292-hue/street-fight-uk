@@ -619,6 +619,8 @@ export function* buildKitStreetSteps(plan: StreetPlan, o: { night?: boolean } = 
     if (d.art === 'vinyl') m.renderOrder = 3;
     disposables.push(mat, tex);
     group.add(m);
+    // One picture a step: a street's posters, banners and vinyl drawn in one go was the longest step of a build.
+    yield;
   }
   yield;
 

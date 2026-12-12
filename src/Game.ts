@@ -3090,7 +3090,7 @@ export class Game {
     // The main menu's painted streets cover the whole screen: nothing 3D is drawn behind them.
     if (this.state !== 'menu') {
       this.renderer.frameCpuMs = performance.now() - frameStart;
-      this.renderer.render(dt, this.time, inFight ? player : null);
+      this.renderer.render(dt, this.time, inFight ? player : null, realDt);
     }
     this.trackBossRun();
     if (this.koShotAt && this.time >= this.koShotAt) {

@@ -45,7 +45,7 @@ import { EQUIPMENT } from '../business/catalogue';
 import { CARS, FINISHES, FURNITURE } from '../property/catalogue';
 import { themeProfile } from './themes';
 import { kitStreet, planStreet, type ApprovedPlacement, type ShopDoor, type ShopGood, type StreetPlan } from '../city/street';
-import { bakeApproved, prototype, type ApprovedCopy } from './approved/prototype';
+import { bakeApprovedSteps, prototype, type ApprovedCopy } from './approved/prototype';
 import { bakeStatic } from './bakeStatic';
 import { buildKitStreetSteps, kitFloor, kitPiece, kitWall, polyKitReady, type KitFloor, type KitStreetView } from './kit/PolyKit';
 import { exitLocked, type World } from '../world/World';
@@ -387,13 +387,13 @@ export class LevelView {
       }
       this.kitDoors = this.street.doors;
       yield;
-      this.buildShopGoods(this.street.goods);
+      yield* this.buildShopGoods(this.street.goods);
       yield;
       this.buildShopDoors(this.street.shopDoors);
       yield;
       this.buildNightShutters(this.street.shopDoors);
       yield;
-      this.buildApproved(this.street.approved);
+      yield* this.buildApproved(this.street.approved);
       yield;
       this.backdrop();
       if (this.street.backs.length) {
@@ -463,7 +463,7 @@ export class LevelView {
       yield;
     }
     if (still.children.length) this.group.add(bakeStatic(still, true));
-    if (decor.length) this.buildApproved(decor);
+    if (decor.length) yield* this.buildApproved(decor);
     yield;
     for (const ex of lvl.exits) { this.buildExit(ex); yield; }
     for (const c of lvl.containers ?? []) if (c.id === LOCKUP_ID) this.buildLockup(c);
@@ -492,7 +492,8 @@ export class LevelView {
    * The owner's approved British models on a kit street (city/street.ts APPROVED_STREET): each at its real size,
    * shrunk only where the prop's collision box (its slot) is smaller, stood on the ground, baked per 12 m chunk.
    */
-  private buildApproved(list: readonly ApprovedPlacement[]): void {
+  /** Bakes the copies a piece at a time (yielding between, for a district built in the background). */
+  private *buildApproved(list: readonly ApprovedPlacement[]): Generator<void, void, unknown> {
     if (!list.length) return;
     const copies: ApprovedCopy[] = list.map((a) => {
       const box = prototype(a.id).box;
@@ -514,9 +515,9 @@ export class LevelView {
     });
     const out = copies.filter((_, i) => !list[i].indoor);
     const inside = copies.filter((_, i) => list[i].indoor);
-    if (out.length) this.group.add(bakeApproved(out, { shadows: true, name: 'approved-street' }));
+    if (out.length) this.group.add(yield* bakeApprovedSteps(out, { shadows: true, name: 'approved-street' }));
     // Behind the glass, under the shop's own light: no sun shadows (as the other shop stock).
-    if (inside.length) this.group.add(bakeApproved(inside, { shadows: false, name: 'approved-shops' }));
+    if (inside.length) this.group.add(yield* bakeApprovedSteps(inside, { shadows: false, name: 'approved-shops' }));
   }
 
   /**
@@ -524,7 +525,7 @@ export class LevelView {
    * other, turned and stood on the shop floor, then baked into a few meshes per shop so a street full of stocked
    * windows costs a handful of draws, not thousands.
    */
-  private buildShopGoods(goods: readonly ShopGood[]): void {
+  private *buildShopGoods(goods: readonly ShopGood[]): Generator<void, void, unknown> {
     if (!goods.length) return;
     // Goods are grouped by the shop they're in (every shop's goods arrive together, left to right).
     let batch: THREE.Object3D[] = [];
@@ -548,6 +549,8 @@ export class LevelView {
         o.position.y += g.y;
         batch.push(o);
       }
+      // A piece at a time (a street's whole stock built and baked in one go was a long step of its build).
+      yield;
     }
     flush();
   }
@@ -2479,7 +2482,7 @@ export class LevelView {
     const cw = w / n;
     const panels: ApprovedPlacement[] = [];
     for (let i = 0; i < n; i++) panels.push({ id: 'palisadeFence', x: f.x0 + cw * (i + 0.5), y: 0, z: this.back + 0.1, ry: 0, scale: [cw / 3.17, 1, 1] });
-    this.buildApproved(panels);
+    for (const _ of this.buildApproved(panels)) void _;
   }
 
   private windowAt2(x: number, y: number, z: number): void {

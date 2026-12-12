@@ -153,6 +153,18 @@ export function repaint(g: THREE.BufferGeometry, pairs: readonly (readonly [stri
  * stock behind shop glass needn't).
  */
 export function bakeApproved(copies: readonly ApprovedCopy[], o: { chunk?: number; shadows?: boolean; name?: string } = {}): THREE.Group {
+  const steps = bakeApprovedSteps(copies, o);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+
+/**
+ * bakeApproved a piece at a time, for a district built in the background (performance/scheduler.ts): it yields
+ * after each copy is placed and each mesh is merged, and builds exactly what bakeApproved does (that just runs
+ * this to the end). A street's furniture baked in one go was one of the longest single steps of a build.
+ */
+export function* bakeApprovedSteps(copies: readonly ApprovedCopy[], o: { chunk?: number; shadows?: boolean; name?: string } = {}): Generator<void, THREE.Group, unknown> {
   const out = new THREE.Group();
   out.name = o.name ?? 'approved';
   const size = o.chunk ?? 12;
@@ -174,6 +186,7 @@ export function bakeApproved(copies: readonly ApprovedCopy[], o: { chunk?: numbe
       if (!b) ch.set(part.material, (b = []));
       b.push(g);
     }
+    yield;
   }
   for (const ch of chunks.values()) {
     for (const [material, geos] of ch) {
@@ -188,6 +201,7 @@ export function bakeApproved(copies: readonly ApprovedCopy[], o: { chunk?: numbe
       if (glassy) mesh.renderOrder = 2;
       mesh.matrixAutoUpdate = false;
       out.add(mesh);
+      yield;
     }
   }
   return out;

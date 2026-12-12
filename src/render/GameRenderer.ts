@@ -45,6 +45,31 @@ const BUDGET_BY_ETA: [number, number][] = [
 const URGENT_SEAM_M = 20;
 /** Nearer than this to an end whose district isn't built yet, it's finished at once. */
 const FINISH_SEAM_M = 4;
+/** Where the browser links in the background, a district's shaders get this long before they're waited for. */
+const LINK_WAIT_MS = 1500;
+/** Nearer than this to its end, a district still being finished goes in at once. */
+const LINK_NEAR_M = 8;
+
+/** Shader error checks on development pages only (?debug, ?perf, localhost, shot pages). */
+function shaderChecks(): boolean {
+  if (typeof window === 'undefined') return true;
+  const q = new URLSearchParams(window.location.search);
+  return q.has('debug') || q.has('perf') || q.has('shot') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+}
+
+type Program = { isReady(): boolean; getUniforms(): unknown };
+const programOf = (r: THREE.WebGLRenderer, m: THREE.Material): Program | undefined => (r.properties.get(m) as { currentProgram?: Program }).currentProgram;
+
+/** The browser has finished linking this material's program (always true where it can't link in the background). */
+function linked(r: THREE.WebGLRenderer, m: THREE.Material): boolean {
+  const program = programOf(r, m);
+  return !program || program.isReady();
+}
+
+/** What three.js does the first time a program is drawn (wait for its link, read its uniforms), done now. */
+function firstUse(r: THREE.WebGLRenderer, m: THREE.Material): void {
+  programOf(r, m)?.getUniforms();
+}
 
 const BG = 0x0a0c12;
 /** The sky by day (a bright British overcast) and at golden hour, for applyDaylight. */
@@ -94,6 +119,9 @@ export class GameRenderer {
     this.quality = quality;
     this.renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low', powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // three.js reads back every program's compile and link logs the first time it's drawn, three calls that each
+    // wait for the driver. Only worth it while developing (?debug, localhost), where a broken shader should shout.
+    this.renderer.debug.checkShaderErrors = shaderChecks();
     // Counted across every pass of a frame (the scene, shadows, post-processing) and reset at the frame's start, so
     // the development numbers (PerfStats) are the whole frame, not the last full-screen pass.
     this.renderer.info.autoReset = false;
@@ -289,21 +317,76 @@ export class GameRenderer {
    * the stall this is meant to save. `later`: in the background where the browser can (a district streamed in
    * next door), so walking into it doesn't hitch.
    */
-  private precompile(root: THREE.Object3D, later: boolean): void {
+  private precompile(root: THREE.Object3D, later: boolean): Set<THREE.Material> | null {
     const r = this.renderer;
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.postfx ? this.postfx.sceneTarget : null);
     try {
-      // compileAsync is the same work up front plus a poll for readiness that we never waited on, and the poll
-      // throws (uncaught, from a timer) if the district is disposed first, as when you walk straight through it.
-      // The browser still finishes linking in parallel where it can (KHR_parallel_shader_compile).
+      // Not compileAsync: its poll for readiness throws (uncaught, from a timer) if the district is disposed first,
+      // as when you walk straight through it. A district streamed in next door waits for its own (revealLinked).
       void later;
-      r.compile(root, this.cameraRig.camera, this.scene);
+      return r.compile(root, this.cameraRig.camera, this.scene);
     } catch (e) {
       console.warn('[render] precompile failed', e);
+      return null;
     } finally {
       r.setRenderTarget(prev);
     }
+  }
+
+  /**
+   * Districts built next door whose shaders are still being finished. Compiling only hands the shaders to the
+   * browser's GPU process; three.js then waits for each to finish linking the first time it's drawn. A district
+   * put in the scene straight after compiling made the next frames wait on all of its programs at once (30–90 ms a
+   * frame, measured on the estate). So it's held out of the scene while a background job (one budget with the
+   * rest, performance/scheduler.ts) finishes its programs one at a time: where the browser links in the background
+   * (KHR_parallel_shader_compile) only once each says it's ready, elsewhere by asking for it, which waits for that
+   * one program and no other. Then it's put in. Near its end (LINK_NEAR_M) what's left is finished at once.
+   */
+  private linking = new Map<LevelView, { side: 'left' | 'right'; job: JobHandle; finish: () => void }>();
+
+  /** Finish a district's programs a step at a time, then put it in the scene (see `linking`). */
+  private linkThenShow(v: LevelView, side: 'left' | 'right', mats: Set<THREE.Material>, show: () => void): void {
+    const r = this.renderer;
+    const left = [...mats];
+    const since = performance.now();
+    const parallel = r.extensions.has('KHR_parallel_shader_compile');
+    const finish = (): void => {
+      for (const m of left) firstUse(r, m);
+      left.length = 0;
+    };
+    const job = addJob({
+      priority: PRIORITY.soon,
+      step: (deadline) => {
+        // At least one a step (the scheduler runs one step every frame there's work): one program's wait at most.
+        do {
+          const m = left[left.length - 1];
+          if (!m) return true;
+          // Still linking in the background: come back to it (all of them at once after LINK_WAIT_MS).
+          if (parallel && !linked(r, m) && performance.now() - since < LINK_WAIT_MS) return false;
+          firstUse(r, m);
+          left.pop();
+        } while (performance.now() < deadline);
+        return left.length === 0;
+      },
+      done: () => {
+        this.linking.delete(v);
+        show();
+      },
+    });
+    this.linking.set(v, { side, job, finish: () => {
+      job.cancel();
+      finish();
+      this.linking.delete(v);
+      show();
+    } });
+  }
+
+  /** About to walk into a district still being finished: finish it now (one slow frame beats walking into nothing). */
+  private revealLinked(focus: Fighter | null): void {
+    if (!this.linking.size || !focus || !this.world) return;
+    const b = this.world.level.bounds;
+    for (const l of [...this.linking.values()]) if ((l.side === 'left' ? focus.pos.x - b.minX : b.maxX - focus.pos.x) < LINK_NEAR_M) l.finish();
   }
 
   /** Sky colour and fog for the district you are in. */
@@ -366,6 +449,11 @@ export class GameRenderer {
       v.dispose();
     }
     this.pendingDistricts.clear();
+    for (const [v, l] of this.linking) {
+      l.job.cancel();
+      v.dispose();
+    }
+    this.linking.clear();
   }
 
   private ensureLampPool(): void {
@@ -407,16 +495,21 @@ export class GameRenderer {
       const publish = (): void => {
       v.setActive(false);
       v.group.position.x = side === 'left' ? here.bounds.minX - v.level.bounds.maxX : here.bounds.maxX - v.level.bounds.minX;
-      this.near[side] = v;
-      this.scene.add(v.group);
       // Configure only the new district's lights; avoid resizing all render targets.
       for (const l of v.shadowLights) {
         l.castShadow = this.quality !== 'low';
         const size = this.quality === 'high' ? 2048 : 1024;
         l.shadow.mapSize.set(size, size);
       }
-      // Its shaders, before you walk into it.
-      this.precompile(v.group, true);
+      // Its shaders, before you walk into it: compiled for the scene it's joining (its own lights are off while
+      // it's next door), then held back until the browser has linked them (revealLinked).
+      const mats = this.precompile(v.group, true);
+      const show = (): void => {
+        this.near[side] = v;
+        this.scene.add(v.group);
+      };
+      if (immediate || !mats) show();
+      else this.linkThenShow(v, side, mats, show);
       };
       // Built a few milliseconds a frame, in the one background budget all such work shares (performance/scheduler.ts).
       const handle = addJob({
@@ -731,9 +824,16 @@ export class GameRenderer {
   }
 
   /** @param focus the player fighter (camera follows), or null for the menu drift */
-  render(dt: number, time: number, focus: Fighter | null): void {
+  /**
+   * `dt` is game time (slowed for a knockout, three times as fast in a wait), what everything moves and animates
+   * by. `realDt` is the frame's real time, what frame times and the resolution go by: judged on game time, a wait
+   * looked three times slower than it was and dropped the resolution (and then the look) every few seconds, and
+   * slow motion looked fast and raised it, each change rebuilding every buffer on the frame it happened.
+   */
+  render(dt: number, time: number, focus: Fighter | null, realDt = dt): void {
     this.renderer.info.reset();
     const start = performance.now();
+    this.revealLinked(focus);
     if (this.sim) {
       if (this.world || this.views.size !== this.sim.fighters.length) this.syncFighters();
       // Who gets posed how often (FighterView.update): the camera's view, widened so a shadow or a step back into
@@ -783,10 +883,10 @@ export class GameRenderer {
     // an end of the street to see past it, so the next district is never missing when you get there.
     const bgStart = performance.now();
     runBackground(this.districtBudget(focus));
-    this.perf.frame(dt, performance.now() - bgStart, this.renderer.info, this.sim?.fighters.length ?? 0);
+    this.perf.frame(realDt, performance.now() - bgStart, this.renderer.info, this.sim?.fighters.length ?? 0);
     this.cpuAvg += (this.frameCpuMs + (performance.now() - start) - this.cpuAvg) * 0.05;
     this.frameCpuMs = 0;
-    this.adaptResolution(dt);
+    this.adaptResolution(realDt);
   }
 
   private readonly frustum = new THREE.Frustum();
