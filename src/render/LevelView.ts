@@ -2941,12 +2941,14 @@ export class LevelView {
 
   hideProp(p: PropDef): void {
     this.altered = true;
+    this.tops.clear();
     for (const o of this.propObjects.get(p) ?? []) o.visible = false;
   }
 
   /** Add a prop after the level is built (a bike parked mid-visit). Replaces any with the same key. */
   addDynamicProp(key: string, p: PropDef): void {
     this.altered = true;
+    this.tops.clear();
     this.removeDynamicProp(key);
     const before = new Set(this.group.children);
     this.buildProp(p);
@@ -2957,6 +2959,7 @@ export class LevelView {
     const list = this.dynamic.get(key);
     if (!list) return;
     this.altered = true;
+    this.tops.clear();
     for (const o of list) {
       this.group.remove(o);
       disposeGroup(o);
@@ -3814,7 +3817,22 @@ export class LevelView {
 
   /** How high whatever stands at (x, z) reaches: a ray down from just under a ceiling, skipping the marker. */
   private topRay = new THREE.Raycaster();
+  /**
+   * Heights already measured, by spot: the ray goes through every triangle of the merged meshes there (20–30 ms
+   * on a busy street here), and the marker asks again each time it moves back to something. Forgotten when a prop
+   * comes or goes.
+   */
+  private readonly tops = new Map<string, number | null>();
   private topAt(x: number, z: number): number | null {
+    const key = `${x.toFixed(2)}:${z.toFixed(2)}`;
+    const had = this.tops.get(key);
+    if (had !== undefined) return had;
+    const top = this.measureTop(x, z);
+    this.tops.set(key, top);
+    return top;
+  }
+
+  private measureTop(x: number, z: number): number | null {
     this.topRay.set(new THREE.Vector3(x, 2.3, z), new THREE.Vector3(0, -1, 0));
     this.topRay.far = 2.3;
     // Plain meshes near the point only: sprites need a camera to be hit, people move, and the marker is ours.
