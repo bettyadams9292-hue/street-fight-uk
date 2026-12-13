@@ -2572,6 +2572,9 @@ export class Game {
     if (this.state === 'playing' && (a === 'pause' || (a === 'back' && src === 'keyboard'))) this.pause();
   }
 
+  /** When FLAILING may next be said (real time). */
+  private flailSaidAt = 0;
+
   private onKey(e: KeyboardEvent): void {
     if (this.state === 'editing') return this.placing.editorKey(e);
     if (this.state === 'training') return this.trainingSession.trainingKey(e);
@@ -2824,6 +2827,14 @@ export class Game {
       }),
       bus.on('action:refused', ({ fighter }) => {
         if (isPlayer(fighter)) this.hud.notify('TOO TIRED', 'warn');
+      }),
+      // Mashing: the string drops and you're left open (Fighter FLAIL_PRESSES). Said once in a while, not every time.
+      bus.on('fighter:flail', ({ fighter }) => {
+        const now = performance.now();
+        if (!isPlayer(fighter) || now < this.flailSaidAt) return;
+        this.flailSaidAt = now + 20000;
+        this.hud.notify('FLAILING', 'warn');
+        this.hud.toast('Mashing leaves you open. One press as each shot lands keeps a combo going.', 'warn');
       }),
       bus.on('fighter:fatigue', ({ fighter, state }) => {
         if (isPlayer(fighter) && state === 'exhausted') this.hud.notify('EXHAUSTED — BACK OFF', 'warn');
