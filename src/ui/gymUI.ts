@@ -14,7 +14,6 @@ import {
   sellGymKit,
   xpForRank,
   type GymKitDef,
-  type RepGrade,
 } from '../training/gym';
 import {
   FIGHT_GYMS,
@@ -24,11 +23,11 @@ import {
   nextRankNeeds,
   rankUpStyle,
   styleRank,
-  type DrillCombo,
   type FightGym,
 } from '../training/styleGyms';
 import { cycleRow, menuButton } from './controls';
 import { h } from './dom';
+import { BalanceGame, CircuitGame, LiftGame, PadGame, PowerGame, RhythmGame, StrideGame, ZoneGame, type GameKind, type TrainButton, type TrainGame } from '../training/minigames';
 import { panelScreen, result, shopRow } from './hub';
 import { previewCanvas } from './propPreview';
 import type { Screen } from './UIManager';
@@ -203,186 +202,244 @@ export function styleCoachScreen(progress: Progress, close: () => void, saved: (
   }, close);
 }
 
-// ---- the training mini-game (home gym kit) -----------------------------------------------------------
+// ---- the training games (home gym kit and fighting-gym pads) ---------------------------------------------------
+
+/** What each button is called on its touch button, and the keys that press it. */
+const BTN: Record<TrainButton, { label: string; keys: string }> = {
+  act: { label: 'Hold', keys: 'Space' },
+  left: { label: '◀', keys: 'A / ←' },
+  right: { label: '▶', keys: 'D / →' },
+  up: { label: '↑', keys: 'W / ↑' },
+  down: { label: '↓', keys: 'S / ↓' },
+  lp: { label: 'Jab', keys: 'J' },
+  hp: { label: 'Cross', keys: 'I' },
+  lk: { label: 'Low kick', keys: 'K' },
+  hk: { label: 'High kick', keys: 'L' },
+};
+/** Keys to buttons, for `TrainingController.trainingKey`. */
+export const TRAIN_KEYS: Record<string, TrainButton> = {
+  Space: 'act', KeyE: 'act', Enter: 'act',
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
+  KeyJ: 'lp', KeyI: 'hp', KeyK: 'lk', KeyL: 'hk',
+};
+
+/** The words on the buttons for each game: a foot, a hand, a strike. */
+function buttonLabel(kind: GameKind, b: TrainButton): string {
+  if (kind === 'stride') return b === 'left' ? 'Left foot' : 'Right foot';
+  if (kind === 'rhythm') return b === 'left' ? 'Left hand' : 'Right hand';
+  if (kind === 'lift') return 'Hold to lift';
+  if (kind === 'zone') return 'Hold to push';
+  if (kind === 'balance' && b === 'act') return 'Hold to drive';
+  return BTN[b].label;
+}
+
+/** How long ahead a beat is drawn, in seconds. */
+const LANE_AHEAD = 1.6;
 
 /**
- * Rep timing: a marker sweeps a bar; hit the action button inside the zone.
- * Perfect (centre), good (zone) or miss. Ten reps a session.
+ * A training session on screen: the game's own picture (a weight on its way up, a bar to keep level, the belt's
+ * footfalls, the bike's needle, the speed ball's rings, the bag's swing, the circuit's steps, the coach's pads),
+ * the buttons it uses (hold ones held), and how it's going. The rules are training/minigames.ts.
  */
-export class RepGame {
+export class TrainingScreen {
   readonly el: HTMLElement;
-  readonly grades: RepGrade[] = [];
-  done = false;
-  private pos = 0;
-  private dirn = 1;
-  private zone = 0.5;
-  private repT = 0;
-  private cooldown = 0;
-  private flash: HTMLElement;
-  private marker: HTMLElement;
-  private zoneEl: HTMLElement;
-  private perfectEl: HTMLElement;
+  private stage: HTMLElement;
   private count: HTMLElement;
-  private readonly speed: number;
-  private readonly width: number;
+  private flash: HTMLElement;
+  private shown = 0;
+  private parts: Record<string, HTMLElement> = {};
+  private notes = new Map<object, HTMLElement>();
+  private held = new Set<TrainButton>();
 
-  constructor(readonly kit: GymKitDef | null, title: string, attribute: string, rank: number, private readonly reps = 10, private readonly onEnd: () => void, private readonly onCancel: () => void) {
-    this.speed = 0.75 + rank * 0.06;
-    this.width = Math.max(0.12, 0.24 - rank * 0.01);
-    this.marker = h('i', { class: 'rep-marker' });
-    this.zoneEl = h('b', { class: 'rep-zone' });
-    this.perfectEl = h('b', { class: 'rep-perfect' });
-    this.flash = h('div', { class: 'rep-flash' });
-    this.count = h('div', { class: 'rep-count' });
-    const hit = h('button', { class: 'editor-btn ok rep-hit', text: 'Rep!', onclick: (e: Event) => (e.preventDefault(), this.press()) });
-    this.el = h('div', { class: 'training-overlay' },
-      h('div', { class: 'editor-title', text: title }),
-      h('div', { class: 'hint', text: `Training ${attribute}. Press Space, E or tap “Rep!” when the marker is in the green: centre for a perfect rep.` }),
-      h('div', { class: 'rep-bar' }, this.zoneEl, this.perfectEl, this.marker),
-      this.count,
+  constructor(readonly game: TrainGame, readonly kit: GymKitDef | null, title: string, what: string, private readonly onEnd: () => void, private readonly onCancel: () => void) {
+    this.stage = h('div', { class: `tg-stage tg-${game.kind}` });
+    this.count = h('div', { class: 'tg-count' });
+    this.flash = h('div', { class: 'tg-flash' });
+    const pad = h('div', { class: `tg-pad n${game.buttons.length}` },
+      ...game.buttons.map((b) => {
+        const btn = h('button', { class: `editor-btn tg-btn b-${b}${b === 'act' ? ' ok' : ''}`, 'aria-label': buttonLabel(game.kind, b), text: buttonLabel(game.kind, b) });
+        const down = (e: Event) => (e.preventDefault(), this.press(b));
+        const up = (e: Event) => (e.preventDefault(), this.release(b));
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+        return btn;
+      }));
+    const keys = h('div', { class: 'editor-keys tg-keys', text: game.buttons.map((b) => `${BTN[b].keys} ${buttonLabel(game.kind, b).toLowerCase()}`).join(' · ') + ' · Esc stop' });
+    this.el = h('div', { class: 'training-overlay tg' },
+      h('div', { class: 'tg-head' }, h('div', { class: 'editor-title', text: title }), this.count, h('button', { class: 'icon-btn tg-stop', 'aria-label': 'Stop', text: 'Stop', onclick: (e: Event) => (e.preventDefault(), this.stop()) })),
+      h('div', { class: 'hint tg-how', text: `${what}. ${game.how}` }),
+      this.stage,
       this.flash,
-      h('div', { class: 'editor-pad' }, hit, h('button', { class: 'editor-btn', text: 'Stop', onclick: (e: Event) => (e.preventDefault(), this.finish(true)) })),
+      pad,
+      keys,
     );
-    this.newRep();
+    this.build();
+    this.draw();
   }
 
-  private newRep(): void {
-    this.zone = 0.25 + Math.random() * 0.5;
-    this.repT = 0;
-    this.zoneEl.style.left = `${(this.zone - this.width / 2) * 100}%`;
-    this.zoneEl.style.width = `${this.width * 100}%`;
-    this.perfectEl.style.left = `${(this.zone - this.width / 6) * 100}%`;
-    this.perfectEl.style.width = `${(this.width / 3) * 100}%`;
-    this.count.textContent = `Rep ${Math.min(this.reps, this.grades.length + 1)} of ${this.reps}`;
+  /** Training XP for kit sessions (training/gym.ts finishSession). */
+  get grades() {
+    return this.game.grades;
   }
 
-  press(): void {
-    if (this.done || this.cooldown > 0) return;
-    const d = Math.abs(this.pos - this.zone);
-    const g: RepGrade = d <= this.width / 6 ? 'perfect' : d <= this.width / 2 ? 'good' : 'miss';
-    this.grade(g);
+  press(b: TrainButton): void {
+    if (this.held.has(b) || !this.game.buttons.includes(b)) return;
+    this.held.add(b);
+    this.el.querySelector(`.tg-btn[aria-label="${buttonLabel(this.game.kind, b)}"]`)?.classList.add('down');
+    this.game.press(b);
+    this.after();
   }
-
-  private grade(g: RepGrade): void {
-    this.grades.push(g);
-    this.flash.textContent = g === 'perfect' ? 'Perfect!' : g === 'good' ? 'Good' : 'Missed';
-    this.flash.className = `rep-flash ${g}`;
-    this.cooldown = 0.35;
-    if (this.grades.length >= this.reps) this.finish(false);
-    else this.newRep();
+  release(b: TrainButton): void {
+    if (!this.held.delete(b)) return;
+    this.el.querySelector(`.tg-btn[aria-label="${buttonLabel(this.game.kind, b)}"]`)?.classList.remove('down');
+    this.game.release(b);
+    this.after();
   }
 
   /** Call every frame. */
   update(dt: number): void {
-    if (this.done) return;
-    if (this.cooldown > 0) {
-      this.cooldown -= dt;
-      return;
-    }
-    this.pos += this.dirn * this.speed * dt;
-    if (this.pos > 1) {
-      this.pos = 1;
-      this.dirn = -1;
-    } else if (this.pos < 0) {
-      this.pos = 0;
-      this.dirn = 1;
-    }
-    this.marker.style.left = `${this.pos * 100}%`;
-    this.repT += dt;
-    if (this.repT > 3.2) this.grade('miss');
+    if (this.closed) return;
+    this.game.update(dt);
+    this.draw();
+    this.after();
   }
 
-  finish(stopped: boolean): void {
-    if (this.done) return;
-    this.done = true;
-    if (stopped && !this.grades.length) this.onCancel();
+  private closed = false;
+  stop(): void {
+    if (this.closed) return;
+    this.closed = true;
+    if (!this.game.grades.length) this.onCancel();
     else this.onEnd();
   }
-}
-
-// ---- the pad drill (fighting gyms) -----------------------------------------------------------------
-
-const KEY_LABEL: Record<string, string> = { lp: 'J', hp: 'I', lk: 'K', hk: 'L' };
-const BTN_NAME: Record<string, string> = { lp: 'Light punch', hp: 'Heavy punch', lk: 'Light kick', hk: 'Heavy kick' };
-
-/** Throw the shown combo, button by button, before the clock runs out. Three combos a drill. */
-export class DrillGame {
-  readonly el: HTMLElement;
-  readonly results: { len: number; clean: boolean }[] = [];
-  done = false;
-  private i = 0;
-  private step = 0;
-  private t = 0;
-  private mistake = false;
-  private seq: HTMLElement;
-  private clock: HTMLElement;
-  private flash: HTMLElement;
-
-  constructor(private readonly combos: DrillCombo[], title: string, private readonly onEnd: () => void) {
-    this.seq = h('div', { class: 'drill-seq' });
-    this.clock = h('div', { class: 'stat-bar drill-clock' }, h('i', {}));
-    this.flash = h('div', { class: 'rep-flash' });
-    const pad = h('div', { class: 'editor-pad' }, ...(['lp', 'hp', 'lk', 'hk'] as const).map((b) => h('button', { class: 'editor-btn', text: `${KEY_LABEL[b]} · ${BTN_NAME[b]}`, onclick: (e: Event) => (e.preventDefault(), this.input(b)) })));
-    this.el = h('div', { class: 'training-overlay' },
-      h('div', { class: 'editor-title', text: title }),
-      h('div', { class: 'hint', text: 'Throw the combination shown, in order, before the clock runs out (keys J, I, K, L or the buttons). These are the style’s real strings.' }),
-      this.seq, this.clock, this.flash, pad,
-      h('div', { class: 'editor-pad' }, h('button', { class: 'editor-btn', text: 'Stop', onclick: (e: Event) => (e.preventDefault(), this.end()) })),
-    );
-    this.show();
-  }
-
-  private get combo(): DrillCombo | undefined {
-    return this.combos[this.i];
-  }
-
-  private show(): void {
-    const c = this.combo;
-    if (!c) return this.end();
-    this.seq.replaceChildren(...c.buttons.map((b, k) => h('span', { class: `drill-step${k < this.step ? ' hit' : k === this.step ? ' next' : ''}`, text: `${KEY_LABEL[b]}  ${c.names[k]}` })));
-  }
-
-  /** A button pressed (key or tap). */
-  input(b: string): void {
-    const c = this.combo;
-    if (!c || this.done) return;
-    if (c.buttons[this.step] === b) {
-      this.step++;
-      if (this.step >= c.buttons.length) return this.next(true);
-    } else {
-      this.mistake = true;
-      this.flash.textContent = 'Wrong button: start that one again';
-      this.flash.className = 'rep-flash miss';
-      this.step = 0;
+  private after(): void {
+    const f = this.game.feedback;
+    if (f && f.n !== this.shown) {
+      this.shown = f.n;
+      this.flash.textContent = f.text;
+      this.flash.className = `tg-flash ${f.grade}`;
+      // Restart the pop.
+      void this.flash.offsetWidth;
+      this.flash.classList.add('pop');
     }
-    this.show();
+    if (this.game.done && !this.closed) {
+      this.closed = true;
+      // A moment to see the last rep.
+      setTimeout(() => this.onEnd(), 450);
+    }
   }
 
-  private next(clean: boolean): void {
-    const c = this.combo!;
-    this.results.push({ len: c.buttons.length, clean: clean && !this.mistake });
-    this.flash.textContent = clean && !this.mistake ? 'Clean!' : clean ? 'Done (messy)' : 'Too slow';
-    this.flash.className = `rep-flash ${clean && !this.mistake ? 'perfect' : 'good'}`;
-    this.i++;
-    this.step = 0;
-    this.t = 0;
-    this.mistake = false;
-    if (this.i >= this.combos.length) this.end();
-    else this.show();
+  // ---- the pictures ----
+
+  private part(name: string, cls: string, parent: HTMLElement = this.stage): HTMLElement {
+    const el = h('div', { class: cls });
+    parent.append(el);
+    this.parts[name] = el;
+    return el;
   }
 
-  update(dt: number): void {
-    if (this.done || !this.combo) return;
-    this.t += dt;
-    const limit = 2 + this.combo.buttons.length * 1.1;
-    (this.clock.firstChild as HTMLElement).style.width = `${Math.max(0, 100 - (this.t / limit) * 100)}%`;
-    if (this.t > limit) this.next(false);
+  private build(): void {
+    const k = this.game.kind;
+    if (k === 'lift') {
+      const col = this.part('col', 'tg-column');
+      this.part('band', 'tg-band', col);
+      this.part('weight', 'tg-weight', col);
+      this.part('label', 'tg-side', this.stage);
+    } else if (k === 'balance') {
+      const rig = this.part('rig', 'tg-rig');
+      this.part('level', 'tg-level', rig);
+      const bar = this.part('bar', 'tg-barbell', rig);
+      bar.append(h('i', { class: 'tg-plate l' }), h('i', { class: 'tg-plate r' }));
+      const col = this.part('col', 'tg-column thin');
+      this.part('weight', 'tg-fill', col);
+    } else if (k === 'zone') {
+      const dial = this.part('dial', 'tg-dial');
+      this.part('band', 'tg-band', dial);
+      this.part('needle', 'tg-needle', dial);
+      this.part('label', 'tg-side');
+      const prog = this.part('prog', 'tg-progress');
+      this.part('fill', 'tg-fill', prog);
+    } else if (k === 'power') {
+      const arc = this.part('arc', 'tg-swing');
+      this.part('sweet', 'tg-sweet', arc);
+      this.part('bag', 'tg-bag', arc);
+      this.part('you', 'tg-you', arc).textContent = 'YOU';
+      this.part('call', 'tg-call');
+    } else if (k === 'rhythm') {
+      const ring = this.part('ball', 'tg-ball');
+      ring.append(h('i', {}));
+      this.part('left', 'tg-hand l', this.stage).textContent = 'L';
+      this.part('right', 'tg-hand r', this.stage).textContent = 'R';
+    } else {
+      // A lane the steps run along to a line: footfalls on the belt, the circuit's moves, the coach's pads.
+      const lane = this.part('lane', 'tg-lane');
+      this.part('line', 'tg-line', lane);
+      if (k === 'circuit' || k === 'pads') this.part('label', 'tg-side');
+    }
   }
 
-  end(): void {
-    if (this.done) return;
-    this.done = true;
-    this.onEnd();
+  private draw(): void {
+    const g = this.game;
+    this.count.textContent = g instanceof PadGame ? `Combination ${g.repNo} of ${g.reps}` : `Rep ${g.repNo} of ${g.reps}`;
+    const p = this.parts;
+    if (g instanceof LiftGame) {
+      p.band.style.bottom = `${(g.target - g.width / 2) * 100}%`;
+      p.band.style.height = `${g.width * 100}%`;
+      p.weight.style.bottom = `${g.height * 100}%`;
+      p.label.textContent = g.lowering ? 'Lowering…' : g.holding ? 'Curling' : 'Ready';
+    } else if (g instanceof BalanceGame) {
+      p.bar.style.transform = `rotate(${g.tilt * 28}deg) translateY(${-g.lift * 36}px)`;
+      p.bar.classList.toggle('off', Math.abs(g.tilt) > g.level);
+      p.weight.style.height = `${g.lift * 100}%`;
+    } else if (g instanceof ZoneGame) {
+      p.band.style.left = `${(g.zone - g.width / 2) * 100}%`;
+      p.band.style.width = `${g.width * 100}%`;
+      p.needle.style.left = `${g.cadence * 100}%`;
+      p.needle.classList.toggle('in', Math.abs(g.cadence - g.zone) <= g.width / 2);
+      p.label.textContent = g.sprint ? 'Sprint' : 'Recover';
+      p.fill.style.width = `${g.progress * 100}%`;
+    } else if (g instanceof PowerGame) {
+      // Near you (left) when the swing is 1.
+      p.bag.style.left = `${((1 - g.swing) / 2) * 80 + 10}%`;
+      p.bag.classList.toggle('coming', g.coming);
+      p.sweet.style.width = `${(g.sweet / 2) * 80 + 4}%`;
+      p.call.textContent = g.call === 'lp' ? 'Jab' : 'Cross';
+    } else if (g instanceof RhythmGame) {
+      const live = g.beats.filter((b) => !b.hit && g.ahead(b) > -0.05);
+      const next = live[0];
+      const ring = p.ball.firstChild as HTMLElement;
+      const s = next ? 1 + Math.max(0, Math.min(1, g.ahead(next) / 0.6)) * 1.4 : 1;
+      ring.style.transform = `scale(${s})`;
+      ring.style.opacity = next ? '1' : '0';
+      p.left.classList.toggle('next', next?.button === 'left');
+      p.right.classList.toggle('next', next?.button === 'right');
+    } else {
+      this.drawLane(g as StrideGame | CircuitGame | PadGame);
+    }
+  }
+
+  private drawLane(g: StrideGame | CircuitGame | PadGame): void {
+    const lane = this.parts.lane;
+    const keep = new Set<object>();
+    for (const b of g.beats) {
+      const ahead = g.ahead(b);
+      if (ahead > LANE_AHEAD || ahead < -0.35) continue;
+      keep.add(b);
+      let el = this.notes.get(b);
+      if (!el) {
+        el = h('div', { class: `tg-note ${g.kind === 'stride' ? `foot ${b.button}` : g.kind === 'pads' ? 'pad' : 'arrow'}`, text: b.label });
+        lane.append(el);
+        this.notes.set(b, el);
+      }
+      // The line is 14% in from the left.
+      el.style.left = `${14 + (ahead / LANE_AHEAD) * 80}%`;
+      el.className = el.className.replace(/ (perfect|good|miss)$/, '') + (b.hit ? ` ${b.hit}` : '');
+    }
+    for (const [b, el] of this.notes) if (!keep.has(b)) (el.remove(), this.notes.delete(b));
+    if (this.parts.label) this.parts.label.textContent = g instanceof CircuitGame ? g.move.name : g instanceof PadGame ? g.combo.names.join(', ') : '';
   }
 }
 

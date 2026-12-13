@@ -515,6 +515,10 @@ export class Game {
     uiRoot.append(this.phone.el);
     this.ui.onHostEmpty = () => this.phone.hostEmptied();
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // Training games hold buttons down: they need to hear the key come back up.
+    window.addEventListener('keyup', (e) => {
+      if (this.state === 'training') this.trainingSession.trainingKey(e);
+    });
 
     // Audio can only start after a user gesture.
     const unlock = () => {

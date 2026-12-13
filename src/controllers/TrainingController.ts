@@ -9,7 +9,8 @@ import type { AreaId, Progress } from '../progress/Progress';
 import type { StyleId } from '../styles/StyleData';
 import { GYM_KIT, canTrain, finishSession, type TrainingActivity } from '../training/gym';
 import { FIGHT_GYMS, canDrill, drillSet, finishDrill, nextRankNeeds, styleRank, type FightGym } from '../training/styleGyms';
-import { DrillGame, RepGame } from '../ui/gymUI';
+import { kitGame, PadGame } from '../training/minigames';
+import { TRAIN_KEYS, TrainingScreen } from '../ui/gymUI';
 import type { World } from '../world/World';
 
 /** How long each exercise in a gym routine lasts before the next. */
@@ -43,7 +44,7 @@ export class TrainingController {
   update(dt: number): void {
     const sess = this.session;
     if (!sess) return;
-    sess.game.update(dt);
+    sess.screen.update(dt);
     const player = this.host.world()?.player;
     if (sess.routine && sess.routine.length > 1 && player) {
       sess.clock = (sess.clock ?? 0) + dt;
@@ -51,7 +52,7 @@ export class TrainingController {
     }
   }
 
-  private session: { game: RepGame | DrillGame; restore: { x: number; z: number; facing: 1 | -1 }; routine?: TrainingActivity[]; clock?: number } | null = null;
+  private session: { screen: TrainingScreen; restore: { x: number; z: number; facing: 1 | -1 }; routine?: TrainingActivity[]; clock?: number } | null = null;
 
   /** Use a piece of home gym kit: the rep timing game while your fighter does the work. */
   startGymSession(kitId: string): void {
@@ -71,11 +72,12 @@ export class TrainingController {
     f.facing = kit.use.facing;
     f.activity = kit.activity;
     const rank = p.save.upgrades[kit.trains];
-    const game = new RepGame(kit, kit.name, kit.attribute, rank, 10, () => this.endTraining(), () => this.endTraining());
-    this.session = { game, restore, routine: kit.routine, clock: 0 };
+    // The kit's own game (training/minigames.ts): a curl, a bar to keep level, the belt, the bike, the speed ball, the bag, the circuit.
+    const screen = new TrainingScreen(kitGame(kit.id, 10, rank), kit, kit.name, `Training ${kit.attribute}`, () => this.endTraining(), () => this.endTraining());
+    this.session = { screen, restore, routine: kit.routine, clock: 0 };
     this.host.setState('training');
     this.host.touchControls();
-    this.host.overlay(game.el);
+    this.host.overlay(screen.el);
   }
 
   private endTraining(): void {
@@ -84,23 +86,24 @@ export class TrainingController {
     const p = this.host.progress();
     if (!s || !w || !p) return;
     this.session = null;
-    s.game.el.remove();
+    s.screen.el.remove();
     const f = w.player;
     f.activity = null;
     f.pos = { x: s.restore.x, y: 0, z: s.restore.z };
     f.facing = s.restore.facing;
     this.host.backToPlay();
-    if (s.game instanceof RepGame) {
-      const kit = s.game.kit!;
-      const r = finishSession(p, kit.trains, kit.perRep, kit.fatigue, s.game.grades);
+    const game = s.screen.game;
+    if (!(game instanceof PadGame)) {
+      const kit = s.screen.kit!;
+      const r = finishSession(p, kit.trains, kit.perRep, kit.fatigue, game.grades);
       if (!r.ok) return;
-      const perfect = s.game.grades.filter((g) => g === 'perfect').length;
+      const perfect = game.grades.filter((g) => g === 'perfect').length;
       this.host.toast(`${kit.attribute}: +${r.xp} XP (${perfect} perfect)${r.rankedUp ? ` — RANK ${r.rank}!` : ` · ${r.toNext}/${r.needed} to rank ${r.rank + 1}`} · fatigue ${r.fatigue}%`, r.rankedUp ? 'cash' : 'item');
       // Rank ups change your stats: rebuild the fighter in place.
       if (r.rankedUp) this.host.enterArea(w.level.id as AreaId, 'start', { at: { x: f.pos.x, z: f.pos.z }, carry: w.carry() });
       else this.host.save();
     } else {
-      const g = s.game;
+      const g = game;
       const gymId = this.drillGym!;
       const gym = FIGHT_GYMS.find((x) => x.id === gymId)!;
       const style = this.drillStyle!;
@@ -136,23 +139,26 @@ export class TrainingController {
     f.activity = 'bag';
     this.drillGym = gymId;
     this.drillStyle = style;
-    const game = new DrillGame(combos, `${STYLES[style].name} pad drill`, () => this.endTraining());
-    this.session = { game, restore };
+    // Pad work: the coach holds up a pad for each strike of the style's real combinations.
+    const screen = new TrainingScreen(new PadGame(combos, styleRank(p, style)), null, `${STYLES[style].name} pads with ${gym.coach}`, 'Pad work', () => this.endTraining(), () => this.endTraining());
+    this.session = { screen, restore };
     this.host.setState('training');
-    this.host.overlay(game.el);
+    this.host.touchControls();
+    this.host.overlay(screen.el);
   }
 
+  /** Keys while training: held buttons are held (keydown and keyup both come here). */
   trainingKey(e: KeyboardEvent): void {
-    const g = this.session?.game;
-    if (!g) return;
-    const k = e.code;
-    if (k === 'Escape') g instanceof RepGame ? g.finish(true) : g.end();
-    else if (g instanceof RepGame && (k === 'Space' || k === 'KeyE' || k === 'KeyU' || k === 'Enter')) g.press();
-    else if (g instanceof DrillGame) {
-      const map: Record<string, string> = { KeyJ: 'lp', KeyI: 'hp', KeyK: 'lk', KeyL: 'hk' };
-      if (map[k]) g.input(map[k]);
-      else return;
-    } else return;
+    const sc = this.session?.screen;
+    if (!sc) return;
+    if (e.code === 'Escape') {
+      if (e.type === 'keydown') sc.stop();
+    } else {
+      const b = TRAIN_KEYS[e.code];
+      if (!b || !sc.game.buttons.includes(b)) return;
+      if (e.type === 'keyup') sc.release(b);
+      else if (!e.repeat) sc.press(b);
+    }
     e.preventDefault();
   }
 }
