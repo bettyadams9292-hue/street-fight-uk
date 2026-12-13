@@ -228,7 +228,7 @@ const DRIP: { at: number; name: string; xp: number }[] = [
   { at: 4, name: 'Dripping in it', xp: 0.04 },
 ];
 
-/** What you've got on from the jewellery box, as pieces and their finishes. */
+/** The jewellery you've got on, as pieces and their finishes. */
 export type WornJewels = { id: string; finish: FinishId }[];
 
 /** Each worn piece's buff, plus drip for wearing a lot of it. */

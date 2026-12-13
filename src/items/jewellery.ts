@@ -2,9 +2,9 @@
  * The jeweller's stock: rings, watches, necklaces, bracelets, earrings and teeth grills, as data.
  *
  * A product is a design (its shape, stones and character); a finish is the
- * metal it's made in, which sets the colour and the price. Every piece you buy
- * is yours for good: it lives in your jewellery box (the save), not in your
- * pockets, so it never takes an inventory slot and never gets lost in a fight.
+ * metal it's made in, which sets the colour and the price. Each design in each
+ * finish is an item (`jewelItemId`, made in items.ts): it goes in your pockets,
+ * your bag or the safe at home like anything else, and is worn in its own slot.
  *
  * Brand names are made up.
  */
@@ -217,11 +217,20 @@ export function lookOk(l: unknown): l is JewelLook {
   return !!d && d.finishes.includes(x.finish);
 }
 
+/** The item for one design in one finish (Leeko, 13 Dec 2026: jewellery is carried and stashed like anything else). */
+export function jewelItemId(design: string, finish: FinishId): string {
+  return `jw_${design}__${finish}`;
+}
+
+/** Every design in every finish, by its item id. */
+export const PIECE_ITEMS: Readonly<Record<string, JewelLook>> = Object.fromEntries(
+  LIST.flatMap((d) => d.finishes.map((f): [string, JewelLook] => [jewelItemId(d.id, f), { id: d.id, finish: f }])),
+);
+
 /**
  * Jewellery that turns up as loot (boss drops, things found): each one is a real piece from the jeweller's
- * range, so it goes in the jewellery box where you can wear it, and sells back like anything bought there.
- * Only stolen pieces stay in your pockets as hot goods for the pawn shop. The item's value in items.ts is
- * the piece's price, so both routes agree (tests/economy.test.ts checks).
+ * range, worn and sold back like anything bought there. The item's value in items.ts is the piece's price,
+ * so both routes agree (tests/economy.test.ts checks).
  */
 export const JEWEL_ITEMS: Readonly<Record<string, JewelLook>> = {
   watch_diver: { id: 'w_diamond_bezel', finish: 'steel' },
@@ -251,7 +260,12 @@ export const LEGACY_LOOKS: Readonly<Record<string, JewelLook>> = {
   earring_silver: { id: 'e_hoop_small', finish: 'silver' },
 };
 
-/** Any jewellery item (loot, a job's reward, a robbery, a stash) as the piece it is in the jewellery box. */
+/** Any jewellery item (the jeweller's, loot, a job's reward, a robbery, a stash) as the piece it's drawn as. */
 export function jewelOfItem(id: string): JewelLook | undefined {
-  return JEWEL_ITEMS[id] ?? LEGACY_LOOKS[id];
+  return PIECE_ITEMS[id] ?? JEWEL_ITEMS[id] ?? LEGACY_LOOKS[id];
+}
+
+/** One of the jeweller's own designs (his range, or loot from it): what he'll buy back. Not the high street's plain pieces. */
+export function jewellersPiece(id: string): JewelLook | undefined {
+  return PIECE_ITEMS[id] ?? JEWEL_ITEMS[id];
 }
