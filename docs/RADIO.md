@@ -37,7 +37,7 @@ The game's radio station and Leeko's music, on your phone (through CaliPods earb
 ## Add a song
 
 1. Put the mp3 in `public/audio/` as `song_<id>.mp3`.
-2. Add its cover: a square webp in `public/art/radio/<id>.webp`. `tools/radio/art.py` makes one from a street painting with the title set in (add a line to `COVERS` and run it).
+2. Add its cover: a square webp in `public/art/radio/<id>.webp`. Leeko's own covers go in with `python3 tools/radio/install_covers.py <unpacked folder>` (by title, from the pack's `manifest.json`; listed in `tools/radio/leeko_covers.txt`). Without one, `tools/radio/art.py` makes a stand-in from a street painting with the title set in (add a line to `COVERS` and run it; it never draws over Leeko's). The song gets release posters round town by itself (`src/render/songPosters.ts`).
 3. Add a line to `TRACKS` in `src/radio/library.ts`: id, title, artist, file, art, genre, explicit, and `radio: true` to put it in the station's rotation (it's in the phone's library either way).
 4. Run `python3 tools/radio/scan.py` (measures its length and loudness).
 5. `npx tsx tests/radio.test.ts` checks the file, cover and table.

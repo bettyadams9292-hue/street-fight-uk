@@ -14,6 +14,7 @@
  * Surfaces are the texture library's (render/materials/library.ts): Tiles011 walls, Tiles050 hall floor,
  * Concrete042A platform, Rocks022 ballast, Metal061A stainless and car bodies.
  */
+import { songAt, songPosterTexture, spotKey } from './songPosters';
 import * as THREE from 'three';
 import { surface } from './materials/library';
 import { mergeParts } from './mergeParts';
@@ -301,7 +302,9 @@ export function buildMetroStation(id: StationId, back: number): MetroView {
     plane(4.2, 0.62, x, 1.85, FAR_Z + 0.05, frieze);
     plane(1.45, 1.45, x + 5, 1.38, FAR_Z + 0.06, roundel);
     box(2.16, 1.46, 0.04, x + 2.2, 0.94 - 0.05, FAR_Z + 0.05, flat('#22262c', 0.5));
-    plane(2.0, 1.32, x + 2.2, 0.89, FAR_Z + 0.08, new THREE.MeshStandardMaterial({ map: posterTexture(ad++), roughness: 0.6 }));
+    // Every other frame a CaliLabs FM release poster (render/songPosters.ts), the rest the town's adverts.
+    const n = ad++;
+    plane(2.0, 1.32, x + 2.2, 0.89, FAR_Z + 0.08, new THREE.MeshStandardMaterial({ map: n % 2 ? songPosterTexture(songAt(spotKey(id, x, 5)), 'wide') : posterTexture(n >> 1), roughness: 0.6 }));
   }
   // Tunnel mouths at both ends of the platform, sized for the train: a horseshoe as wide as the trackbed (the
   // train is 2.6 m wide and stands 2.78 m above the platform, 3.9 m above the rails), with the dark of the tunnel
