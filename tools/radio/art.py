@@ -42,6 +42,17 @@ COVERS = [
     ('what_if_though', "DECCA: WHAT IF THOUGH", 'LEEKO', 'street-3.webp', 0.62),
     ('stack_ps_cut', "STACK P'S CUT", 'LEEKO', 'street-1.webp', 0.95),
     ('left_right_goodnight', "LEFT RIGHT GOODNIGHT", 'LEEKO', 'street-4.webp', 0.7),
+    # Leeko's next ten (13 Dec 2026).
+    ('brasil_to_the_toon', "BRASIL TO THE TOON", 'VINI X MAD DECCA', 'street-4.webp', 0.1),
+    ('international_business', "INTERNATIONAL BUSINESS", 'LEEKO', 'street-1.webp', 0.05),
+    ('white_boy_wasted', "WHITE BOY WASTED", 'LEEKO', 'street-3.webp', 0.4),
+    ('cash_is_king', "CASH IS KING (YORKSHIRE MIX)", 'DECCA', 'street-2.webp', 0.25),
+    ('fucking_fried_ii', "FUCKING FRIED II", 'LEEKO', 'street-4.webp', 0.72),
+    ('different_calibre', "DIFFERENT CALIBRE", 'LEEKO', 'street-1.webp', 0.95),
+    ('fucking_fried', "FUCKING FRIED", 'LEEKO', 'street-3.webp', 0.62),
+    ('swing_then', "SWING THEN", 'DECCA', 'street-2.webp', 0.75),
+    ('get_fcked', "GET F*CKED", 'LEEKO', 'street-4.webp', 0.35),
+    ('worldwide_squelch', "WORLDWIDE SQUELCH", 'LEEKO', 'street-1.webp', 0.55),
 ]
 
 def font(path, size):

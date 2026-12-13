@@ -55,6 +55,17 @@ export const TRACKS: readonly Track[] = [
   { id: 'what_if_though', title: "Decca: What If Though", artist: 'Leeko', file: '/audio/song_what_if_though.mp3', art: '/art/radio/what_if_though.webp', genre: 'UK rap', explicit: false, radio: true },
   { id: 'stack_ps_cut', title: "Stack P's Cut", artist: 'Leeko', file: '/audio/song_stack_ps_cut.mp3', art: '/art/radio/stack_ps_cut.webp', genre: 'Grime', explicit: false, radio: true },
   { id: 'left_right_goodnight', title: "Left Right Goodnight", artist: 'Leeko', file: '/audio/song_left_right_goodnight.mp3', art: '/art/radio/left_right_goodnight.webp', genre: 'Grime', explicit: false, radio: true },
+  // Leeko's next ten (13 Dec 2026). Titles and artists from the file names; genres and explicit flags are guesses: Leeko to check.
+  { id: 'brasil_to_the_toon', title: "Brasil to the Toon", artist: 'VINI x MAD DECCA', file: '/audio/song_brasil_to_the_toon.mp3', art: '/art/radio/brasil_to_the_toon.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'international_business', title: "International Business", artist: 'Leeko', file: '/audio/song_international_business.mp3', art: '/art/radio/international_business.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'white_boy_wasted', title: "White Boy Wasted", artist: 'Leeko', file: '/audio/song_white_boy_wasted.mp3', art: '/art/radio/white_boy_wasted.webp', genre: 'UK rap', explicit: true, radio: true },
+  { id: 'cash_is_king', title: "Cash Is King (Yorkshire Mix)", artist: 'DECCA', file: '/audio/song_cash_is_king.mp3', art: '/art/radio/cash_is_king.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'fucking_fried_ii', title: "Fucking Fried II", artist: 'Leeko', file: '/audio/song_fucking_fried_ii.mp3', art: '/art/radio/fucking_fried_ii.webp', genre: 'Grime', explicit: true, radio: true },
+  { id: 'different_calibre', title: "Different Calibre", artist: 'Leeko', file: '/audio/song_different_calibre.mp3', art: '/art/radio/different_calibre.webp', genre: 'Grime', explicit: false, radio: true },
+  { id: 'fucking_fried', title: "Fucking Fried", artist: 'Leeko', file: '/audio/song_fucking_fried.mp3', art: '/art/radio/fucking_fried.webp', genre: 'Grime', explicit: true, radio: true },
+  { id: 'swing_then', title: "Swing Then", artist: 'DECCA', file: '/audio/song_swing_then.mp3', art: '/art/radio/swing_then.webp', genre: 'UK rap', explicit: false, radio: true },
+  { id: 'get_fcked', title: "Get F*cked", artist: 'Leeko', file: '/audio/song_get_fcked.mp3', art: '/art/radio/get_fcked.webp', genre: 'Grime', explicit: true, radio: true },
+  { id: 'worldwide_squelch', title: "Worldwide Squelch", artist: 'Leeko', file: '/audio/song_worldwide_squelch.mp3', art: '/art/radio/worldwide_squelch.webp', genre: 'Grime', explicit: false, radio: true },
 ];
 
 export const TRACK: Readonly<Record<string, Track>> = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
