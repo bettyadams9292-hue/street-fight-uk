@@ -4375,3 +4375,89 @@ body.ffwd-on .hud, body.ffwd-on .touch-controls { visibility: hidden; }
 .pawn-jewel .pj-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pawn-jewel .pj-name span { font-size: 12px; opacity: 0.7; }
 .pawn-jewel .menu-btn { flex: none; min-width: 0; width: auto; padding: 6px 12px; }
+
+/* ---- Training games (ui/gymUI.ts TrainingScreen, training/minigames.ts) ---------------------------------------
+   One plate along the bottom: the title and rep count, a line of what to do, the game's own picture on a dark
+   gym floor, the word for the last rep, and the buttons it uses (hold ones stay lit while held). */
+.training-overlay.tg { width: min(600px, 96vw); gap: 6px; padding: 10px 14px 12px; }
+.tg-head { display: flex; align-items: center; gap: 10px; }
+.tg-head .editor-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-count { font-family: var(--head); font-weight: 700; font-size: 16px; color: var(--muted); white-space: nowrap; }
+.tg-stop { width: auto !important; padding: 0 12px; font-family: var(--head); font-weight: 700; font-size: 15px; }
+.tg-how { font-size: 12.5px; line-height: 1.35; }
+.tg-stage { position: relative; height: 112px; overflow: hidden; background: linear-gradient(180deg, #11151f, #0b0e15); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tg-side { position: absolute; right: 12px; top: 10px; font-family: var(--display); font-weight: 900; font-size: 20px; text-transform: uppercase; color: var(--sign-white); letter-spacing: 0.02em; text-align: right; max-width: 55%; }
+.tg-flash { min-height: 24px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 20px; text-transform: uppercase; color: var(--muted); }
+.tg-flash.perfect { color: var(--green); } .tg-flash.good { color: #f3c94a; } .tg-flash.miss { color: #ff7d7d; }
+.tg-flash.pop { animation: tg-pop 0.3s ease-out; }
+@keyframes tg-pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+.tg-pad { display: grid; gap: 6px; grid-template-columns: repeat(var(--n, 1), 1fr); }
+.tg-pad.n1 { --n: 1; } .tg-pad.n2 { --n: 2; } .tg-pad.n3 { --n: 3; } .tg-pad.n4 { --n: 4; }
+.tg-pad.n3 .tg-btn.ok { font-size: 17px; }
+.tg-btn { min-height: 52px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.tg-btn.down { transform: translateY(2px); background: linear-gradient(180deg, var(--accent), #a8232a); color: #fff; }
+.tg-btn.ok.down { background: linear-gradient(180deg, var(--green), #3e8f4a); }
+.tg-keys { text-align: center; font-size: 12px; }
+
+/* Columns: the dumbbell's way up (with the squeeze band), the barbell's drive. */
+.tg-column { position: absolute; left: 50%; top: 10px; bottom: 10px; width: 46px; margin-left: -23px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tg-column.thin { left: auto; right: 16px; width: 14px; margin: 0; }
+.tg-column .tg-band { position: absolute; left: -6px; right: -6px; background: rgba(111, 207, 122, 0.35); box-shadow: inset 0 0 0 2px var(--green); }
+.tg-weight { position: absolute; left: -10px; right: -10px; height: 12px; margin-bottom: -6px; background: linear-gradient(90deg, #555c6e 0 18%, #c9ccd6 18% 82%, #555c6e 82%); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.tg-lift .tg-side { left: 12px; right: auto; text-align: left; }
+.tg-fill { position: absolute; left: 0; bottom: 0; width: 100%; background: var(--green); }
+
+/* The barbell: plates on a bar that tips. Red when it's off level. */
+.tg-rig { position: absolute; left: 0; right: 40px; top: 0; bottom: 0; }
+.tg-level { position: absolute; left: 50%; bottom: 16px; width: 2px; height: 80px; margin-left: -1px; background: rgba(255, 255, 255, 0.2); }
+.tg-barbell { position: absolute; left: 12%; right: 12%; bottom: 30px; height: 6px; background: #c9ccd6; transform-origin: 50% 50%; transition: background 0.1s; }
+.tg-barbell.off { background: var(--accent); }
+.tg-plate { position: absolute; top: -16px; width: 12px; height: 38px; background: #2b2f3a; box-shadow: inset 0 0 0 2px #555c6e; }
+.tg-plate.l { left: 6px; } .tg-plate.r { right: 6px; }
+
+/* The bike's cadence: a dial with the interval's zone, and how far through it you are. */
+.tg-dial { position: absolute; left: 14px; right: 14px; top: 46px; height: 22px; background: linear-gradient(90deg, #2c3a5e, #5a2a35); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tg-dial .tg-band { position: absolute; top: -6px; bottom: -6px; background: rgba(111, 207, 122, 0.3); box-shadow: inset 0 0 0 2px var(--green); }
+.tg-needle { position: absolute; top: -12px; bottom: -12px; width: 4px; margin-left: -2px; background: var(--sign-white); }
+.tg-needle.in { background: var(--green); }
+.tg-zone .tg-side { left: 14px; right: auto; text-align: left; }
+.tg-progress { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 5px; background: rgba(255, 255, 255, 0.08); }
+
+/* The heavy bag: you on the left, the bag swinging out and back, the sweet spot at your end. */
+.tg-swing { position: absolute; left: 10px; right: 10px; top: 18px; bottom: 18px; }
+.tg-sweet { position: absolute; left: 6%; top: 0; bottom: 0; background: rgba(111, 207, 122, 0.22); box-shadow: inset 2px 0 0 var(--green); }
+.tg-you { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-family: var(--head); font-weight: 700; font-size: 13px; color: var(--muted); }
+.tg-bag { position: absolute; top: 4px; bottom: 4px; width: 34px; margin-left: -17px; background: linear-gradient(90deg, #3a1a1d, #8f2b31 45%, #3a1a1d); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5); border-radius: 12px; }
+.tg-bag.coming { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--sign-white); }
+.tg-call { position: absolute; right: 14px; top: 8px; font-family: var(--display); font-weight: 900; font-size: 28px; text-transform: uppercase; color: var(--accent); }
+
+/* The speed ball: its ring closes onto it; the hand it comes to is lit. */
+.tg-ball { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e0717a, #8f2b31 70%); }
+.tg-ball i { position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 3px var(--sign-white); }
+.tg-hand { position: absolute; top: 50%; width: 52px; height: 52px; margin-top: -26px; display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: 26px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tg-hand.l { left: 18%; } .tg-hand.r { right: 18%; }
+.tg-hand.next { color: #fff; background: var(--accent); box-shadow: none; }
+
+/* A lane: footfalls on the belt, the circuit's steps, the coach's pads, all running in to the line. */
+.tg-lane { position: absolute; left: 0; right: 0; top: 34px; bottom: 10px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 18px, transparent 18px 36px); }
+.tg-stride .tg-lane { top: 10px; }
+.tg-line { position: absolute; left: 14%; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--sign-white); }
+.tg-note { position: absolute; top: 50%; transform: translate(-50%, -50%); min-width: 40px; height: 40px; padding: 0 8px; display: grid; place-items: center; font-family: var(--head); font-weight: 700; font-size: 20px; color: #fff; background: var(--asphalt-3); box-shadow: inset 0 0 0 2px var(--line-strong); white-space: nowrap; }
+.tg-note.foot { width: 28px; min-width: 0; height: 44px; border-radius: 14px 14px 10px 10px; font-size: 15px; }
+.tg-note.foot.left { margin-top: -14px; } .tg-note.foot.right { margin-top: 14px; }
+.tg-note.pad { height: 46px; font-size: 16px; background: #8f2b31; border-radius: 50%/30%; }
+.tg-note.arrow { font-size: 24px; }
+.tg-note.perfect { background: var(--green); } .tg-note.good { background: #b88f22; } .tg-note.miss { background: #4a2328; color: #ff9d9d; }
+.tg-circuit .tg-side, .tg-pads .tg-side { top: 6px; font-size: 18px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .training-overlay.tg { bottom: calc(8px + var(--safe-b)); padding: 8px 12px 10px; gap: 4px; }
+  .tg-stage { height: 96px; }
+  .tg-how { font-size: 12px; }
+  .tg-btn { min-height: 46px; }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .tg-stage { height: 128px; }
+  .tg-btn { min-height: 58px; font-size: 17px; }
+}
+.tg-btn.b-up, .tg-btn.b-down, .tg-btn.b-left, .tg-btn.b-right, .tg-note.arrow { font-family: var(--ui); font-size: 24px; font-weight: 800; }
