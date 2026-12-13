@@ -1,3 +1,4 @@
+import { manhuntRefusal } from './progress/policeForce';
 import { waitScreen } from './ui/kitchenUI';
 import { fastForward, type FastForward } from './ui/fastForward';
 import { WaitRun, beginWait } from './world/waiting';
@@ -2269,6 +2270,8 @@ export class Game {
     const w = this.world;
     const p = this.progress;
     if (!w || !p) return;
+    const hunted = manhuntRefusal(p.manhunt, 'rest');
+    if (hunted) return this.hud.toast(hunted, 'warn');
     if (!p.pay(ROOM_PRICE)) return this.hud.toast(`Ray wants £${ROOM_PRICE} for the room. You haven’t got it.`, 'warn');
     const n = p.save.needs;
     const v = w.player.vitals;
@@ -2391,6 +2394,8 @@ export class Game {
     const p = this.progress;
     const w = this.world;
     if (!p || !w || !w.sitting) return;
+    const hunted = manhuntRefusal(p.manhunt, 'rest');
+    if (hunted) return this.hud.toast(hunted, 'warn');
     this.state = 'paused';
     this.touch.release();
     this.input.flush();

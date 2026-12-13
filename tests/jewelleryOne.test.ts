@@ -1,15 +1,17 @@
 /**
- * Jewellery is one thing (Leeko, 7 Dec 2026): every piece lives in the jewellery box however it came (bought,
- * found on the floor, a job's reward, mugged off someone, lifted in a robbery), is worn from the box, and can be
- * sold: clean pieces to the jeweller or the pawn shop, stolen ones to the pawn shop only. Old saves' loose and
- * worn jewellery items move into the box, still on if they were on.
+ * Jewellery is carried like anything else (Leeko, 13 Dec 2026; it had its own box from 7 Dec): every piece, however
+ * it came (bought, found on the floor, a job's reward, mugged off someone, lifted in a robbery), is an item in your
+ * pockets or bag, or the safe at home, and is worn in its own slot, where it takes no pocket. It can be sold: the
+ * jeweller's own pieces back to him if they're clean, anything to the pawn shop (stolen for less). Old saves' box
+ * empties into your pockets and the safe, still on if it was on.
  */
 import { defaultAppearance } from '../src/character/Appearance';
 import { createCharacter, emptyAllocation } from '../src/character/Character';
-import { newSave, Progress } from '../src/progress/Progress';
+import { newSave, Progress, sanitiseSave, type GameSave } from '../src/progress/Progress';
 import { ITEMS } from '../src/items/items';
-import { JEWEL_ITEMS, LEGACY_LOOKS, JEWELS, jewelBuyback, jewelOfItem } from '../src/items/jewellery';
-import { isWorn, pawnJewel, pawnJewelOffer, pieceName, sellJewel, wearJewel, wornLooks } from '../src/items/jewelleryBox';
+import { JEWEL_ITEMS, JEWEL_SLOT, LEGACY_LOOKS, JEWELS, jewelBuyback, jewelItemId, jewelOfItem } from '../src/items/jewellery';
+import { sellJewel, wornLooks } from '../src/items/jewelleryBox';
+import { pawnOffer } from '../src/items/shops';
 import { book, stolenValue } from '../src/world/custody';
 
 let passed = 0;
@@ -29,94 +31,116 @@ function assert(c: unknown, msg: string): asserts c {
 }
 const fresh = () => new Progress(newSave(createCharacter({ name: 'T', appearance: defaultAppearance(), background: 'estate_scrapper', allocated: emptyAllocation() })));
 const jewelIds = [...Object.keys(JEWEL_ITEMS), ...Object.keys(LEGACY_LOOKS)];
-const last = (p: Progress) => p.save.jewellery.owned[p.save.jewellery.owned.length - 1];
+const last = (p: Progress) => p.save.inventory[p.save.inventory.length - 1];
+const slotOf = (id: string) => JEWEL_SLOT[JEWELS[jewelOfItem(id)!.id].cat];
 
-console.log('Jewellery: one box');
+console.log('Jewellery: carried like anything else');
 
-test('every jewellery item, clean or stolen, goes in the box and never your pockets', () => {
+test('every jewellery item, clean or stolen, goes in your pockets and takes a slot', () => {
   for (const id of jewelIds) {
     for (const stolen of [false, true]) {
       const p = fresh();
-      const n = p.save.jewellery.owned.length;
+      const n = p.save.inventory.length;
       const left = p.giveItem(id, 1, stolen ? { stolen: true } : {});
       assert(!left, `${id}: nothing left over`);
-      assert(!p.save.inventory.some((x) => x.id === id), `${id}${stolen ? ' (stolen)' : ''}: not in your pockets`);
-      assert(p.save.jewellery.owned.length === n + 1, `${id}: one more in the box`);
-      const o = last(p);
-      assert(o.from === id && !!o.stolen === stolen && o.id === jewelOfItem(id)!.id, `${id}: the right piece, stolen ${stolen}`);
-      assert(pieceName(o) === ITEMS[id].name, `${id}: keeps its name`);
+      assert(p.save.inventory.length === n + 1 && last(p).id === id && !!last(p).stolen === stolen, `${id}${stolen ? ' (stolen)' : ''}: in your pockets`);
+      assert(ITEMS[id].wear?.slot === slotOf(id), `${id}: worn in its own slot`);
     }
   }
 });
 
-test('found or stolen, it can be worn, and it shows on you', () => {
+test('with no room in your pockets it stays where it is', () => {
   const p = fresh();
-  p.giveItem('chain_cuban', 1, { stolen: true });
-  const o = last(p);
-  assert(wearJewel(p, o.uid).ok && isWorn(p.save, o.uid), 'wearing a stolen chain');
-  assert(wornLooks(p.save).necklace?.id === JEWEL_ITEMS.chain_cuban.id, 'drawn on the character');
+  for (let i = 0; i < 99 && p.save.inventory.length < p.inventoryCap; i++) p.giveItem('w_bat');
+  const left = p.giveItem('ring_gold');
+  assert(left && left.id === 'ring_gold' && !p.save.inventory.some((x) => x.id === 'ring_gold'), 'left over, not squeezed in');
 });
 
-test('sold: clean to the jeweller or the pawn shop, stolen to the pawn shop only, never while worn', () => {
+test('found or stolen, it can be worn, it shows on you, and on it takes no slot', () => {
+  const p = fresh();
+  p.giveItem('chain_cuban', 1, { stolen: true });
+  const st = last(p);
+  const used = p.save.inventory.length;
+  assert(p.wear(st.uid).ok && p.save.worn.neck?.uid === st.uid, 'wearing a stolen chain');
+  assert(p.save.inventory.length === used - 1, 'its slot is free');
+  assert(wornLooks(p.save).necklace?.id === JEWEL_ITEMS.chain_cuban.id, 'drawn on the character');
+  assert(p.unwear('neck').ok && p.save.inventory.some((x) => x.uid === st.uid), 'off again, back in your pockets');
+});
+
+test('sold: his own clean pieces to the jeweller, anything to the pawn shop (stolen for less), never while worn', () => {
   const p = fresh();
   p.giveItem('ring_gold');
   const clean = last(p);
+  const look = jewelOfItem('ring_gold')!;
   const cash = p.save.cash.pocket;
   const r = sellJewel(p, clean.uid);
-  assert(r.ok && p.save.cash.pocket === cash + jewelBuyback(JEWELS[clean.id], clean.finish), 'the jeweller pays his buyback');
+  assert(r.ok && p.save.cash.pocket === cash + jewelBuyback(JEWELS[look.id], look.finish), 'the jeweller pays his buyback');
   p.giveItem('ring_gold', 1, { stolen: true });
   const hot = last(p);
   assert(!sellJewel(p, hot.uid).ok, 'the jeweller won’t touch a stolen ring');
-  assert(pawnJewelOffer(hot) < pawnJewelOffer({ ...hot, stolen: false }), 'hot gear fetches less at the pawn shop');
-  wearJewel(p, hot.uid);
-  assert(!pawnJewel(p, hot.uid).ok, 'not while it’s on');
-  p.save.jewellery.worn = {};
+  assert(pawnOffer(ITEMS.ring_gold, hot) < pawnOffer(ITEMS.ring_gold, { stolen: false }), 'hot gear fetches less at the pawn shop');
+  p.giveItem('ring_signet');
+  assert(!sellJewel(p, last(p).uid).ok, 'the high street’s signet ring isn’t his to buy back');
+  p.wear(hot.uid);
+  assert(!p.sell(hot.uid, 1, 10).ok, 'not while it’s on');
+  p.unwear('finger');
   const before = p.save.cash.pocket;
-  const sold = pawnJewel(p, hot.uid);
-  assert(sold.ok && p.save.cash.pocket === before + pawnJewelOffer(hot) && !p.save.jewellery.owned.some((o) => o.uid === hot.uid), 'the pawn shop buys it');
-  assert(p.save.pawn.itemsSold === 1, 'counted at the pawn shop');
+  const offer = pawnOffer(ITEMS.ring_gold, hot);
+  assert(p.sell(hot.uid, 1, offer).ok && p.save.cash.pocket === before + offer && !p.save.inventory.some((x) => x.uid === hot.uid), 'the pawn shop buys it');
 });
 
-test('booked in: stolen jewellery, worn or not, is taken with the rest; clean pieces stay', () => {
+test('a piece bought from the jeweller pawns for less than he pays back', () => {
+  const id = jewelItemId('n_cuban_8', 'gold18');
+  assert(pawnOffer(ITEMS[id], {}) < jewelBuyback(JEWELS.n_cuban_8, 'gold18'), 'the pawnbroker takes his cut');
+});
+
+test('booked in: stolen jewellery, carried or worn, is taken with the rest; clean pieces and the safe stay', () => {
   const p = fresh();
   p.giveItem('watch_gold', 1, { stolen: true });
   const hot = last(p);
-  wearJewel(p, hot.uid);
+  p.wear(hot.uid);
   p.giveItem('chain_cheap');
   const clean = last(p);
+  p.save.storage.push(p.newStack('ring_diamond', 1, { stolen: true }));
   assert(stolenValue(p) >= ITEMS.watch_gold.value, 'counted in what the stolen goods are worth');
   const b = book(p);
   assert(b.seized >= 1 && p.save.police.seized.some((x) => x.id === 'watch_gold' && x.stolen), 'in the property store as the watch it was');
-  assert(!p.save.jewellery.owned.some((o) => o.uid === hot.uid) && !p.save.jewellery.worn.watch, 'gone from the box and off your wrist');
-  assert(p.save.jewellery.owned.some((o) => o.uid === clean.uid), 'the clean chain stays');
+  assert(!p.save.worn.wrist, 'off your wrist');
+  assert(p.save.inventory.some((x) => x.uid === clean.uid), 'the clean chain stays');
+  assert(p.save.storage.some((x) => x.id === 'ring_diamond'), 'what’s in the safe at home stays');
 });
 
-test('a piece with stats of its own keeps them when worn from the box (Nan’s lucky chain)', () => {
+test('a piece with stats of its own keeps them when worn (Nan’s lucky chain)', () => {
   const p = fresh();
   p.wearNew('lucky_chain');
-  const o = p.save.jewellery.owned.find((x) => x.from === 'lucky_chain')!;
-  assert(o && p.save.jewellery.worn.necklace === o.uid && !p.save.worn.neck, 'on from the box, not the neck slot');
+  assert(p.save.worn.neck?.id === 'lucky_chain', 'on, in the neck slot');
   const mods: { id: string; add?: number }[] = [];
   const fake = { stats: { removeModifiersFrom() {}, addModifier(m: { id: string; add?: number }) { mods.push(m); }, maxPoise: 0 }, poise: 0 };
   p.applyModifiers(fake as never);
-  assert(mods.some((m) => m.id.startsWith('gear_jewel_necklace') && m.add === 3), '+3 Technique');
+  assert(mods.some((m) => m.id.startsWith('gear_neck') && m.add === 3), '+3 Technique');
 });
 
-test('old saves: jewellery items in pockets, the stash and worn in their slots move into the box, still on', () => {
+test('old saves: the jewellery box empties into your pockets and the safe, what was on still on, once', () => {
   const p0 = fresh();
   const s = p0.save;
-  s.inventory.push(p0.newStack('ring_signet'), p0.newStack('watch_diver', 1, { stolen: true }));
-  s.storage.push(p0.newStack('earring_silver'));
-  s.worn.neck = p0.newStack('chain_gold');
   s.worn.mouth = p0.newStack('mouthguard');
-  const p = new Progress(s);
-  assert(!p.save.inventory.some((x) => jewelOfItem(x.id)) && !p.save.storage.some((x) => jewelOfItem(x.id)), 'nothing loose');
-  assert(!p.save.worn.neck && p.save.worn.mouth?.id === 'mouthguard', 'the chain left its slot; the gumshield stays');
-  const chain = p.save.jewellery.owned.find((o) => o.from === 'chain_gold');
-  assert(chain && p.save.jewellery.worn.necklace === chain.uid, 'and is still on, from the box');
-  assert(p.save.jewellery.owned.find((o) => o.from === 'watch_diver')?.stolen, 'stolen stays stolen');
-  const again = new Progress(p.save);
-  assert(again.save.jewellery.owned.length === p.save.jewellery.owned.length, 'loading again changes nothing');
+  s.jewellery.owned.push(
+    { uid: 'j1', id: 'n_rope_3', finish: 'gold9', paid: 0, at: 0, from: 'chain_gold' },
+    { uid: 'j2', id: 'w_diamond_bezel', finish: 'steel', paid: 0, at: 0, from: 'watch_diver', stolen: true },
+    { uid: 'j3', id: 'r_halo', finish: 'white', paid: 1000, at: 0 },
+    { uid: 'j4', id: 'g_top6', finish: 'gold9', paid: 800, at: 0 },
+  );
+  s.jewellery.worn = { necklace: 'j1', grill: 'j4' };
+  for (let i = 0; i < 6; i++) s.storage.push(p0.newStack('w_bat'));
+  const p = new Progress(sanitiseSave(JSON.parse(JSON.stringify(s)) as GameSave)!);
+  assert(!p.save.jewellery.owned.length, 'the box is empty');
+  assert(p.save.worn.neck?.id === 'chain_gold', 'the chain is still on, as the item it came as');
+  assert(p.save.worn.mouth?.id === 'mouthguard', 'the gumshield stays in; the grill it shared the slot with comes out');
+  const all = [...p.save.inventory, ...p.save.storage];
+  assert(all.some((x) => x.id === 'watch_diver' && x.stolen), 'stolen stays stolen');
+  assert(all.some((x) => x.id === jewelItemId('r_halo', 'white')) && all.some((x) => x.id === jewelItemId('g_top6', 'gold9')), 'every piece kept');
+  const again = new Progress(sanitiseSave(JSON.parse(JSON.stringify(p.save)) as GameSave)!);
+  assert(JSON.stringify(again.save.inventory.map((x) => x.id)) === JSON.stringify(p.save.inventory.map((x) => x.id)), 'loading again changes nothing');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

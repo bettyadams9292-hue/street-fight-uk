@@ -14,6 +14,7 @@
  * No barriers: the hall is open to the platform, and you pay for a ride as you board (`payRide`: cash, then card).
  * Each station stays shuttered until its district's boss is beaten (`Station.opens` in travel/subway.ts).
  */
+import { manhuntRefusal } from '../progress/policeForce';
 import type { Progress, AreaId } from '../progress/Progress';
 import { STATIONS, fare, stationOf, type StationId } from './subway';
 
@@ -152,6 +153,8 @@ export function rideRefusal(p: Progress, from: StationId, to: StationId, v: Metr
   const b = STATIONS.find((s) => s.id === to);
   if (!a || !b) return 'That isn’t a station on the line.';
   if (from === to) return `You’re already at ${a.name}.`;
+  const hunted = manhuntRefusal(p.manhunt, 'ride');
+  if (hunted) return hunted;
   if (!p.has(a.opens)) return `${a.name} station is shut.`;
   if (!p.has(b.opens)) return `${b.name} is shuttered. It opens once its district is yours.`;
   if (!v || v.station !== from) return 'You’re not on the platform here.';

@@ -631,7 +631,7 @@ function grillPiece(d: JewelDef, look: JewelLook, archHalf: number, archDepth: n
 
 // ---- fitting them on ---------------------------------------------------------------------------
 
-/** What to draw: the jewellery box first; characters without one (bosses, NPCs) get plain pieces for their accessories. */
+/** What to draw: what's in your jewellery slots first; characters without one (bosses, NPCs) get plain pieces for their accessories. */
 export function looksFor(a: CharacterAppearance): Partial<Record<JewelCat, JewelLook>> {
   if (a.jewellery) return a.jewellery;
   const out: Partial<Record<JewelCat, JewelLook>> = {};

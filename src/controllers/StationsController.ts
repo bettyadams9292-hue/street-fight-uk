@@ -28,6 +28,7 @@ import type { Hud } from '../ui/Hud';
 import { barScreen, sofaScreen, tinScreen } from '../ui/hub';
 import { pawnScreen, storageScreen } from '../ui/inventoryUI';
 import { jewellerScreen } from '../ui/jewelleryUI';
+import { jewellersPiece } from '../items/jewellery';
 import { contactScreen, type JobActions } from '../ui/jobsUI';
 import type { Phone } from '../ui/phone/Phone';
 import { bikeShopScreen, blackjackScreen, carDealerScreen, carScreen, cashierScreen, computerScreen, furnitureShopScreen, garageBikeScreen, plannerScreen, rouletteScreen, slotsScreen } from '../ui/propertyUI';
@@ -275,7 +276,7 @@ export class StationsController {
           break;
         case 'jeweller_case':
         case 'jeweller_counter':
-          screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.jewellery.owned.length ? 'box' : station?.tab ?? 'ring', p.priceMult('jeweller'));
+          screen = jewellerScreen(p, close, saved, changed, id === 'jeweller_counter' && p.save.inventory.some((x) => jewellersPiece(x.id)) ? 'sell' : station?.tab ?? 'ring', p.priceMult('jeweller'));
           break;
         case 'agent_desk':
         case 'agent_window':

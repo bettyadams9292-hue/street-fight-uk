@@ -2,6 +2,7 @@ import type { Accessory, BottomStyle, ShoeStyle, TopStyle } from '../character/A
 import { clothingStats } from './gearBonus';
 import { WEAPONS, WEAPON_IDS, type WeaponId } from '../combat/Weapons';
 import type { AttributeName, DerivedStatName, FlatStatName } from '../stats/Stats';
+import { FINISHES, JEWEL_ITEMS, JEWEL_LIST, JEWEL_SLOT, JEWELS, jewelItemId, jewelPrice, type JewelCat } from './jewellery';
 
 /**
  * Every item in the game, as data. An item in the world (carried, stored,
@@ -29,7 +30,7 @@ export const RARITY_LABELS: Record<Rarity, string> = { common: 'Common', uncommo
 export type WearSlot = 'top' | 'bottoms' | 'shoes' | 'head' | 'face' | 'neck' | 'wrist' | 'bracelet' | 'ears' | 'earbuds' | 'hands' | 'finger' | 'waist' | 'mouth' | 'back';
 export const WEAR_SLOTS: WearSlot[] = ['back', 'top', 'bottoms', 'shoes', 'head', 'face', 'neck', 'wrist', 'bracelet', 'ears', 'earbuds', 'hands', 'finger', 'waist', 'mouth'];
 export const WEAR_SLOT_LABELS: Record<WearSlot, string> = {
-  top: 'Top', bottoms: 'Bottoms', shoes: 'Footwear', head: 'Head', face: 'Face', neck: 'Neck', wrist: 'Wrist', bracelet: 'Bracelet', ears: 'Ears', earbuds: 'Earbuds', hands: 'Hands', finger: 'Ring', waist: 'Belt', mouth: 'Gumshield', back: 'Bag',
+  top: 'Top', bottoms: 'Bottoms', shoes: 'Footwear', head: 'Head', face: 'Face', neck: 'Neck', wrist: 'Wrist', bracelet: 'Bracelet', ears: 'Ears', earbuds: 'Earbuds', hands: 'Hands', finger: 'Ring', waist: 'Belt', mouth: 'Mouth', back: 'Bag',
 };
 
 export interface ItemStat {
@@ -337,18 +338,18 @@ add({ id: 'first_aid', name: 'First aid kit', text: 'Bandages, wipes, the lot. P
 const val = (id: string, name: string, icon: IconKind, rarity: Rarity, value: number, colour: string, text: string, stack = 1) =>
   add({ id, name, text, category: 'valuable', rarity, value, stack, icon, colour });
 // jewellery
-val('watch_diver', 'Marchetti Diamond Bezel (steel)', 'watch', 'epic', 1920, '#c9ccd2', 'Steel case, a ring of diamonds round the dial. Goes in your jewellery box.');
-val('watch_gold', 'Kingsley Dress Watch (9ct gold)', 'watch', 'rare', 540, '#d4af37', 'Slim gold case, leather strap. Goes in your jewellery box.');
-val('watch_silver', 'Crane Oyster-style (steel)', 'watch', 'uncommon', 260, '#c9ccd2', 'Steel bracelet, black dial. Goes in your jewellery box.');
-val('watch_cheap', 'Kasio Digital (black)', 'watch', 'common', 30, '#2c2c31', 'Alarm, stopwatch, backlight. Goes in your jewellery box.', 3);
-val('chain_cuban', 'Cuban Link 8 mm (9ct gold)', 'chain', 'epic', 1600, '#d4af37', 'Thick gold Cuban links. Weighs a ton. Goes in your jewellery box.');
-val('chain_rope', 'Fine Rope Chain (9ct gold)', 'chain', 'rare', 260, '#d4af37', 'Twisted 3 mm rope that catches the light. Goes in your jewellery box.');
-val('chain_cheap', 'Box Chain (steel)', 'chain', 'common', 45, '#b9bdc4', 'Neat square links. Goes in your jewellery box.', 3);
-val('bracelet_gold', 'Curb Bracelet (9ct gold)', 'bracelet', 'rare', 200, '#d4af37', 'Chunky curb links. Goes in your jewellery box.');
-val('bracelet_silver', 'Curb Bracelet (silver)', 'bracelet', 'uncommon', 70, '#c9ccd2', 'Chunky silver links. Goes in your jewellery box.', 3);
-val('ring_gold', 'Kingsley Flat Band (9ct gold)', 'ring', 'uncommon', 220, '#d4af37', 'A wide flat gold band. Goes in your jewellery box.', 3);
-val('ring_diamond', 'Velloni Solitaire (white gold)', 'ring', 'epic', 2800, '#e8f4ff', 'One proper diamond on white gold. Goes in your jewellery box.');
-val('earrings_diamond', 'Diamond Studs (white gold)', 'earring', 'rare', 840, '#e8f4ff', 'A proper diamond in each ear. Goes in your jewellery box.');
+val('watch_diver', 'Marchetti Diamond Bezel (steel)', 'watch', 'epic', 1920, '#c9ccd2', 'Steel case, a ring of diamonds round the dial.');
+val('watch_gold', 'Kingsley Dress Watch (9ct gold)', 'watch', 'rare', 540, '#d4af37', 'Slim gold case, leather strap.');
+val('watch_silver', 'Crane Oyster-style (steel)', 'watch', 'uncommon', 260, '#c9ccd2', 'Steel bracelet, black dial.');
+val('watch_cheap', 'Kasio Digital (black)', 'watch', 'common', 30, '#2c2c31', 'Alarm, stopwatch, backlight.', 3);
+val('chain_cuban', 'Cuban Link 8 mm (9ct gold)', 'chain', 'epic', 1600, '#d4af37', 'Thick gold Cuban links. Weighs a ton.');
+val('chain_rope', 'Fine Rope Chain (9ct gold)', 'chain', 'rare', 260, '#d4af37', 'Twisted 3 mm rope that catches the light.');
+val('chain_cheap', 'Box Chain (steel)', 'chain', 'common', 45, '#b9bdc4', 'Neat square links.', 3);
+val('bracelet_gold', 'Curb Bracelet (9ct gold)', 'bracelet', 'rare', 200, '#d4af37', 'Chunky curb links.');
+val('bracelet_silver', 'Curb Bracelet (silver)', 'bracelet', 'uncommon', 70, '#c9ccd2', 'Chunky silver links.', 3);
+val('ring_gold', 'Kingsley Flat Band (9ct gold)', 'ring', 'uncommon', 220, '#d4af37', 'A wide flat gold band.', 3);
+val('ring_diamond', 'Velloni Solitaire (white gold)', 'ring', 'epic', 2800, '#e8f4ff', 'One proper diamond on white gold.');
+val('earrings_diamond', 'Diamond Studs (white gold)', 'earring', 'rare', 840, '#e8f4ff', 'A proper diamond in each ear.');
 // electronics
 val('phone_flagship', 'Flagship smartphone', 'phone', 'rare', 380, '#2a2d33', 'This year’s model, barely a scratch.');
 val('phone_cheap', 'Budget smartphone', 'phone', 'common', 35, '#3a3d44', 'Cracked screen. Still turns on.', 3);
@@ -438,6 +439,19 @@ for (const id of ITEMS_BOOST) {
   const d = defs.find((x) => x.id === id);
   if (d) d.boost = true;
 }
+// ---- jewellery ------------------------------------------------------------------------------------
+// The jeweller's range (items/jewellery.ts), each design in each finish, carried and stashed like anything else
+// and worn in its own slot: one ring, one watch, one chain, one bracelet, a pair of earrings, one grill.
+const JEWEL_ICON: Record<JewelCat, IconKind> = { ring: 'ring', watch: 'watch', necklace: 'chain', bracelet: 'bracelet', earring: 'earring', grill: 'gumshield' };
+for (const d of JEWEL_LIST)
+  for (const f of d.finishes)
+    add({ id: jewelItemId(d.id, f), name: `${d.name} (${FINISHES[f].name.toLowerCase()})`, text: `${d.spec}. ${d.blurb}`, category: 'accessory', rarity: d.rarity, value: jewelPrice(d, f), icon: JEWEL_ICON[d.cat], colour: FINISHES[f].metal, wear: { slot: JEWEL_SLOT[d.cat] } });
+// Loot jewellery is a piece from the same range: worn in the same slot.
+for (const [id, look] of Object.entries(JEWEL_ITEMS)) {
+  const d = defs.find((x) => x.id === id);
+  if (d) d.wear = { slot: JEWEL_SLOT[JEWELS[look.id].cat] };
+}
+
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
 // The title belt is won, not bought, and nobody will buy it off you.
 ITEMS.title_belt.unsellable = true;

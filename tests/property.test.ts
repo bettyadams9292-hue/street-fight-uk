@@ -7,8 +7,8 @@
 import { defaultAppearance } from '../src/character/Appearance';
 import { createCharacter, emptyAllocation } from '../src/character/Character';
 import { newSave, Progress, sanitiseSave, type GameSave } from '../src/progress/Progress';
-import { FINISHES, JEWEL_CATS, JEWEL_LIST, JEWELS, LEGACY_LOOKS, jewelBuyback, jewelPrice } from '../src/items/jewellery';
-import { buyJewel, isWorn, removeJewel, sellJewel, wearJewel, wornLooks } from '../src/items/jewelleryBox';
+import { FINISHES, JEWEL_CATS, JEWEL_LIST, JEWELS, LEGACY_LOOKS, jewelBuyback, jewelItemId, jewelPrice } from '../src/items/jewellery';
+import { buyJewel, jewelleryOwned, sellJewel, wornLooks } from '../src/items/jewelleryBox';
 import {
   MONTH,
   PROP_CATS,
@@ -104,42 +104,50 @@ test('plain shop items worn in the same spots draw as real pieces', () => {
 });
 
 console.log('Buying, wearing, selling back');
-test('buying takes pocket money first, then the bank, and records it', () => {
+// Jewellery is carried like anything else (Leeko, 13 Dec 2026): pockets and bag, the safe at home, worn in its slot.
+const pieces = (p: Progress, cat?: string) => jewelleryOwned(p.save).filter((x) => !cat || JEWELS[x.st.id.slice(3).split('__')[0]]?.cat === cat);
+test('buying takes pocket money first, then the bank, records it, and it goes in your pockets', () => {
   const p = fresh(1000, 100);
   const d = JEWELS.r_signet_oval;
   const price = jewelPrice(d, 'silver');
   const r = buyJewel(p, d.id, 'silver');
-  assert(r.ok, 'bought');
+  assert(r.ok && r.where === 'pocket', 'bought');
   assert(p.save.cash.pocket === Math.max(0, 100 - price) && p.save.cash.pocket + p.save.cash.bank === 1100 - price, 'paid right');
-  assert(p.save.jewellery.owned.length === 1, 'in the box');
+  assert(p.save.inventory.some((s) => s.id === jewelItemId(d.id, 'silver')), 'in the pockets');
   assert(p.save.finance.ledger.at(-1)?.amount === -price, 'on the statement');
-  assert(p.save.inventory.every((s) => !s.id.startsWith('r_')), 'not in the pockets');
+});
+test('bought with full pockets, it goes round to the safe at home', () => {
+  const p = fresh(100000);
+  for (let i = 0; i < 99 && p.save.inventory.length < p.inventoryCap; i++) p.giveItem('w_bat');
+  const r = buyJewel(p, 'r_halo', 'white');
+  assert(r.ok && r.where === 'storage' && p.save.storage.some((s) => s.id === jewelItemId('r_halo', 'white')), 'in the safe');
 });
 test('can’t afford it: told how much, nothing changes', () => {
   const p = fresh(10, 0);
   const r = buyJewel(p, 'w_iced', 'white');
   assert(!r.ok && /£/.test(r.reason), 'refused with a price');
-  assert(p.save.jewellery.owned.length === 0 && p.save.cash.bank === 10, 'unchanged');
+  assert(!pieces(p).length && p.save.cash.bank === 10, 'unchanged');
 });
 test('a metal it doesn’t come in is refused', () => {
   const p = fresh(100000);
   assert(!buyJewel(p, 'g_single', 'platinum').ok, 'refused');
 });
-test('own several of each kind, wear one of each, swap whenever', () => {
+test('own several of each kind, wear one of each, swap whenever; what’s on takes no slot', () => {
   const p = fresh(100000);
   const a = buyJewel(p, 'r_court_silver', 'silver').uid!;
   const b = buyJewel(p, 'r_halo', 'white').uid!;
   buyJewel(p, 'r_halo', 'rose');
-  assert(p.save.jewellery.owned.filter((o) => JEWELS[o.id].cat === 'ring').length === 3, 'three rings');
-  assert(wearJewel(p, a).ok && isWorn(p.save, a), 'wearing a');
-  assert(wearJewel(p, b).ok && isWorn(p.save, b) && !isWorn(p.save, a), 'swapped to b');
+  const used = p.save.inventory.length;
+  assert(pieces(p, 'ring').length === 3, 'three rings');
+  assert(p.wear(a).ok && p.save.worn.finger?.uid === a && p.save.inventory.length === used - 1, 'wearing a: off the slot');
+  assert(p.wear(b).ok && p.save.worn.finger?.uid === b && p.save.inventory.some((s) => s.uid === a) && p.save.inventory.length === used - 1, 'swapped to b, a back in the pockets');
   const w = buyJewel(p, 'w_chrono', 'steel').uid!;
-  wearJewel(p, w);
+  p.wear(w);
   const looks = wornLooks(p.save);
   assert(looks.ring?.id === 'r_halo' && looks.watch?.id === 'w_chrono', 'both on');
   const app = p.appearance();
   assert(app.jewellery?.ring?.finish === 'white' && app.accessories.includes('ring') && app.accessories.includes('watch'), 'on the character');
-  assert(removeJewel(p, 'ring').ok && !wornLooks(p.save).ring, 'took the ring off');
+  assert(p.unwear('finger').ok && !wornLooks(p.save).ring && p.save.inventory.some((s) => s.uid === b), 'took the ring off, into the pockets');
 });
 test('a grill takes the gumshield’s place, and the gumshield goes back in your pockets', () => {
   const p = fresh(100000);
@@ -147,38 +155,39 @@ test('a grill takes the gumshield’s place, and the gumshield goes back in your
   const gum = p.save.inventory.find((s) => s.id === 'mouthguard')!;
   assert(p.wear(gum.uid).ok && p.save.worn.mouth, 'gumshield in');
   const g = buyJewel(p, 'g_top6', 'gold9').uid!;
-  assert(wearJewel(p, g).ok, 'grill in');
-  assert(!p.save.worn.mouth && p.save.inventory.some((s) => s.id === 'mouthguard'), 'gumshield back in pockets');
+  assert(p.wear(g).ok && wornLooks(p.save).grill, 'grill in');
+  assert(p.save.inventory.some((s) => s.id === 'mouthguard'), 'gumshield back in pockets');
   // And back again: the gumshield takes the grill out.
   const again = p.save.inventory.find((s) => s.id === 'mouthguard')!;
-  assert(p.wear(again.uid).ok && !p.save.jewellery.worn.grill, 'gumshield replaces the grill');
+  assert(p.wear(again.uid).ok && !wornLooks(p.save).grill && p.save.inventory.some((s) => s.uid === g), 'gumshield replaces the grill');
 });
 test('selling back: 45%, not while it’s on, recorded', () => {
   const p = fresh(100000);
   const uid = buyJewel(p, 'n_cuban_8', 'gold18').uid!;
-  wearJewel(p, uid);
+  p.wear(uid);
   assert(!sellJewel(p, uid).ok, 'not while worn');
-  removeJewel(p, 'necklace');
+  p.unwear('neck');
   const before = p.save.cash.pocket;
   const r = sellJewel(p, uid);
   assert(r.ok && r.amount === jewelBuyback(JEWELS.n_cuban_8, 'gold18') && p.save.cash.pocket === before + r.amount, 'paid');
-  assert(!p.save.jewellery.owned.length, 'gone');
+  assert(!pieces(p).length, 'gone');
 });
 test('jewellery survives a save and reload, worn and all, and losing a fight doesn’t touch it', () => {
   const p = fresh(100000, 500);
   const uid = buyJewel(p, 'w_gold_president', 'gold18').uid!;
-  wearJewel(p, uid);
+  p.wear(uid);
   p.losePocket(1);
   const q = reload(p);
-  assert(q.save.jewellery.owned.length === 1 && q.save.jewellery.worn.watch === uid, 'kept');
+  assert(q.save.worn.wrist?.uid === uid, 'kept');
   assert(q.appearance().jewellery?.watch?.id === 'w_gold_president', 'still on');
 });
-test('a junk jewellery box in a save is cleaned up', () => {
+test('a junk jewellery box in an old save is cleaned up, its real pieces carried and the worn one still on', () => {
   const p = fresh();
-  (p.save as unknown as { jewellery: unknown }).jewellery = { owned: [{ uid: 'j1', id: 'nope', finish: 'gold9' }, { uid: 'j2', id: 'g_single', finish: 'platinum' }, { uid: 'j3', id: 'g_top6', finish: 'gold9' }], worn: { grill: 'j3', ring: 'j3' }, seq: -4 };
+  (p.save as unknown as { jewellery: unknown }).jewellery = { owned: [{ uid: 'j1', id: 'nope', finish: 'gold9' }, { uid: 'j2', id: 'g_single', finish: 'platinum' }, { uid: 'j3', id: 'g_top6', finish: 'gold9' }, { uid: 'j4', id: 'r_halo', finish: 'white' }], worn: { grill: 'j3', ring: 'j3' }, seq: -4 };
   const q = reload(p);
-  assert(q.save.jewellery.owned.length === 1 && q.save.jewellery.worn.grill === 'j3' && !q.save.jewellery.worn.ring, 'only the real grill');
-  assert(q.save.jewellery.seq > 3, 'next uid can’t clash');
+  assert(!q.save.jewellery.owned.length, 'the box is empty');
+  assert(wornLooks(q.save).grill?.id === 'g_top6' && !wornLooks(q.save).ring, 'only the real grill on');
+  assert(q.save.inventory.some((s) => s.id === jewelItemId('r_halo', 'white')), 'the ring is in the pockets');
 });
 
 console.log('The property market');
