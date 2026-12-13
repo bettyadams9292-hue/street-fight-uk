@@ -74,7 +74,7 @@ export class PoliceController {
    * off; a straight one adds bribery to your record and they come at you harder), come quietly (nicked, no
    * beating), or have it out.
    */
-  oldBill(count: number, lead: string, known: 'bent' | 'straight' | null): Screen {
+  oldBill(count: number, lead: string, known: 'bent' | 'straight' | null, manhunt = false): Screen {
     const w = this.host.world()!;
     const price = w.bungPrice();
     const resume = () => {
@@ -86,7 +86,11 @@ export class PoliceController {
     if (known === 'bent') lines.push({ text: `You know ${lead}: he took your money last time.` });
     else if (known === 'straight') lines.push({ text: `You know ${lead}: he knocked back a bung before. He\u2019ll do it again.` });
     else lines.push({ text: 'Some of them can be bought. You can\u2019t tell which till you try.' });
-    lines.push({ text: `A bung to look the other way: \u00a3${price}. If he\u2019s straight, that\u2019s bribery on your record and they come at you harder.` });
+    if (manhunt) {
+      // Every officer in Brack is after you: no bungs, and more keep coming till you're caught.
+      lines[1] = { text: 'Every officer in Brack is looking for you. Nobody\u2019s taking money now.' };
+      lines.push({ text: 'Put this lot down and more will come, wherever you go, till they\u2019ve got you.' });
+    } else lines.push({ text: `A bung to look the other way: \u00a3${price}. If he\u2019s straight, that\u2019s bribery on your record and they come at you harder.` });
     lines.push({ text: 'Come quietly and you\u2019re booked in without a beating. Have it out, and if they put you down you\u2019re nicked anyway.' });
     const buttons: { label: string; sub?: string; go: () => void }[] = [
       {
@@ -95,7 +99,8 @@ export class PoliceController {
         go: () => {
           const r = w.bung();
           resume();
-          if (r === 'broke') this.host.toast(`You haven\u2019t got \u00a3${price}. "Nice try."`, 'warn');
+          if (r === 'manhunt') this.host.toast('Nobody\u2019s taking money now. They want you.', 'warn');
+          else if (r === 'broke') this.host.toast(`You haven\u2019t got \u00a3${price}. "Nice try."`, 'warn');
           else if (r === 'taken') {
             this.host.toast(`${lead} pockets the \u00a3${price}. "Never saw you." Off they go.`, 'cash');
             this.host.save();
@@ -117,7 +122,8 @@ export class PoliceController {
       },
       { label: 'Have it out', sub: 'Fight your way out', go: resume },
     ];
-    const tones: ('cost' | 'calm' | 'danger')[] = ['cost', 'calm', 'danger'];
+    if (manhunt) buttons.shift();
+    const tones: ('cost' | 'calm' | 'danger')[] = manhunt ? ['calm', 'danger'] : ['cost', 'calm', 'danger'];
     return policeStop({
       lead,
       count,

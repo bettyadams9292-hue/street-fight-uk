@@ -423,6 +423,8 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
       ]),
       sec('Cooling off'),
       p('Heat dies down a little every time you move from one area to another. The police forget quickest and the gangs slowest. It fades twice as fast in the parts of town you’re not in, so the quickest way out is to lie low somewhere else. If the police are Hot on you somewhere, keep away for about eight trips and they’ll cool off.'),
+      sec('The police never run out'),
+      p('However hard you get, the officers who come for you are a step harder: they match what you can do and what you’re wearing, and the hotter you are, the bigger the step and the more of them there are. Get the police bar Red hot all the way anywhere and it’s a manhunt: every officer in Brack is looking for you. They find you wherever you go, home included, within seconds, and when you put one lot down the next lot arrives. No cabs, no car, no Metro, no bungs, and no sitting or sleeping it out. It ends when they catch you, and only then.'),
       p('Your basement grow is raided more often the hotter the police are anywhere in town.'),
     );
   }
