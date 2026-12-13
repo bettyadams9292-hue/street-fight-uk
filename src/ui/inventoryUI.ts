@@ -22,9 +22,6 @@ import { h } from './dom';
 import { icon, type IconName } from './icons';
 import { hotbarEmptyIcon, itemIconUrl } from './itemIcons';
 import type { Screen, UIManager } from './UIManager';
-import { jewelleryBoxPanel } from './jewelleryUI';
-import { isWorn, pawnJewel, pawnJewelOffer, pieceName } from '../items/jewelleryBox';
-import { FINISHES } from '../items/jewellery';
 import { cycleHotbar, HOTBAR_EMPTY_ICON, HOTBAR_LABELS, HOTBAR_SLOTS, hotbarChoices, hotbarView, setHotbar, slotFor } from '../items/hotbar';
 
 /**
@@ -45,7 +42,7 @@ export interface InventoryActions {
 }
 
 /** The inventory's tabs. Item data keeps its own categories; these group them the way players think. */
-type Filter = 'all' | 'weapons' | 'clothing' | 'equipment' | 'consumables' | 'materials' | 'valuables' | 'other' | 'jewellery';
+type Filter = 'all' | 'weapons' | 'clothing' | 'equipment' | 'consumables' | 'materials' | 'valuables' | 'other';
 const GROUPS: { id: Filter; label: string; icon: IconName }[] = [
   { id: 'all', label: 'All', icon: 'all' },
   { id: 'weapons', label: 'Weapons', icon: 'weapon' },
@@ -55,12 +52,10 @@ const GROUPS: { id: Filter; label: string; icon: IconName }[] = [
   { id: 'materials', label: 'Materials', icon: 'material' },
   { id: 'valuables', label: 'Valuables', icon: 'valuable' },
   { id: 'other', label: 'Other', icon: 'misc' },
-  // Not in your pockets at all: the jewellery box (always there, so it's easy to find).
-  { id: 'jewellery', label: 'Jewellery', icon: 'gem' },
 ];
 const MATERIALS = new Set<string>(MATERIAL_IDS);
 
-export function groupOf(d: ItemDef): Exclude<Filter, 'all' | 'jewellery'> {
+export function groupOf(d: ItemDef): Exclude<Filter, 'all'> {
   if (d.weapon || d.category === 'weapon') return 'weapons';
   if (d.id.startsWith('bag_')) return 'equipment';
   if (d.category === 'clothing' || d.category === 'accessory' || d.wear) return 'clothing';
@@ -192,7 +187,7 @@ function tabsRow(current: Filter, counts: Partial<Record<Filter, number>>, onPic
   return h(
     'div',
     { class: 'inv-tabs' },
-    ...GROUPS.filter((g) => g.id === 'all' || (g.id === 'jewellery' ? counts.jewellery !== undefined : counts[g.id] || g.id === current)).map((g) =>
+    ...GROUPS.filter((g) => g.id === 'all' || counts[g.id] || g.id === current).map((g) =>
       h(
         'button',
         { class: `inv-tab${g.id === current ? ' on' : ''}`, 'data-nav': true, 'data-grid': true, onclick: () => onPick(g.id) },
@@ -261,7 +256,6 @@ export function inventoryScreen(progress: Progress, ui: UIManager, actions: Inve
   let message = '';
   let bad = false;
   let confirmDrop: string | null = null;
-  const jewels = { sel: null as string | null };
 
   const say = (t: string, b = false) => {
     message = t;
@@ -436,20 +430,14 @@ export function inventoryScreen(progress: Progress, ui: UIManager, actions: Inve
         h('span', { class: `cap${used >= cap ? ' full' : ''}` }, h('i', { class: 'cap-bar' }, h('i', { style: `width:${Math.min(100, (used / cap) * 100)}%` })), `${used}/${cap} slots`),
         h('button', { class: 'icon-btn', 'aria-label': 'Close', title: 'Close (Esc / I)', onclick: close }, icon('close')),
       ),
-      h('div', { class: 'inv-tabs' },
-        h('button', { class: `inv-tab${filter !== 'jewellery' ? ' on' : ''}`, 'data-nav': true, 'data-grid': true, onclick: () => { filter = 'all'; selected = null; build(); } }, icon('bag'), h('span', { text: 'On you' })),
-        h('button', { class: `inv-tab${filter === 'jewellery' ? ' on' : ''}`, 'data-nav': true, 'data-grid': true, onclick: () => { filter = 'jewellery'; selected = null; build(); } }, icon('gem'), h('span', { text: 'Jewellery box' }), s.jewellery.owned.length ? h('span', { class: 'count', text: String(s.jewellery.owned.length) }) : null),
+      h('div', { class: 'inv-body' },
+        h('div', { class: 'inv-left' }, carryView),
+        h('div', { class: 'inv-right' }, detail, h('div', { class: `hub-msg${bad ? ' bad' : ''}`, text: message })),
       ),
-      filter === 'jewellery'
-        ? h('div', { class: 'inv-body jw-inv' }, jewelleryBoxPanel(progress, actions.changed, actions.changed, say, () => build(), jewels), h('div', { class: `hub-msg${bad ? ' bad' : ''}`, text: message }))
-        : h('div', { class: 'inv-body' },
-            h('div', { class: 'inv-left' }, carryView),
-            h('div', { class: 'inv-right' }, detail, h('div', { class: `hub-msg${bad ? ' bad' : ''}`, text: message })),
-          ),
-      ...(filter === 'jewellery' ? [] : [h('div', { class: 'panel-actions slim' },
+      h('div', { class: 'panel-actions slim' },
         h('span', { class: 'hint', text: 'Tap a slot to see it. Double-tap to use, hold or wear it.' }),
         menuButton(`Sort: ${SORTS.find((x) => x.id === sort)!.label}`, () => { sort = SORTS[(SORTS.findIndex((x) => x.id === sort) + 1) % SORTS.length].id; build(); }, undefined, 'quiet'),
-      )]),
+      ),
     );
     if (focusUid) ui.focusElement(el.querySelector('.inv-slot.selected, .inv-bagcard.selected') as HTMLElement | null);
     else ui.keepFocus();
@@ -572,32 +560,6 @@ export function pawnScreen(progress: Progress, ui: UIManager, changed: () => voi
     bad = b;
   };
   const sellable = () => progress.save.inventory.filter((x) => offerFor(x) > 0);
-  // Jewellery lives in the jewellery box, not your pockets: anything you're not wearing, stolen or not.
-  let confirmJewel: string | null = null;
-  const jewelRows = (): HTMLElement | null => {
-    const s = progress.save;
-    const pieces = s.jewellery.owned.filter((o) => !isWorn(s, o.uid)).sort((a, b) => pawnJewelOffer(b, mult) - pawnJewelOffer(a, mult));
-    const wornN = s.jewellery.owned.length - pieces.length;
-    if (!s.jewellery.owned.length) return null;
-    return h('div', { class: 'pawn-jewels' },
-      h('h4', { text: 'From your jewellery box' }),
-      pieces.length ? null : h('p', { class: 'hint', text: 'Everything in it is on you. Take a piece off to sell it.' }),
-      ...pieces.map((o) => {
-        const offer = pawnJewelOffer(o, mult);
-        const sure = confirmJewel === o.uid;
-        return h('div', { class: 'pawn-jewel' },
-          h('div', { class: 'pj-name' }, h('b', { text: pieceName(o) }), h('span', { text: `${FINISHES[o.finish].name}${o.stolen ? ' · stolen: knocked down' : ''}` })),
-          menuButton(sure ? `Sell for £${offer}: sure?` : `£${offer}`, () => {
-            if (!sure) { confirmJewel = o.uid; build(); return; }
-            const r = pawnJewel(progress, o.uid, mult);
-            confirmJewel = null;
-            if (r.ok) { say(`Sold the ${pieceName(o)} for £${r.amount}. "Lovely bit of tom."`); changed(); }
-            else say(r.reason, true);
-            build();
-          }, undefined, sure ? 'danger' : 'quiet'));
-      }),
-      wornN ? h('p', { class: 'hint', text: `${wornN} piece${wornN > 1 ? 's' : ''} on you: take ${wornN > 1 ? 'them' : 'it'} off in your jewellery box to sell.` }) : null);
-  };
 
   const build = (focusSel = false) => {
     const s = progress.save;
@@ -644,7 +606,7 @@ export function pawnScreen(progress: Progress, ui: UIManager, changed: () => voi
       h(
         'div',
         { class: 'inv-body' },
-        h('div', { class: 'inv-left' }, h('div', { class: 'item-grid' }, ...list.map((x) => itemTile(x, { selected: x.uid === selected, price: `£${offerFor(x)}`, onClick: () => { selected = x.uid; qty = 1; build(true); } }))), jewelRows()),
+        h('div', { class: 'inv-left' }, h('div', { class: 'item-grid' }, ...list.map((x) => itemTile(x, { selected: x.uid === selected, price: `£${offerFor(x)}`, onClick: () => { selected = x.uid; qty = 1; build(true); } })))),
         h('div', { class: 'inv-right' }, detail, h('div', { class: `hub-msg${bad ? ' bad' : ''}`, text: message })),
       ),
       h(

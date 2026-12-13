@@ -86,7 +86,7 @@ export interface CharacterAppearance {
   headColour?: string;
   /** Fine shaping from the creator's detail sliders (-1..1 each, see DETAIL_SLIDERS). Absent = average. */
   detail?: Partial<Record<DetailKey, number>>;
-  /** Jewellery on (rings, watch, chain, grill), from the jewellery box. Never stored with the character's own look. */
+  /** Jewellery on (rings, watch, chain, grill), from what's in your jewellery slots. Never stored with the character's own look. */
   jewellery?: Partial<Record<JewelCat, JewelLook>>;
 }
 

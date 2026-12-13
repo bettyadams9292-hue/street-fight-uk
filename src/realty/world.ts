@@ -62,7 +62,7 @@ export const JEWELLER: LevelDef = {
     { x: 15.6, y: 2.8, z: -0.4, colour: 0xffe8c8, intensity: 8, range: 7 },
   ],
   weather: 'indoors',
-  objective: 'Browse the cases, buy at the counter. Everything you buy goes in your jewellery box',
+  objective: 'Browse the cases, buy at the counter. What you buy goes in your pockets',
 };
 
 // ---- Wrongmove, estate agents (Meridian Financial, City Centre) ------------------------------------

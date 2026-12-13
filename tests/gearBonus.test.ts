@@ -10,7 +10,7 @@ import { LEVELS } from '../src/world/levels';
 import { World } from '../src/world/World';
 import { ITEMS, type ItemStat } from '../src/items/items';
 import { SHOP_STOCK } from '../src/items/shops';
-import { JEWELS } from '../src/items/jewellery';
+import { JEWEL_SLOT, JEWELS, jewelItemId } from '../src/items/jewellery';
 import { clothingStats, jewelBonus, outfitBuffs, tierOf, xpBonusOf, XP_BONUS_CAP } from '../src/items/gearBonus';
 
 let passed = 0;
@@ -98,8 +98,8 @@ test('jewellery: rarer pieces and better metals give more XP; a diamond more aga
 
 test('worn jewellery adds XP to what you earn, and the bonus is capped', () => {
   const p = fresh();
-  p.save.jewellery.owned.push({ uid: 'j1', id: 'r_champion', finish: 'gold18', paid: 0, at: 0 });
-  p.save.jewellery.worn.ring = 'j1';
+  // Jewellery is worn in its own slot, like anything else (13 Dec 2026).
+  p.save.worn.finger = p.newStack(jewelItemId('r_champion', 'gold18'));
   const bonus = p.xpBonus;
   assert(bonus > 0.1, `champion's ring: ${bonus}`);
   const before = p.save.xp;
@@ -117,10 +117,9 @@ test('jewellery buffs reach the fighter, and four or more pieces is drip', () =>
   const p = fresh();
   const f0 = fighter(p);
   const pieces = [['ring', 'r_signet_onyx', 'gold9'], ['watch', 'w_chrono', 'steel'], ['necklace', Object.values(JEWELS).find((d) => d.cat === 'necklace')!.id, ''], ['bracelet', 'b_curb', 'gold9']] as const;
-  pieces.forEach(([cat, id, fin], i) => {
+  pieces.forEach(([cat, id, fin]) => {
     const d = JEWELS[id];
-    p.save.jewellery.owned.push({ uid: `j${i}`, id, finish: (fin || d.finishes[0]) as never, paid: 0, at: 0 });
-    p.save.jewellery.worn[cat] = `j${i}`;
+    p.save.worn[JEWEL_SLOT[cat]] = p.newStack(jewelItemId(id, (fin || d.finishes[0]) as never));
   });
   const f1 = fighter(p);
   assert(f1.stats.damageMultiplier > f0.stats.damageMultiplier, 'ring: damage');
