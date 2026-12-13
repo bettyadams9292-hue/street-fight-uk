@@ -1,3 +1,4 @@
+import { MANHUNT_ARRIVE, MANHUNT_ON_SCENE } from '../progress/policeForce';
 import { optionalChance, payScale, scaledArchetype, scaledWave, storyStage, waveCap } from './encounterScale';
 import { greeting, repIn, tierOf } from '../progress/reputation';
 import { CELL } from './interiors';
@@ -7,7 +8,6 @@ import { atmOpen, bankOf } from '../money/atm';
 import { doorX } from '../city/doorSpots';
 import { BODY_RADIUS } from '../core/constants';
 import { BOSS_DAMAGE_TAKEN, ENEMY_DAMAGE_TAKEN, fightStrength, SECOND_WIND } from './fightTuning';
-import { jewelOfItem } from '../items/jewellery';
 import { ARCHETYPES, GRUNT_NAMES, NAMED_GRUNTS, archetypeAppearance, type Archetype, type ArchetypeId } from '../ai/archetypes';
 import { AttackTokens } from '../ai/AttackTokens';
 import { BOSSES, type BossDef, type BossPhase } from '../ai/bosses';
@@ -109,10 +109,10 @@ export interface WorldEvents {
   'encounter:wave': { id: string; wave: number; of: number };
   'encounter:cleared': { id: string; cash: number; xp: number; optional: boolean; secondWind?: boolean };
   'boss:phase': { boss: BossDef; phase: BossPhase };
-  /** `items`: what went in your pockets (or, for jewellery, your jewellery box); `worth`: what all the drops would sell for. */
+  /** `items`: what went in your pockets; `worth`: what all the drops would sell for. */
   'boss:defeated': { boss: BossDef; first: boolean; cash: number; xp: number; items: string[]; left: string[]; worth: number };
   cash: { amount: number };
-  'item:picked': { name: string; qty: number; rarity: string; stolen: boolean; jewel?: boolean };
+  'item:picked': { name: string; qty: number; rarity: string; stolen: boolean };
   'item:full': { name: string };
   'item:held': { name: string };
   searched: { label: string; found: string[] };
@@ -123,7 +123,7 @@ export interface WorldEvents {
   'gate:opened': { label: string };
   station: { id: StationDef['id']; station: StationDef };
   /** Officers turned up: the one you'd talk to, whether you know him (from a bung before), and whether there's time for a word. */
-  'police:arrive': { count: number; lead: string; known: 'bent' | 'straight' | null; talk: boolean };
+  'police:arrive': { count: number; lead: string; known: 'bent' | 'straight' | null; talk: boolean; more?: boolean; manhunt?: boolean };
   /** Kerrigan's tipped you off: the police are waiting here, and you've this long to clear off. */
   'police:tipoff': { seconds: number };
   'alarm': { shop: string };
@@ -1254,7 +1254,9 @@ export class World {
     // Heat: if you're wanted, the police might be waiting for you on the street.
     // Not down the Scrap Yard: the police don't know it's there.
     const street = !['home', 'shop', 'pawn', 'pub'].includes(level.theme) && level.id !== 'fight_club';
-    if (street && progress.save.heat >= 40 && this.lootRng.next() < progress.save.heat / 120) {
+    // A manhunt (progress/policeForce.ts): they find you anywhere, indoors and at home too, within seconds.
+    if (progress.manhunt && !progress.save.police.serving) this.cops.due = { at: SIM_HZ * MANHUNT_ARRIVE, count: MANHUNT_ON_SCENE };
+    else if (street && progress.save.heat >= 40 && this.lootRng.next() < progress.save.heat / 120) {
       // Kerrigan rings ahead: they'll be a while, and you know they're coming.
       const tipped = progress.save.police.contact;
       this.cops.due = { at: SIM_HZ * (tipped ? TIPOFF_SECONDS : 6), count: progress.save.heat >= 75 ? 3 : 2 };
@@ -2008,7 +2010,7 @@ export class World {
           if (over) {
             this.keepOnGround(over, e.boss!.pos.x + (i - 0.5) * 0.7, e.boss!.pos.z + 0.35);
             left.push(ITEMS[id].name);
-          } else items.push(`${ITEMS[id].name}${jewelOfItem(id) ? ' (in your jewellery box)' : ''}`);
+          } else items.push(ITEMS[id].name);
         });
       }
       this.pay(cash, xp);
@@ -2135,9 +2137,10 @@ export class World {
     };
   }
 
-  spawnEnemy(id: ArchetypeId, x: number, z: number, weapon?: WeaponId, name?: string, look?: CharacterAppearance): Fighter {
+  spawnEnemy(id: ArchetypeId, x: number, z: number, weapon?: WeaponId, name?: string, look?: CharacterAppearance, card?: Archetype): Fighter {
     ({ x, z } = this.freeSpot(x, z));
-    const a = this.toughened(ARCHETYPES[id], id);
+    // `card`: an archetype worked out for this one (police built against you, progress/policeForce.ts).
+    const a = card ?? this.toughened(ARCHETYPES[id], id);
     // Grunts get a first name (picked from their id, so the same fight names the same lads), with
     // their type under the bar; bosses and the rest keep the archetype's name.
     const named = NAMED_GRUNTS.has(id);
@@ -2355,7 +2358,7 @@ export class World {
    * Have a word: offer the lead officer a bung (world/Police.ts). 'taken', 'refused', or 'broke' (not enough
    * cash on you).
    */
-  bung(): 'taken' | 'refused' | 'broke' {
+  bung(): 'taken' | 'refused' | 'broke' | 'manhunt' {
     return this.cops.bung();
   }
 
@@ -2963,7 +2966,7 @@ export class World {
     if (left) this.items.splice(idx, 0, { ...g, stack: left });
     if (g.kept) this.keptTaken(uid, left);
     this.markPickupTaken(g);
-    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen, jewel: !!jewelOfItem(d.id) });
+    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen });
     if (left) this.events.emit('item:full', { name: d.name });
     return true;
   }

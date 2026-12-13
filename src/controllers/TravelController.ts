@@ -4,6 +4,7 @@
  * fares, cab stops), travel/onFoot.ts (ambushes) and property/parking.ts; this is the wiring between them and play.
  * Game hands it what it needs as a small host, so nothing here reaches into Game's own state.
  */
+import { manhuntRefusal } from '../progress/policeForce';
 import type { CommandFrame } from '../input/Commands';
 import { cabMiles, cabStop, nextExit, type TravelOption } from '../map/worldMap';
 import type { AreaId, Progress } from '../progress/Progress';
@@ -82,6 +83,12 @@ export class TravelController {
     // Off in a cab (from the map inside the phone): put the phone away first.
     h.putPhoneAway();
     // A ride home, a cab or a drive takes its time on the town's clock (world/clock.ts).
+    // A manhunt: on foot is the only way about (progress/policeForce.ts).
+    const hunted = opt.kind === 'walk' ? null : manhuntRefusal(p.manhunt, 'ride');
+    if (hunted) {
+      h.backToPlay();
+      return h.toast(hunted, 'warn');
+    }
     const ride = () => passMinutes(p, rideMinutes(opt.miles ?? cabMiles(w.level.id as AreaId, area, w.player.pos.x)));
     if (opt.kind === 'home') {
       ride();

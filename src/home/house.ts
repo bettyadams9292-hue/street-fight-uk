@@ -1,3 +1,4 @@
+import { manhuntRefusal } from '../progress/policeForce';
 import { emptyCommand, type CommandFrame } from '../input/Commands';
 import { ITEMS } from '../items/items';
 import { clockOf, passMinutes, sleepThrough, timeText } from '../world/clock';
@@ -108,7 +109,10 @@ export class HouseController {
         return this.sitAndEat();
       case 'tv':
         return this.watchTv();
-      case 'bed':
+      case 'bed': {
+        const hunted = manhuntRefusal(p.manhunt, 'rest');
+        if (hunted) return this.host.toast(hunted, 'warn');
+      }
         return this.host.panel((close) => choiceScreen('Bed', p, close, `Energy: ${needLabel('energy', p.save.needs.energy).label.toLowerCase()}. Sleeping moves the clock on, not your businesses: nothing you’re in the middle of is missed.`, [
           { name: 'Sleep', text: 'Wake up rested: full energy, training fatigue gone, injuries a level better, crew rested.', button: 'Sleep', go: () => (close(), this.bed('sleep', station)) },
           { name: 'Have a lie down', text: '+35 energy, takes the edge off fatigue, a bit of health back.', button: 'Lie down', go: () => (close(), this.bed('nap', station)) },

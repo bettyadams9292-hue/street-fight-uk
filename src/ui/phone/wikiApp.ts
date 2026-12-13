@@ -423,6 +423,8 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
       ]),
       sec('Cooling off'),
       p('Heat dies down a little every time you move from one area to another. The police forget quickest and the gangs slowest. It fades twice as fast in the parts of town you’re not in, so the quickest way out is to lie low somewhere else. If the police are Hot on you somewhere, keep away for about eight trips and they’ll cool off.'),
+      sec('The police never run out'),
+      p('However hard you get, the officers who come for you are a step harder: they match what you can do and what you’re wearing, and the hotter you are, the bigger the step and the more of them there are. Get the police bar Red hot all the way anywhere and it’s a manhunt: every officer in Brack is looking for you. They find you wherever you go, home included, within seconds, and when you put one lot down the next lot arrives. No cabs, no car, no Metro, no bungs, and no sitting or sleeping it out. It ends when they catch you, and only then.'),
       p('Your basement grow is raided more often the hotter the police are anywhere in town.'),
     );
   }
@@ -484,6 +486,6 @@ export function wikiApp(d: WikiDeps, page: WikiPage, go: (p: WikiPage) => void, 
     p('Four slots at the bottom of the screen (beside the stick on a phone): medical, food and drink, stamina, and a weapon. Press 1, 2, 3 or 4, hold Back and press X, Y, A or B on a controller, or tap the slot. They work in a fight too, with a moment between uses (never before drawing a weapon). The stamina slot takes boosters: energy drinks, gels, stamina shots and electrolyte drinks, ordered to the house from the home computer’s Supplements tab. Boosters are capped: 12 seconds between them, three in a fight and two against a boss (the slot shows how many you’ve got left); the count starts again after the fight.'),
     p('Each slot uses the next of its item from your pockets. When that runs out, the next suitable thing you’re carrying takes its place: the medical, food and drink or booster you’ve most of, or your best weapon. To choose, open Pockets and bag and tap a hotbar slot to move it on, or pick an item and put it on the hotbar.'),
     sec('Jewellery'),
-    p('Jewellery lives in its own box and never takes a pocket. Open Pockets and bag → Jewellery box and tap a part of you to choose what to wear there.'),
+    p('Rings, watches, chains, bracelets, earrings and grills are carried like anything else: each piece takes a slot in your pockets or bag, or sits in the safe at home. Tap one in Pockets and bag to put it on. A piece you’re wearing is on you, not in a slot (it shows under Wearing); take it off and it goes back in your pockets. One of each kind on at a time.'),
   );
 }

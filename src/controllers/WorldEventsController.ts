@@ -174,9 +174,9 @@ export class WorldEventsController {
         h.audio().coins();
         h.hud().toast(`+\u00a3${amount}`, 'cash');
       }),
-      ev.on('item:picked', ({ name, qty, rarity, stolen, jewel }) => {
+      ev.on('item:picked', ({ name, qty, rarity, stolen }) => {
         h.audio().uiConfirm();
-        h.hud().toast(`${name}${qty > 1 ? ` \u00d7${qty}` : ''}${stolen ? ' (stolen)' : ''}${jewel ? ': in your jewellery box' : ''}`, 'item', RARITY_COLOURS[rarity as keyof typeof RARITY_COLOURS]);
+        h.hud().toast(`${name}${qty > 1 ? ` \u00d7${qty}` : ''}${stolen ? ' (stolen)' : ''}`, 'item', RARITY_COLOURS[rarity as keyof typeof RARITY_COLOURS]);
         h.save();
       }),
       ev.on('item:held', ({ name }) => {
@@ -220,8 +220,13 @@ export class WorldEventsController {
         h.hud().notify('ALARM!', 'warn');
         h.hud().toast('The alarm\u2019s going. Police on their way: get out or get ready.', 'warn');
       }),
-      ev.on('police:arrive', ({ count, lead, known, talk }) => {
-        h.hud().notify('POLICE!', 'big');
+      ev.on('police:arrive', ({ count, lead, known, talk, more, manhunt }) => {
+        if (more) {
+          // A manhunt's next lot (progress/policeForce.ts).
+          h.hud().toast(`${count} more officers. They won\u2019t stop till they\u2019ve got you.`, 'warn');
+          return;
+        }
+        h.hud().notify(manhunt ? 'MANHUNT' : 'POLICE!', 'big');
         if (!talk) {
           h.hud().toast(`${count} officers. If they put you down, you\u2019re nicked: stolen gear seized and a fine.`, 'warn');
           return;
@@ -230,7 +235,7 @@ export class WorldEventsController {
         h.later(0.5, () => {
             if (!h.world()?.policeActive) return;
             h.pausePlay();
-            h.ui().replaceAll(h.police().oldBill(count, lead, known));
+            h.ui().replaceAll(h.police().oldBill(count, lead, known, manhunt));
           });
       }),
       ev.on('police:tipoff', ({ seconds }) => {
