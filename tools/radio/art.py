@@ -132,7 +132,11 @@ def logo(S=512):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
+    # Songs with Leeko's own cover (tools/radio/install_covers.py) are left as they are.
+    keep_path = os.path.join(ROOT, 'tools/radio/leeko_covers.txt')
+    keep = set(open(keep_path).read().split()) if os.path.exists(keep_path) else set()
     for c in COVERS:
-        cover(*c)
+        if c[0] not in keep:
+            cover(*c)
     logo()
-    print('wrote', len(COVERS), 'covers, the logo and the app icon')
+    print('wrote', sum(c[0] not in keep for c in COVERS), 'covers (Leeko drew', len(keep), 'himself), the logo and the app icon')

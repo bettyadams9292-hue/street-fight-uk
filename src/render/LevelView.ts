@@ -1,4 +1,5 @@
 import type { PropKit } from './props/built/kit';
+import { orSongPoster, songAt, songPosterTexture, songSpot, spotKey } from './songPosters';
 import { buildHomeProp } from './props/built/home';
 import { buildPropertyProp } from './props/built/property';
 import { buildStreetProp } from './props/built/street';
@@ -403,6 +404,7 @@ export class LevelView {
       yield;
       yield* this.buildApproved(this.street.approved);
       yield;
+      this.flyposters();
       this.backdrop();
       if (this.street.backs.length) {
         yield;
@@ -545,6 +547,23 @@ export class LevelView {
       if (a.scale) s = a.scale;
       return { id: a.id, x: a.x, y: a.y - box.min.y * s[1], z: a.z, ry: a.ry, s, recolour: a.recolour };
     });
+    // Bus shelters carry a lit ad panel on the back glazing of one bay: a CaliLabs FM release poster
+    // (render/songPosters.ts), like a real shelter's six-sheet. Its own mesh, not baked, so the cover can land late.
+    for (const c of copies) {
+      if (c.id !== 'busShelter') continue;
+      const k: [number, number, number] = Array.isArray(c.s) ? c.s : [c.s ?? 1, c.s ?? 1, c.s ?? 1];
+      const tex = songPosterTexture(songAt(spotKey(this.level.id, c.x, 1)), 'tall');
+      const panel = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.04, 1.44),
+        new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.35 }),
+      );
+      const local = new THREE.Vector3(0.76 * k[0], 1.24 * k[1] + c.y, -0.43 * k[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), c.ry);
+      panel.position.set(c.x + local.x, local.y, c.z + local.z);
+      panel.rotation.y = c.ry;
+      panel.scale.set(k[0], k[1], 1);
+      panel.name = 'shelter-poster';
+      this.group.add(panel);
+    }
     const out = copies.filter((_, i) => !list[i].indoor);
     const inside = copies.filter((_, i) => list[i].indoor);
     if (out.length) this.group.add(yield* bakeApprovedSteps(out, { shadows: true, name: 'approved-street' }));
@@ -1563,7 +1582,7 @@ export class LevelView {
       const t = signTexture(f.label ?? 'KIRKGATE', '#1a2a6a', '#ffffff', { w: 512, h: 96 });
       this.panel(1.6, 0.3, x, 2.1, new THREE.MeshStandardMaterial({ map: t }), 0.1);
       this.box(2.4, 1.4, 0.05, x + 5, 1.9, this.back + 0.04, this.mat('#222', 0.5), false);
-      this.panel(2.2, 1.2, x + 5, 1.9, new THREE.MeshStandardMaterial({ map: posterTexture(this.rnd), roughness: 0.9, color: 0x8a8070 }), 0.08);
+      this.panel(2.2, 1.2, x + 5, 1.9, new THREE.MeshStandardMaterial({ map: orSongPoster(posterTexture(this.rnd), spotKey(this.level.id, x, 4), 'wide', 0.6), roughness: 0.9, color: 0x8a8070 }), 0.08);
     }
   }
 
@@ -2538,8 +2557,28 @@ export class LevelView {
     // Plywood boards plastered in posters.
     this.box(w, 2.6, 0.08, cx, 1.3, this.back + 0.04, this.mat('#a88a5e', 0.95));
     for (let x = f.x0 + 0.6; x < f.x1 - 0.6; x += 0.8 + this.rnd() * 1.4) {
-      const p = this.panel(0.62, 0.86, x, 1.0 + this.rnd() * 0.8, new THREE.MeshStandardMaterial({ map: posterTexture(this.rnd), roughness: 0.9 }), 0.1 + this.rnd() * 0.01);
+      // Flyposted: about half are CaliLabs FM release posters (render/songPosters.ts).
+      const fly = orSongPoster(posterTexture(this.rnd), spotKey(this.level.id, x, 2), 'tall', 0.5);
+      const p = this.panel(0.62, 0.86, x, 1.0 + this.rnd() * 0.8, new THREE.MeshStandardMaterial({ map: fly, roughness: 0.9 }), 0.1 + this.rnd() * 0.01);
       p.rotation.z = (this.rnd() - 0.5) * 0.08;
+    }
+  }
+
+  /**
+   * Kit streets: the building-site hoardings flyposted like real ones, mostly with CaliLabs FM release posters
+   * (render/songPosters.ts) and a few of the town's own flyers, in rows and overlapping, each a touch skew. Spots
+   * and songs come from the place, not the level's dice, so nothing else on the street moves.
+   */
+  private flyposters(): void {
+    const tilt = seeded(Math.round(Math.abs(spotKey(this.level.id, 0)) * 13) + 7);
+    for (const f of this.level.facades) {
+      if (f.kind !== 'hoarding') continue;
+      for (let x = f.x0 + 0.7, n = 0; x < f.x1 - 0.6; x += 0.66 + tilt() * 0.5, n++) {
+        const key = spotKey(this.level.id, x, 2);
+        const tex = songSpot(key, 0.7) ? songPosterTexture(songAt(key), 'tall') : posterTexture(tilt);
+        const p = this.panel(0.62, 0.86, x, 1.05 + (n % 2) * 0.55 + tilt() * 0.12, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), 0.03 + (n % 3) * 0.004);
+        p.rotation.z = (tilt() - 0.5) * 0.08;
+      }
     }
   }
 
@@ -2552,7 +2591,8 @@ export class LevelView {
     this.box(w, 0.18, 0.04, cx, 1.1, this.back + 0.03, this.mat('#1d4a7a', 0.4), false);
     for (let x = f.x0 + 3; x < f.x1 - 2; x += 7) {
       this.box(2.0, 1.3, 0.06, x, 1.95, this.back + 0.04, this.mat('#222', 0.4, 0.6), false);
-      this.panel(1.85, 1.15, x, 1.95, new THREE.MeshStandardMaterial({ map: posterTexture(this.rnd), emissive: 0xffffff, emissiveIntensity: 0.15, roughness: 0.5 }), 0.08);
+      const ad = orSongPoster(posterTexture(this.rnd), spotKey(this.level.id, x, 3), 'wide', 0.6);
+      this.panel(1.85, 1.15, x, 1.95, new THREE.MeshStandardMaterial({ map: ad, emissive: 0xffffff, emissiveMap: ad, emissiveIntensity: 0.15, roughness: 0.5 }), 0.08);
     }
   }
 

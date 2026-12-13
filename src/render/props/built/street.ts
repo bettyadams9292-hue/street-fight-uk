@@ -3,6 +3,7 @@
  * Moved out of LevelView.buildProp unchanged; LevelView hands each builder its helpers (`view`, a PropKit) and the prop
  * being built. Each builder answers whether the kind was one of its own.
  */
+import { orSongPoster, spotKey } from '../../songPosters';
 import * as THREE from 'three';
 import { bankOf } from '../../../money/atm';
 import { concreteTexture, corrugatedTexture, posterTexture, signTexture } from '../../levelTextures';
@@ -65,7 +66,9 @@ export function buildStreetProp(view: PropKit, { p, g, W, D, hx, hz, c, B, C }: 
         B(W, 0.08, D + 0.5, 0, 2.42, 0.2, steel);
         const glass = new THREE.MeshStandardMaterial({ color: 0x9ab0c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.25 });
         B(W - 0.1, 2.0, 0.03, 0, 1.2, -D / 2 + 0.05, glass, false);
-        B(1.2, 1.7, 0.06, W / 2 - 0.7, 1.3, -D / 2 + 0.09, new THREE.MeshStandardMaterial({ map: posterTexture(view.rnd), emissive: 0xffffff, emissiveIntensity: 0.5 }), false);
+        // The ad panel: mostly a CaliLabs FM release poster (render/songPosters.ts).
+        const ad = orSongPoster(posterTexture(view.rnd), spotKey(view.level.id, p.x, 1), 'tall', 0.85);
+        B(1.2, 1.7, 0.06, W / 2 - 0.7, 1.3, -D / 2 + 0.09, new THREE.MeshStandardMaterial({ map: ad, emissive: 0xffffff, emissiveMap: ad, emissiveIntensity: 0.5 }), false);
         B(1.6, 0.06, 0.3, -0.4, 0.55, -D / 2 + 0.25, steel);
         break;
       }
