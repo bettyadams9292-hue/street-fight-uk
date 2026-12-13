@@ -12,6 +12,7 @@ import { stationOf, type StationId as MetroStop } from '../travel/subway';
 import { glassLettering } from './brandArt';
 import { advanceWork, DISTRICT_BUILD_BUDGET_MS } from '../performance/FrameBudget';
 import * as THREE from 'three';
+import { backThenFrontAll } from './twoSided';
 import { doorX } from '../city/doorSpots';
 import type { Daylight } from '../world/daylight';
 import { clockOf } from '../world/clock';
@@ -45,8 +46,8 @@ import { EQUIPMENT } from '../business/catalogue';
 import { CARS, FINISHES, FURNITURE } from '../property/catalogue';
 import { themeProfile } from './themes';
 import { kitStreet, planStreet, type ApprovedPlacement, type ShopDoor, type ShopGood, type StreetPlan } from '../city/street';
-import { bakeApprovedSteps, prototype, type ApprovedCopy } from './approved/prototype';
-import { bakeStatic } from './bakeStatic';
+import { bakeApprovedSteps, prototype, prototypeReady, type ApprovedCopy } from './approved/prototype';
+import { bakeStatic, bakeStaticSteps } from './bakeStatic';
 import { buildKitStreetSteps, kitFloor, kitPiece, kitWall, polyKitReady, type KitFloor, type KitStreetView } from './kit/PolyKit';
 import { exitLocked, type World } from '../world/World';
 import { isSubwayStairs, SUBWAY_GAP } from '../world/strip';
@@ -155,6 +156,13 @@ export class LevelView {
   private readonly lightRig = new THREE.Group();
   /** Street lamps of a kit street: the renderer lights the nearest few from one shared pool, so walking between districts never changes how many lights the shaders are built for. */
   readonly lampSpecs: { x: number; y: number; z: number; colour: number; intensity: number; range: number }[] = [];
+  /**
+   * On a street, its other lights (the glow from across the road, the light down a subway stairwell): kept hidden and
+   * lit through the renderer's fixed set (GameRenderer.extraPool), so the number of lights in the scene never changes
+   * as districts come and go. Every material's shader is built for a number of lights: one district more or less
+   * used to rebuild them all, a freeze of a second or more the first time.
+   */
+  readonly pooledLights: THREE.PointLight[] = [];
   private seamBlocks: { exit: ExitDef; group: THREE.Object3D }[] = [];
   /** Shutters pulled down over the doors of places shut for the night (world/hours.ts), shown by the clock. */
   private nightShutters: { area: string; group: THREE.Object3D }[] = [];
@@ -451,6 +459,12 @@ export class LevelView {
         decor.push({ id: p.item, x: p.x, y: p.wallY ?? 0, z: p.z, ry: -(p.rot ?? 0) * (Math.PI / 2), ...(p.colour && packWood(p.item) ? { recolour: [[packWood(p.item)!, p.colour]] as [string, string][] } : {}) });
         continue;
       }
+      // An approved model made for the first time (a parked bike, a safe) is a long piece of work on its own: a
+      // step of its own, so a district built in the background doesn't do it on top of a prop in the same frame.
+      if (p.item && !prototypeReady(p.item)) {
+        prototype(p.item);
+        yield;
+      }
       const before = this.group.children.length;
       this.building = p.kind;
       this.buildProp(p);
@@ -486,6 +500,19 @@ export class LevelView {
     yield;
     // Then the plain parts become a few meshes (after the UVs are fitted to each part's own size).
     this.mergeStatic();
+    // Glass and the like, seen from both sides: two meshes, so three needn't look its program up twice a frame.
+    backThenFrontAll(this.group);
+    if (this.street) this.poolLights();
+  }
+
+  /** Hide this street's own point lights for the renderer's fixed set to draw (see pooledLights). */
+  private poolLights(): void {
+    this.group.traverse((o: THREE.Object3D) => {
+      const l = o as THREE.PointLight;
+      if (!l.isPointLight || l.parent !== this.group) return;
+      l.visible = false;
+      this.pooledLights.push(l);
+    });
   }
 
   /**
@@ -495,6 +522,11 @@ export class LevelView {
   /** Bakes the copies a piece at a time (yielding between, for a district built in the background). */
   private *buildApproved(list: readonly ApprovedPlacement[]): Generator<void, void, unknown> {
     if (!list.length) return;
+    // Each model made for the first time is a step of its own (see the props above).
+    for (const a of list) if (!prototypeReady(a.id)) {
+      prototype(a.id);
+      yield;
+    }
     const copies: ApprovedCopy[] = list.map((a) => {
       const box = prototype(a.id).box;
       const w = box.max.x - box.min.x;
@@ -530,17 +562,19 @@ export class LevelView {
     // Goods are grouped by the shop they're in (every shop's goods arrive together, left to right).
     let batch: THREE.Object3D[] = [];
     let lastX = goods[0].prop.x;
-    const flush = () => {
+    const self = this;
+    // Baked a piece at a time too (bakeStaticSteps): a whole shop's stock merged in one step was a long one.
+    function* flush(): Generator<void, void, unknown> {
       if (!batch.length) return;
       const shop = new THREE.Group();
       shop.name = 'shop-goods';
       for (const o of batch) shop.add(o);
-      // Behind the glass, under the shop's own light: the goods needn't cast sun shadows.
-      this.group.add(bakeStatic(shop, false));
       batch = [];
-    };
+      // Behind the glass, under the shop's own light: the goods needn't cast sun shadows.
+      self.group.add(yield* bakeStaticSteps(shop, false));
+    }
     for (const g of goods) {
-      if (Math.abs(g.prop.x - lastX) > 9) flush();
+      if (Math.abs(g.prop.x - lastX) > 9) yield* flush();
       lastX = g.prop.x;
       const before = this.group.children.length;
       this.buildProp({ ...g.prop, solid: false } as PropDef);
@@ -552,7 +586,7 @@ export class LevelView {
       // A piece at a time (a street's whole stock built and baked in one go was a long step of its build).
       yield;
     }
-    flush();
+    yield* flush();
   }
 
   /**
@@ -2907,12 +2941,14 @@ export class LevelView {
 
   hideProp(p: PropDef): void {
     this.altered = true;
+    this.tops.clear();
     for (const o of this.propObjects.get(p) ?? []) o.visible = false;
   }
 
   /** Add a prop after the level is built (a bike parked mid-visit). Replaces any with the same key. */
   addDynamicProp(key: string, p: PropDef): void {
     this.altered = true;
+    this.tops.clear();
     this.removeDynamicProp(key);
     const before = new Set(this.group.children);
     this.buildProp(p);
@@ -2923,6 +2959,7 @@ export class LevelView {
     const list = this.dynamic.get(key);
     if (!list) return;
     this.altered = true;
+    this.tops.clear();
     for (const o of list) {
       this.group.remove(o);
       disposeGroup(o);
@@ -3780,7 +3817,22 @@ export class LevelView {
 
   /** How high whatever stands at (x, z) reaches: a ray down from just under a ceiling, skipping the marker. */
   private topRay = new THREE.Raycaster();
+  /**
+   * Heights already measured, by spot: the ray goes through every triangle of the merged meshes there (20–30 ms
+   * on a busy street here), and the marker asks again each time it moves back to something. Forgotten when a prop
+   * comes or goes.
+   */
+  private readonly tops = new Map<string, number | null>();
   private topAt(x: number, z: number): number | null {
+    const key = `${x.toFixed(2)}:${z.toFixed(2)}`;
+    const had = this.tops.get(key);
+    if (had !== undefined) return had;
+    const top = this.measureTop(x, z);
+    this.tops.set(key, top);
+    return top;
+  }
+
+  private measureTop(x: number, z: number): number | null {
     this.topRay.set(new THREE.Vector3(x, 2.3, z), new THREE.Vector3(0, -1, 0));
     this.topRay.far = 2.3;
     // Plain meshes near the point only: sprites need a camera to be hit, people move, and the marker is ours.
@@ -3868,6 +3920,7 @@ export class LevelView {
     // Items on the ground.
     sync(world.items, this.itemMeshes, (it) => {
       const m = this.groundItemMesh(it.stack.id, it.stack.colour);
+      backThenFrontAll(m);
       m.userData.born = it.bornAt < 0 ? -99 : time;
       return m;
     }, (m, it) => {
@@ -3986,7 +4039,8 @@ export class LevelView {
     }
     const tex = new THREE.TextureLoader().load(itemIconUrl(id, colour));
     tex.colorSpace = THREE.SRGBColorSpace;
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    // Flat: only one side of it ever faces the camera, so one pass draws it as three's two would.
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }));
     spin.add(card);
     g.add(spin);
     g.userData.halo = fx.halo;

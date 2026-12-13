@@ -8,25 +8,39 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** `shadows: false` for things that never need to cast (stock behind shop glass), saving the shadow pass its draws. */
 export function bakeStatic(root: THREE.Group, shadows = true): THREE.Group {
+  const steps = bakeStaticSteps(root, shadows);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * The same, a piece at a time: yields after each mesh is put into world space and after each merged mesh, so a
+ * district built in the background (LevelView.buildShopGoods) never bakes a whole shop's stock in one step.
+ */
+export function* bakeStaticSteps(root: THREE.Group, shadows = true): Generator<void, THREE.Group, unknown> {
   root.updateMatrixWorld(true);
   const out = new THREE.Group();
   out.name = root.name;
   const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; shadow: boolean }>();
   const keep: THREE.Object3D[] = [];
-  root.traverse((o: THREE.Object3D) => {
+  const all: THREE.Object3D[] = [];
+  root.traverse((o: THREE.Object3D) => void all.push(o));
+  for (const o of all) {
     const mesh = o as THREE.Mesh;
-    if (o === root) return;
+    if (o === root) continue;
     if (!mesh.isMesh) {
       // Lights and other non-meshes keep their place in the world.
       if ((o as THREE.Light).isLight) keep.push(o);
-      return;
+      continue;
     }
     if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material) || !mesh.visible) {
       keep.push(mesh);
-      return;
+      continue;
     }
     const src = mesh.geometry;
-    if (!src.getAttribute('position')) return;
+    if (!src.getAttribute('position')) continue;
     let geo = src.index ? src.toNonIndexed() : src.clone();
     geo.applyMatrix4(mesh.matrixWorld);
     // Every piece in a bucket must carry the same attributes: position, normal, uv (and colour where the material uses it).
@@ -50,7 +64,8 @@ export function bakeStatic(root: THREE.Group, shadows = true): THREE.Group {
     if (!b) buckets.set(key, (b = { mat, geos: [], shadow: false }));
     b.geos.push(geo);
     b.shadow ||= mesh.castShadow;
-  });
+    yield;
+  }
   for (const b of buckets.values()) {
     const merged = b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos, false);
     for (const g of b.geos) if (g !== merged) g.dispose();
@@ -61,6 +76,7 @@ export function bakeStatic(root: THREE.Group, shadows = true): THREE.Group {
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     out.add(mesh);
+    yield;
   }
   // Kept pieces go across with their world placement.
   for (const o of keep) {

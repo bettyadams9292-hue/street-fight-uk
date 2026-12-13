@@ -73,7 +73,8 @@ function textures() {
 }
 
 const glowMat = (map: THREE.Texture, colour: THREE.Color, opacity: number, side: THREE.Side = THREE.FrontSide) =>
-  new THREE.MeshBasicMaterial({ map, color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false });
+  // Added light, not written to depth: the order faces are drawn in can't change it, so one pass does for both sides.
+  new THREE.MeshBasicMaterial({ map, color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false, forceSinglePass: true });
 
 export interface PickupFx {
   root: THREE.Group;

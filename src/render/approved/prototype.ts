@@ -10,6 +10,7 @@
  * furniture costs a few draws per 12 m chunk, culled like the kit street around it.
  */
 import * as THREE from 'three';
+import { backThenFront } from '../twoSided';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { APPROVED } from './registry';
 
@@ -78,6 +79,11 @@ const cache = new Map<string, Prototype>();
 const CUTAWAY = new Set(['policeHoldingCellSingle']);
 
 /** The approved model `id`, built once. Throws for an id that isn't in the registry. */
+/** Made already (`prototype` is then a look-up), or not an approved model at all. */
+export function prototypeReady(id: string): boolean {
+  return cache.has(id) || !APPROVED[id];
+}
+
 export function prototype(id: string): Prototype {
   const hit = cache.get(id);
   if (hit) return hit;
@@ -217,6 +223,7 @@ export function approvedObject(id: string): THREE.Group {
     mesh.castShadow = part.material !== PALETTE.glass;
     mesh.receiveShadow = true;
     g.add(mesh);
+    backThenFront(mesh);
   }
   return g;
 }
