@@ -6,6 +6,7 @@ import type { Progress } from '../progress/Progress';
 import type { ItemStack } from './Inventory';
 import { BAG_SLOTS, ITEMS, type ItemDef } from './items';
 import { tierLock } from './shopTiers';
+import { JEWELS, jewelBuyback, jewellersPiece } from './jewellery';
 
 export const SHOP_STOCK: string[] = [
   'hoodie_grey', 'hoodie_black', 'designer_hoodie', 'tracksuit_top', 'tracksuit_top_red', 'tshirt_white', 'tshirt_black', 'football_home', 'football_away',
@@ -33,8 +34,15 @@ export function shopPrice(d: ItemDef, mult: number): number {
 export const PAWN_HATCH_RATE = 0.6;
 
 /** What the pawnbroker pays for one. Stolen goods fetch less; quest items and rubbish nothing. */
+/** The pawn shop's share of the jeweller's buyback for one of his pieces; stolen ones fetch less, as any hot gear does. */
+export const PAWN_JEWEL_SHARE = 0.85;
+export const PAWN_STOLEN_SHARE = 0.6;
+
 export function pawnOffer(d: ItemDef, st: Pick<ItemStack, 'stolen'>): number {
   if (d.unsellable || d.questFlag || d.value <= 0) return 0;
+  // The jeweller's own pieces go by what he'd pay back, less the pawnbroker's cut.
+  const look = jewellersPiece(d.id);
+  if (look) return Math.max(1, Math.round(jewelBuyback(JEWELS[look.id], look.finish) * PAWN_JEWEL_SHARE * (st.stolen ? PAWN_STOLEN_SHARE : 1)));
   const base = d.category === 'valuable' || d.category === 'collectible' ? 0.55 : d.category === 'misc' ? 0.6 : 0.35;
   return Math.max(1, Math.round(d.value * base * (st.stolen ? 0.6 : 1)));
 }

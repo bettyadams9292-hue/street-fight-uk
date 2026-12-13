@@ -9,8 +9,6 @@ import { jewelBuffs, outfitBuffs, xpBonusOf, type Buff, type WornJewels } from '
 import { WEAPON_IDS, WEAPONS } from '../combat/Weapons';
 import { addStack, defOf, sanitiseStack, spaceFor, takeStack, type ItemStack } from '../items/Inventory';
 import { BAG_SLOTS, ITEMS, WEAR_SLOTS, weaponItemId, type WearSlot } from '../items/items';
-import { JEWEL_SLOT, JEWELS, jewelOfItem } from '../items/jewellery';
-import { MAX_JEWELS } from '../items/jewelleryBox';
 import type { CharacterAppearance } from '../character/Appearance';
 import { STYLE_IDS, type StyleId } from '../styles/StyleData';
 import type { Fighter, FighterConfig, Perk } from '../fighter/Fighter';
@@ -32,7 +30,7 @@ import { defaultNeeds, eat, needsModifiers, sanitiseNeeds, type NeedsSave } from
 import { putInto, sanitisePantry, STARTER_GROCERIES, type PantrySave } from '../home/recipes';
 import { conditionModifiers, defaultCondition, sanitiseCondition, treatInjury, type ConditionSave } from '../condition/condition';
 import { currentFatigue } from '../training/gym';
-import { applyJewellery, clearJewelForSlot, defaultJewellery, sanitiseJewellery, type JewellerySave } from '../items/jewelleryBox';
+import { applyJewellery, defaultJewellery, emptyJewelleryBox, sanitiseJewellery, wornLooks, type JewellerySave } from '../items/jewelleryBox';
 import { defaultFinance, sanitiseFinance, type FinanceSave } from './finance';
 import { defaultPortfolio, sanitisePortfolio, type PortfolioSave } from '../realty/portfolio';
 import { defaultFirms, sanitiseFirms, type FirmsSave } from '../business/firms';
@@ -461,6 +459,9 @@ export function sanitiseSave(raw: unknown): GameSave | null {
   }
   // Saves from before the kitchen worked: the house comes stocked.
   if (!pantry) p.stockKitchen(STARTER_GROCERIES);
+  // Jewellery is carried and stashed like anything else now (13 Dec 2026): an older save's jewellery box empties
+  // into your pockets, bag and the safe, what was on staying on. Last, once pockets, stash and uids are settled.
+  emptyJewelleryBox(p);
   return out;
 }
 
@@ -486,36 +487,7 @@ export class Progress {
   /** In your own house (home or the basement): the tin is within reach. Set by the World on arrival. */
   inHouse = false;
 
-  constructor(public save: GameSave) {
-    this.adoptLooseJewellery();
-  }
-
-  /**
-   * Jewellery has one home, the jewellery box (5 Dec 2026). Older saves kept some of it as plain items: loot
-   * pieces that were stolen, and chains, watches, rings and earrings from jobs, stashes and robberies, carried,
-   * stashed or worn in their wear slot. All of it moves into the box (stolen stays stolen), and anything that was
-   * on stays on. Runs on every load; does nothing once done.
-   */
-  private adoptLooseJewellery(): void {
-    for (const list of [this.save.inventory, this.save.storage]) {
-      for (let i = list.length - 1; i >= 0; i--) {
-        if (this.intoJewelleryBox(list[i])) list.splice(i, 1);
-      }
-    }
-    const worn = this.save.worn;
-    for (const slot of Object.keys(worn) as WearSlot[]) {
-      const st = worn[slot];
-      const look = st ? jewelOfItem(st.id) : undefined;
-      if (!st || !look || JEWEL_SLOT[JEWELS[look.id].cat] !== slot) continue;
-      const box = this.save.jewellery;
-      if (box.owned.length >= MAX_JEWELS) continue;
-      delete worn[slot];
-      const before = box.seq;
-      this.intoJewelleryBox({ ...st, qty: 1 });
-      if (box.seq > before) box.worn[JEWELS[look.id].cat] = `j${box.seq - 1}`;
-      box.unseen = box.unseen.filter((u) => u !== `j${box.seq - 1}`);
-    }
-  }
+  constructor(public save: GameSave) {}
 
   // ---- flags and one-time rewards -----------------------------------------------
   has(flag: string): boolean {
@@ -595,13 +567,9 @@ export class Progress {
   }
 
   /** Add XP; returns how many levels were gained. */
-  /** What you've got on from the jewellery box. */
+  /** The jewellery you've got on, as pieces and their finishes. */
   wornJewels(): WornJewels {
-    const j = this.save.jewellery;
-    return Object.values(j.worn)
-      .map((uid) => j.owned.find((o) => o.uid === uid))
-      .filter((o): o is NonNullable<typeof o> => !!o)
-      .map((o) => ({ id: o.id, finish: o.finish }));
+    return Object.values(wornLooks(this.save)).map((l) => ({ id: l!.id, finish: l!.finish }));
   }
 
   /** Extra XP from the jewellery you're wearing, as a fraction (gearBonus.ts). */
@@ -713,23 +681,7 @@ export class Progress {
   /** Put a stack in your pockets. Returns whatever didn't fit (to leave on the floor). */
   pocket(stack: ItemStack): ItemStack | null {
     this.discover(stack.id);
-    // Jewellery, however it came (bought, found, won, taken, stolen), goes in the jewellery box, where it's worn.
-    if (this.intoJewelleryBox(stack)) return null;
     return addStack(this.save.inventory, this.inventoryCap, stack, () => this.newUid());
-  }
-
-  /** Moves a jewellery stack into the jewellery box, as many as fit (stolen stays stolen). True if none is left. */
-  private intoJewelleryBox(stack: ItemStack): boolean {
-    const look = jewelOfItem(stack.id);
-    if (!look) return false;
-    const box = this.save.jewellery;
-    while (stack.qty > 0 && box.owned.length < MAX_JEWELS) {
-      const uid = `j${box.seq++}`;
-      box.owned.push({ uid, id: look.id, finish: look.finish, paid: 0, at: Math.floor(this.save.playTime), from: stack.id, ...(stack.stolen ? { stolen: true } : {}) });
-      box.unseen.push(uid);
-      stack.qty--;
-    }
-    return stack.qty <= 0;
   }
 
   /** Give new items. Returns what didn't fit. */
@@ -751,7 +703,6 @@ export class Progress {
   /** Straight into the stash at home (migration, rewards sent home). */
   stashNew(id: string, qty = 1): void {
     const st = this.newStack(id, qty);
-    if (this.intoJewelleryBox(st)) return;
     addStack(this.save.storage, this.save.storageCap, st, () => this.newUid());
   }
 
@@ -759,22 +710,6 @@ export class Progress {
   wearNew(id: string): void {
     const d = ITEMS[id];
     if (!d?.wear) return;
-    // Jewellery goes in the box and on from there.
-    const look = jewelOfItem(id);
-    if (look) {
-      const box = this.save.jewellery;
-      const before = box.seq;
-      if (this.intoJewelleryBox(this.newStack(id)) && box.seq > before) {
-        const uid = `j${box.seq - 1}`;
-        const slot = JEWEL_SLOT[JEWELS[look.id].cat];
-        const prev = this.save.worn[slot];
-        if (prev) addStack(this.save.storage, this.save.storageCap, prev, () => this.newUid());
-        delete this.save.worn[slot];
-        box.worn[JEWELS[look.id].cat] = uid;
-        box.unseen = box.unseen.filter((u) => u !== uid);
-      }
-      return;
-    }
     const prev = this.save.worn[d.wear.slot];
     if (prev) addStack(this.save.storage, this.save.storageCap, prev, () => this.newUid());
     this.save.worn[d.wear.slot] = this.newStack(id);
@@ -838,8 +773,6 @@ export class Progress {
     }
     // Only ever one comes off the stack: the removed part is what gets worn (no copies).
     const one = takeStack(src, uid, 1, () => this.newUid())!;
-    // A chain from JD Streets takes the place of a chain from the jeweller, and so on.
-    clearJewelForSlot(s, wear.slot);
     const prev = s.worn[wear.slot];
     s.worn[wear.slot] = one;
     // Whatever you had on goes where the new item came from (always room: a slot was just freed).
@@ -978,15 +911,6 @@ export class Progress {
     if (s.held?.stolen) {
       out.push(s.held);
       s.held = null;
-    }
-    // Stolen jewellery in the box, worn or not, back to the item it came as.
-    const hot = s.jewellery.owned.filter((o) => o.stolen);
-    if (hot.length) {
-      const gone = new Set(hot.map((o) => o.uid));
-      s.jewellery.owned = s.jewellery.owned.filter((o) => !gone.has(o.uid));
-      s.jewellery.unseen = s.jewellery.unseen.filter((u) => !gone.has(u));
-      for (const c of Object.keys(s.jewellery.worn) as (keyof typeof s.jewellery.worn)[]) if (gone.has(s.jewellery.worn[c]!)) delete s.jewellery.worn[c];
-      for (const o of hot) if (o.from && ITEMS[o.from]) out.push(this.newStack(o.from, 1, { stolen: true }));
     }
     return out;
   }
@@ -1230,14 +1154,6 @@ export class Progress {
       const stats = st ? ITEMS[st.id].stats : undefined;
       stats?.forEach((m, i) =>
         f.stats.addModifier({ id: `gear_${slot}_${i}`, source: 'gear', attribute: m.attr, stat: m.stat, flat: m.flat, add: m.add, mul: m.mul }),
-      );
-    }
-    // A piece that came as an item with stats of its own (Nan's lucky chain, the signet ring) keeps them in the box.
-    for (const [cat, uid] of Object.entries(s.jewellery.worn)) {
-      const o = uid ? s.jewellery.owned.find((x) => x.uid === uid) : undefined;
-      const stats = o?.from ? ITEMS[o.from]?.stats : undefined;
-      stats?.forEach((m, i) =>
-        f.stats.addModifier({ id: `gear_jewel_${cat}_${i}`, source: 'gear', attribute: m.attr, stat: m.stat, flat: m.flat, add: m.add, mul: m.mul }),
       );
     }
     // Buffs: the outfit (a whole fit in one tier, or a matching set) and each piece of jewellery (gearBonus.ts).

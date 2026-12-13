@@ -8,7 +8,6 @@ import { atmOpen, bankOf } from '../money/atm';
 import { doorX } from '../city/doorSpots';
 import { BODY_RADIUS } from '../core/constants';
 import { BOSS_DAMAGE_TAKEN, ENEMY_DAMAGE_TAKEN, fightStrength, SECOND_WIND } from './fightTuning';
-import { jewelOfItem } from '../items/jewellery';
 import { ARCHETYPES, GRUNT_NAMES, NAMED_GRUNTS, archetypeAppearance, type Archetype, type ArchetypeId } from '../ai/archetypes';
 import { AttackTokens } from '../ai/AttackTokens';
 import { BOSSES, type BossDef, type BossPhase } from '../ai/bosses';
@@ -110,10 +109,10 @@ export interface WorldEvents {
   'encounter:wave': { id: string; wave: number; of: number };
   'encounter:cleared': { id: string; cash: number; xp: number; optional: boolean; secondWind?: boolean };
   'boss:phase': { boss: BossDef; phase: BossPhase };
-  /** `items`: what went in your pockets (or, for jewellery, your jewellery box); `worth`: what all the drops would sell for. */
+  /** `items`: what went in your pockets; `worth`: what all the drops would sell for. */
   'boss:defeated': { boss: BossDef; first: boolean; cash: number; xp: number; items: string[]; left: string[]; worth: number };
   cash: { amount: number };
-  'item:picked': { name: string; qty: number; rarity: string; stolen: boolean; jewel?: boolean };
+  'item:picked': { name: string; qty: number; rarity: string; stolen: boolean };
   'item:full': { name: string };
   'item:held': { name: string };
   searched: { label: string; found: string[] };
@@ -2011,7 +2010,7 @@ export class World {
           if (over) {
             this.keepOnGround(over, e.boss!.pos.x + (i - 0.5) * 0.7, e.boss!.pos.z + 0.35);
             left.push(ITEMS[id].name);
-          } else items.push(`${ITEMS[id].name}${jewelOfItem(id) ? ' (in your jewellery box)' : ''}`);
+          } else items.push(ITEMS[id].name);
         });
       }
       this.pay(cash, xp);
@@ -2967,7 +2966,7 @@ export class World {
     if (left) this.items.splice(idx, 0, { ...g, stack: left });
     if (g.kept) this.keptTaken(uid, left);
     this.markPickupTaken(g);
-    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen, jewel: !!jewelOfItem(d.id) });
+    this.events.emit('item:picked', { name: d.name, qty: qty - (left?.qty ?? 0), rarity: d.rarity, stolen: !!stack.stolen });
     if (left) this.events.emit('item:full', { name: d.name });
     return true;
   }
