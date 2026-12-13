@@ -232,7 +232,9 @@ test('jabs cost stamina: spamming empties the tank and then nothing comes out un
   let thrownWhileGassed = 0;
   for (let i = 0; i < 900; i++) {
     const wasGassed = s.a.vitals.gassed;
-    s.step(i % 2 === 0 ? press('lp') : undefined);
+    // One press each time he's free to throw (as fast as jabs come out). Pressing every frame or two is mashing
+    // now (Fighter FLAIL_PRESSES), which drops the string and holds him, so it no longer empties the tank.
+    s.step(s.a.isFree ? press('lp') : undefined);
     if (s.a.vitals.gassed && gassedAt < 0) gassedAt = i;
     if (wasGassed && s.a.state === 'attack' && s.a.stateFrame === 0) thrownWhileGassed++;
   }

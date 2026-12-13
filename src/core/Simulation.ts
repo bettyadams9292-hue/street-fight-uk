@@ -128,13 +128,27 @@ export class Simulation {
           b.pos.z += nz * push * (1 - wa);
           continue;
         }
-        if (Math.abs(a.pos.z - b.pos.z) > PUSH_DEPTH) continue;
-        const dx = b.pos.x - a.pos.x;
-        const overlap = PUSH_DISTANCE - Math.abs(dx);
-        if (overlap <= 0) continue;
-        const dir = dx === 0 ? (a.facing === 1 ? 1 : -1) : Math.sign(dx);
-        a.pos.x -= (dir * overlap) / 2;
-        b.pos.x += (dir * overlap) / 2;
+        if (Math.abs(a.pos.z - b.pos.z) <= PUSH_DEPTH) {
+          const dx = b.pos.x - a.pos.x;
+          const overlap = PUSH_DISTANCE - Math.abs(dx);
+          if (overlap <= 0) continue;
+          const dir = dx === 0 ? (a.facing === 1 ? 1 : -1) : Math.sign(dx);
+          a.pos.x -= (dir * overlap) / 2;
+          b.pos.x += (dir * overlap) / 2;
+          continue;
+        }
+        // Off each other's line but still overlapping (one a step in front of the other): round bodies, eased
+        // apart, so two fighters never stand inside one another at an angle.
+        const ex = b.pos.x - a.pos.x;
+        const ez = b.pos.z - a.pos.z;
+        const d = Math.hypot(ex, ez);
+        const gap = BODY_RADIUS * 2 - d;
+        if (gap <= 0) continue;
+        const push = Math.min(gap, 0.08) / 2;
+        a.pos.x -= (ex / d) * push;
+        a.pos.z -= (ez / d) * push;
+        b.pos.x += (ex / d) * push;
+        b.pos.z += (ez / d) * push;
       }
     }
   }

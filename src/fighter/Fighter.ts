@@ -1,4 +1,4 @@
-import { GRAVITY, INPUT_BUFFER_FRAMES, JUMP_VELOCITY, SIM_HZ } from '../core/constants';
+import { FLAIL_FRAMES, FLAIL_PRESSES, FLAIL_RECOVERY, GRAVITY, INPUT_BUFFER_FRAMES, JUMP_VELOCITY, SIM_HZ } from '../core/constants';
 import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/GameEvents';
 import { cancelFrame, startMove, totalFrames, type ActiveMove, type MoveData } from '../combat/MoveData';
@@ -182,6 +182,10 @@ export class Fighter {
   /** Frames left in a getting-on or getting-off move: you're held still. */
   holdFrames = 0;
   private rideLastX = NaN;
+  /** Frames of recent attack presses, for telling a timed press from mashing. */
+  private pressFrames: number[] = [];
+  /** Mashing through the current move: no string, and a recovery after it. */
+  flailing = false;
   /** A readable warning to show the other fighter next update (set by the AI). */
   pendingTell: 'parry' | null = null;
   /** Counter hits are possible until this frame (after a parry). */
@@ -426,9 +430,17 @@ export class Fighter {
     const held = this.grapple?.role === 'held';
     if (this.wasHeld && !held && this.grabProtectFrames) this.grabProtectUntil = frame + this.grabProtectFrames;
     this.wasHeld = held;
-    // Remember attack presses so an early press still comes out.
+    // Remember attack presses so an early press still comes out. Pressing faster than any string can link
+    // (FLAIL_PRESSES inside FLAIL_FRAMES) is flailing: the string drops and you're left open (no button mashing).
     for (const b of ATTACK_BUTTONS) {
-      if (cmd.pressed[b]) this.buffered = { button: b, special: cmd.special, toward: cmd.moveX * this.facing > 0.5, expires: frame + this.bufferFrames };
+      if (!cmd.pressed[b]) continue;
+      this.pressFrames.push(frame);
+      while (this.pressFrames.length && this.pressFrames[0] <= frame - FLAIL_FRAMES) this.pressFrames.shift();
+      if (this.pressFrames.length >= FLAIL_PRESSES && this.state === 'attack' && !this.flailing) {
+        this.flailing = true;
+        bus.emit('fighter:flail', { fighter: this });
+      }
+      this.buffered = this.flailing ? null : { button: b, special: cmd.special, toward: cmd.moveX * this.facing > 0.5, expires: frame + this.bufferFrames };
     }
     if (this.buffered && frame > this.buffered.expires) this.buffered = null;
 
@@ -476,6 +488,12 @@ export class Fighter {
         if (this.buffered && m.frame >= cancelFrame(m) && !this.grapple && this.grounded) this.tryAttack(this.buffered.button, this.buffered.special, frame, bus);
         if (this.state === 'attack' && this.move === m && m.frame >= totalFrames(m) - 1) {
           this.setState(this.grapple ? (this.grapple.phase === 'ground' ? 'ground_top' : 'clinch_hold') : 'idle');
+          // Flailed through that one: overcommitted, a moment to get your feet and hands back (no guard either).
+          if (this.flailing) {
+            this.flailing = false;
+            this.pressFrames.length = 0;
+            this.holdFrames = Math.max(this.holdFrames, FLAIL_RECOVERY);
+          }
         }
         break;
       }

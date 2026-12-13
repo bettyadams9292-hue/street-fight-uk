@@ -19,3 +19,12 @@ export const RECOVERABLE_DELAY_FRAMES = 4 * SIM_HZ;
 /** Fighter body size used for hurtboxes and pushing. */
 export const BODY_RADIUS = 0.28;
 export const BODY_HEIGHT = 1.78;
+
+/**
+ * Button mashing (Leeko, 13 Dec 2026: "never be able to button mash"): this many attack presses inside
+ * FLAIL_FRAMES is faster than any string links, so it's flailing. The string drops (nothing buffered) and when
+ * the move ends you're held FLAIL_RECOVERY frames with no guard. One press in time per hit never trips it.
+ */
+export const FLAIL_PRESSES = 4;
+export const FLAIL_FRAMES = 36;
+export const FLAIL_RECOVERY = 16;

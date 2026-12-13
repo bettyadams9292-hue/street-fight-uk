@@ -271,6 +271,7 @@ export class FighterView {
     // A body tipped over rests on whatever part of it is lowest (toes, then knees, hands and chest).
     rig.pitch.position.y = out.lift;
     rig.sync?.();
+    this.keepOutOfTarget(dt);
 
     // Hit flash and attack telegraphs retain their original timing. Avoid writing
     // identical emissive colours to every material on every idle frame.
@@ -289,6 +290,88 @@ export class FighterView {
     }
     this.syncWeapon();
     this.syncGear();
+  }
+
+  // ---- contact: a fist, knee or foot stops at the body it hits ----
+
+  /** Points on the striking limbs: the knuckles, the knees, the feet. */
+  private limbs: THREE.Object3D[] | null = null;
+  private contactPush = 0;
+  private readonly limbAt = new THREE.Vector3();
+
+  /**
+   * Mocap and keyed strikes throw the limb out to full extension whoever's in the way, so at close range a fist
+   * went through a chest and a kick through a hip. Here the pose is measured against the target's body (a column
+   * that's narrower at the head) and, if any striking point is inside it, the attacker is drawn back along the
+   * line between them by just enough that it touches the surface: the shot lands on the body, not in it. Eased
+   * off once the limb comes back, so nobody jumps. Drawing only: where they are in the fight doesn't change.
+   */
+  private keepOutOfTarget(dt: number): void {
+    const f = this.fighter;
+    const t = f.target;
+    // Any time, not only while the sim says it's an attack: the drawn strike plays on a little past the move, and a
+    // guard can poke into someone stood close. Not in a grab or clinch (those are meant to touch), nor down.
+    const m = f.state === 'attack' ? f.move : null;
+    const touching = !!f.grapple || f.isKO || f.state === 'knockdown' || (m !== null && (m.data.kind === 'grab' || m.data.kind === 'clinch'));
+    let need = 0;
+    let ux = 0;
+    let uz = 0;
+    if (t && !touching && !t.isKO && !t.grapple && !this.mount) {
+      const dx = f.drawPos.x - t.drawPos.x;
+      const dz = f.drawPos.z - t.drawPos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 1e-3 && dist < 2.2) {
+        ux = dx / dist;
+        uz = dz / dist;
+        need = this.limbDepth(t.drawPos, ux, uz);
+      }
+    }
+    this.contactPush = need >= this.contactPush ? need : Math.max(need, this.contactPush - dt * 1.4);
+    if (this.contactPush > 1e-3) {
+      if (!ux && !uz && t) {
+        const dx = f.drawPos.x - t.drawPos.x;
+        const dz = f.drawPos.z - t.drawPos.z;
+        const dist = Math.hypot(dx, dz) || 1;
+        ux = dx / dist;
+        uz = dz / dist;
+      }
+      this.root.position.x += ux * this.contactPush;
+      this.root.position.z += uz * this.contactPush;
+    }
+  }
+
+  /** How far back along (ux, uz) the attacker must be drawn for no striking point to be inside the target. */
+  private limbDepth(at: { x: number; y: number; z: number }, ux: number, uz: number): number {
+    if (!this.limbs) {
+      const j = this.rig.joints;
+      const knuckle = (elbow: THREE.Object3D) => {
+        const o = new THREE.Object3D();
+        o.position.set(0, -0.34, 0.02);
+        elbow.add(o);
+        return o;
+      };
+      this.limbs = [knuckle(j.lElbow), knuckle(j.rElbow), j.lKnee, j.rKnee, j.lFoot, j.rFoot];
+    }
+    this.root.updateMatrixWorld(true);
+    let need = 0;
+    for (let i = 0; i < this.limbs.length; i++) {
+      const p = this.limbs[i].getWorldPosition(this.limbAt);
+      // The toes are a hand's width past the ankle, towards whoever's being kicked.
+      if (i >= 4) {
+        p.x -= ux * 0.12;
+        p.z -= uz * 0.12;
+      }
+      const y = p.y - at.y;
+      if (y < 0.12 || y > 1.85) continue;
+      const r = y > 1.45 ? 0.11 : y > 0.95 ? 0.17 : 0.14;
+      const px = p.x - at.x;
+      const pz = p.z - at.z;
+      const d2 = px * px + pz * pz;
+      if (d2 >= r * r) continue;
+      const pu = px * ux + pz * uz;
+      need = Math.max(need, -pu + Math.sqrt(Math.max(0, pu * pu - d2 + r * r)));
+    }
+    return Math.min(0.45, need);
   }
 
   private isWindingUpHeavy(): boolean {

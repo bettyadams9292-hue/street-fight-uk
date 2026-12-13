@@ -39,6 +39,8 @@ export interface GameEvents {
   'fighter:fatigue': { fighter: Fighter; state: 'fresh' | 'tired' | 'exhausted' };
   'style:swapped': { fighter: Fighter; style: StyleData };
   'action:refused': { fighter: Fighter; reason: 'exhausted' };
+  /** Mashing: pressed faster than any string links (Fighter FLAIL_PRESSES). */
+  'fighter:flail': { fighter: Fighter };
   'fighter:respawn': { fighter: Fighter };
   'grapple:start': { holder: Fighter; held: Fighter; phase: 'clinch' | 'ground' };
   'grapple:end': { holder: Fighter; held: Fighter; reason: string };
