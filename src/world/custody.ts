@@ -93,6 +93,8 @@ export function book(p: Progress): Booking {
   const bail = bailPrice(charges, p.save.stats.arrests, seizedValue, p.save.level);
   const bent = sargeOnDuty(p.save.trips, p.save.stats.arrests, p.save.police.burned);
   p.save.stats.arrests++;
+  // Caught: if they were after you everywhere, that's over now.
+  p.endManhunt();
   return { district, charges, seized, seizedValue, bail, fine: courtFine(bail), sarge: bent ? BENT_SARGE : STRAIGHT_SARGE, bent, paperwork: paperworkPrice(bail) };
 }
 

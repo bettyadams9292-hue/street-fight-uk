@@ -5,7 +5,9 @@
  * face walking in, a plain-clothes punter); World passes `police`, `bungPrice` and `bung` through.
  */
 import { BRIBERY_HEAT, BUNG_COOL, bungPrice, copFor, REFUSED_DEALT, REFUSED_TAKEN, type Cop } from '../progress/cops';
-import type { ArchetypeId } from '../ai/archetypes';
+import { MANHUNT_ON_SCENE, MANHUNT_REINFORCE, officerMods, scaledOfficer } from '../progress/policeForce';
+import { ARCHETYPES, type Archetype, type ArchetypeId } from '../ai/archetypes';
+import { SIM_HZ } from '../core/constants';
 import type { CharacterAppearance } from '../character/Appearance';
 import type { WeaponId } from '../combat/Weapons';
 import type { EventBus } from '../core/EventBus';
@@ -26,7 +28,7 @@ export interface PoliceWorld {
   readonly activeEncounter: unknown;
   /** People walking off the street (bunged officers among them). */
   readonly leaving: { has(f: Fighter): boolean };
-  spawnEnemy(id: ArchetypeId, x: number, z: number, weapon?: WeaponId, name?: string, look?: CharacterAppearance): Fighter;
+  spawnEnemy(id: ArchetypeId, x: number, z: number, weapon?: WeaponId, name?: string, look?: CharacterAppearance, card?: Archetype): Fighter;
   /** Where the i-th of a group comes in. */
   spawnX(i: number): number;
   spawnZ(i: number): number;
@@ -55,25 +57,43 @@ export class Police {
     }
   }
 
-  /** Their time's come: the district's own officers turn up. */
+  /**
+   * Their time's come: the district's own officers turn up, built against you (progress/policeForce.ts). In a
+   * manhunt they don't stop: once fewer than MANHUNT_ON_SCENE are still up, the next lot is a few seconds away.
+   */
   update(): void {
-    if (!this.due || this.spawned || this.w.sim.frame < this.due.at) return;
+    const manhunt = this.w.progress.manhunt;
+    if (manhunt && this.spawned && !this.w.player.isKO && !this.due) {
+      const up = this.standing().length;
+      if (up < MANHUNT_ON_SCENE) this.due = { at: this.w.sim.frame + MANHUNT_REINFORCE * SIM_HZ, count: MANHUNT_ON_SCENE - up };
+    }
+    if (!this.due || this.w.sim.frame < this.due.at) return;
+    // Outside a manhunt they come once a visit.
+    if (this.spawned && !manhunt) return;
+    const more = this.spawned;
     this.spawned = true;
     const n = this.due.count;
+    this.due = null;
     // The district's own officers, in turn: you keep meeting the same faces.
     const district = this.w.level.district;
     const first = this.w.progress.save.trips * 2 + this.officers.length;
+    const heat = this.w.progress.save.heat;
+    const you = this.w.player.stats;
+    const card = scaledOfficer(ARCHETYPES.police, heat, you, manhunt);
     let lead: Cop | null = null;
     for (let i = 0; i < n; i++) {
       const cop = copFor(district, first + i);
-      const f = this.w.spawnEnemy('police', this.w.spawnX(i), this.w.spawnZ(i), undefined, cop.name);
+      const f = this.w.spawnEnemy('police', this.w.spawnX(i), this.w.spawnZ(i), undefined, cop.name, undefined, card);
       f.tag = 'Police';
+      for (const m of officerMods(heat, you, manhunt)) f.stats.addModifier(m);
+      f.vitals.health = f.stats.maxHealth;
       this.copOf.set(f, cop);
       this.officers.push(f);
       lead ??= cop;
     }
-    const talk = !this.w.duel && !this.w.activeEncounter && !this.w.player.isKO;
-    this.w.events.emit('police:arrive', { count: n, lead: lead!.name, known: this.w.progress.save.police.known[lead!.name] ?? null, talk });
+    // The first lot of a visit stop you for a word; more of them in a manhunt just pile in.
+    const talk = !more && !this.w.duel && !this.w.activeEncounter && !this.w.player.isKO;
+    this.w.events.emit('police:arrive', { count: n, lead: lead!.name, known: this.w.progress.save.police.known[lead!.name] ?? null, talk, more, manhunt });
   }
 
   /** Off the list (walking off). */
@@ -97,7 +117,9 @@ export class Police {
    * straight one won't have it (bribery on your record, more heat, and they come at you harder). 'broke': you
    * haven't got it on you in cash (nothing happens).
    */
-  bung(): 'taken' | 'refused' | 'broke' {
+  bung(): 'taken' | 'refused' | 'broke' | 'manhunt' {
+    // Every officer in Brack is after you: nobody's taking money now.
+    if (this.w.progress.manhunt) return 'manhunt';
     const cops = this.standing();
     const lead = cops[0];
     const cop = lead ? this.copOf.get(lead) : undefined;

@@ -24,6 +24,7 @@ import { ageRecord, logCrime, sanitiseRecord, type Crime, type CrimeEntry } from
 import { defaultPolice, sanitisePolice, type PoliceSave } from './cops';
 import { newTutorial, sanitiseTutorial, type TutorialSave } from '../tutorial/state';
 import { newHotbar, sanitiseHotbar, type HotbarSave } from '../items/hotbar';
+import { AFTER_MANHUNT, MANHUNT_HEAT } from './policeForce';
 import { coolHeat, emptyHeat, HEAT, HEAT_COOL, HEAT_KINDS, sanitiseHeatMap, type DistrictHeat, type HeatKind, type HeatMap } from './heat';
 import { defaultNeeds, eat, needsModifiers, sanitiseNeeds, type NeedsSave } from '../home/needs';
 import { putInto, sanitisePantry, STARTER_GROCERIES, type PantrySave } from '../home/recipes';
@@ -933,7 +934,22 @@ export class Progress {
       }
       delete this.save.flags[k];
     }
+    // A manhunt follows you: wherever you go, the police there want you as much as anywhere.
+    if (this.save.police.manhunt) (map[district] ??= emptyHeat()).police = MANHUNT_HEAT;
     this.save.heat = this.heatIn(district).police;
+  }
+
+  /** In a manhunt (full police heat somewhere): they come for you anywhere, without end, till you're caught. */
+  get manhunt(): boolean {
+    return this.save.police.manhunt;
+  }
+
+  /** You've been caught: the manhunt's over, and the police everywhere drop back to AFTER_MANHUNT at most. */
+  endManhunt(): void {
+    if (!this.save.police.manhunt) return;
+    this.save.police.manhunt = false;
+    for (const h of Object.values(this.save.districtHeat)) h.police = Math.min(h.police, AFTER_MANHUNT);
+    this.save.heat = Math.min(this.save.heat, AFTER_MANHUNT);
   }
 
   /** How many people you've mugged in `district` in the last MUG_MEMORY seconds of play. */
@@ -987,6 +1003,8 @@ export class Progress {
     // Anything set straight on save.heat (tests, old code) is where the police reading starts.
     if (district === this.here && h.police !== this.save.heat) h.police = this.save.heat;
     for (const k of HEAT_KINDS) if (d[k]) h[k] = Math.max(0, Math.min(100, Math.round(h[k] + d[k]!)));
+    // Full police heat anywhere: a manhunt, till you're caught (progress/policeForce.ts).
+    if (h.police >= MANHUNT_HEAT) this.save.police.manhunt = true;
     if (!h.police && !h.street && !h.gang) delete map[district];
     if (district === this.here) this.save.heat = h.police;
     return h;
@@ -1014,10 +1032,11 @@ export class Progress {
     if (this.here) {
       const h = this.save.districtHeat[this.here];
       if (h) h.police = this.save.heat;
-      coolHeat(this.save.districtHeat, this.here);
+      // In a manhunt the police don't cool off: they're after you till you're caught.
+      coolHeat(this.save.districtHeat, this.here, this.save.police.manhunt);
       ageRecord(this.save.record, this.save.trips);
       this.save.heat = this.heatIn(this.here).police;
-    } else if (this.save.heat > 0) this.save.heat = Math.max(0, this.save.heat - HEAT_COOL.police);
+    } else if (this.save.heat > 0 && !this.save.police.manhunt) this.save.heat = Math.max(0, this.save.heat - HEAT_COOL.police);
     // Forget searched-container and restock marks from past windows so the save doesn't grow forever.
     const win = Math.floor(this.save.trips / 6);
     for (const k of Object.keys(this.save.flags)) {

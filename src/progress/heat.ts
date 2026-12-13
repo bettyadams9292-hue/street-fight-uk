@@ -70,9 +70,9 @@ export function sanitiseHeatMap(r: unknown): HeatMap {
 }
 
 /** One trip passes: everything cools, the district you're in at half the rate (people there still remember). */
-export function coolHeat(map: HeatMap, here: string): void {
+export function coolHeat(map: HeatMap, here: string, keepPolice = false): void {
   for (const [k, h] of Object.entries(map)) {
-    for (const kind of HEAT_KINDS) h[kind] = Math.max(0, h[kind] - (k === here ? Math.ceil(HEAT_COOL[kind] / 2) : HEAT_COOL[kind]));
+    for (const kind of HEAT_KINDS) if (!(keepPolice && kind === 'police')) h[kind] = Math.max(0, h[kind] - (k === here ? Math.ceil(HEAT_COOL[kind] / 2) : HEAT_COOL[kind]));
     if (!h.police && !h.street && !h.gang) delete map[k];
   }
 }
