@@ -1,8 +1,8 @@
 /** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
-import { ART } from './data/content.js';
 import { h, icon } from './lib/dom.js';
+import { logoImg, streetBg } from './lib/img.js';
 import { onNavigate, route, startRouter } from './lib/router.js';
-import { communityPage, newThreadPage, threadPage, categoryPage } from './pages/community.js';
+import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
 import { gamePage } from './pages/game.js';
 import { homePage } from './pages/home.js';
 import { articlePage, newsPage } from './pages/news.js';
@@ -10,7 +10,7 @@ import { notFoundPage } from './pages/notfound.js';
 import { onlinePage } from './pages/online.js';
 import { radioPage } from './pages/radio.js';
 import { storePage } from './pages/store.js';
-import { playButton } from './pages/shared.js';
+import { joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
 
@@ -32,18 +32,18 @@ function shell(): HTMLElement {
   const links = NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label)));
   const burger = h('button.icon-btn.nav-burger', { type: 'button', 'aria-label': 'Open the menu', 'aria-expanded': 'false', 'aria-controls': 'mmenu' }, icon('menu', 28));
   const nav = h('header.nav', h('div.wrap',
-    h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, h('img', { src: ART.logo, alt: 'Hard Graft', width: 92, height: 56 })),
+    h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })),
     h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
-    playButton(true),
+    h('div.nav-acts', playButton(true), joinButton('.red.small', 'Join')),
     burger,
   ));
 
   const closeB = h('button.icon-btn', { type: 'button', 'aria-label': 'Close the menu' }, icon('close', 28));
   const mmenu = h('div.mmenu', { id: 'mmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true },
-    h('div.mmenu-art', { style: { backgroundImage: `url("${ART.streets[1]}")` }, 'aria-hidden': 'true' }),
-    h('div.mmenu-top', h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, h('img', { src: ART.logo, alt: 'Hard Graft', width: 92, height: 56 })), closeB),
+    h('div.mmenu-art', { style: { backgroundImage: streetBg(2) }, 'aria-hidden': 'true' }),
+    h('div.mmenu-top', h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })), closeB),
     h('nav', { 'aria-label': 'Main' }, h('ol', NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label, MENU_NOTES[id] ? h('small', MENU_NOTES[id]) : null))))),
-    playButton(),
+    h('div.mmenu-acts', joinButton(), playButton()),
   );
 
   const setMenu = (open: boolean) => {
@@ -68,7 +68,7 @@ function shell(): HTMLElement {
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) (e.preventDefault(), f[0].focus());
     }
   });
-  matchMedia('(min-width: 1081px)').addEventListener('change', (m) => m.matches && setMenu(false));
+  matchMedia('(min-width: 1241px)').addEventListener('change', (m) => m.matches && setMenu(false));
 
   // Over the home hero the bar is clear; once you scroll it goes solid.
   const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
@@ -94,11 +94,11 @@ function footer(): HTMLElement {
   return h('footer.footer', h('div.wrap',
     h('div.footer-grid',
       h('div',
-        h('img.footer-logo', { src: ART.logo, alt: 'Hard Graft', loading: 'lazy', width: 160, height: 97 }),
+        logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
         h('p.muted', 'An unforgiving British open-world street-fighting game. Created by Leeko.')),
       col('The game', [['The town', '/game'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Listen', [['Hard Graft Radio', '/radio'], ['Latest releases', '/radio/browse/latest'], ['Artists', '/radio/browse/artists'], ['Playlists', '/radio/browse/playlists']]),
-      col('Community', [['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
+      col('Community', [['Join', '/join'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
     h('div.footer-base',
       h('p', `\u00a9 ${new Date().getFullYear()} Hard Graft by Leeko. A Cali Labs game. All music original.`),
@@ -126,6 +126,7 @@ function boot(): void {
   route('/radio/artist/:id', 'radio', (p) => radioPage('artist', p.id));
   route('/radio/playlist/:id', 'radio', (p) => radioPage('playlist', p.id));
   route('/radio/genre/:id', 'radio', (p) => radioPage('genre', p.id));
+  route('/join', 'community', joinPage);
   route('/community', 'community', communityPage);
   route('/community/c/:id', 'community', (p) => categoryPage(p.id));
   route('/community/c/:id/new', 'community', (p) => newThreadPage(p.id));

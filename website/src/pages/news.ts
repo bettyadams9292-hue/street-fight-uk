@@ -1,9 +1,12 @@
 /** News and development updates: the list with filters, and each article. */
-import { ART, ARTICLES, type NewsCategory } from '../data/content.js';
+import { ARTICLES, type NewsCategory } from '../data/content.js';
 import { fmtDate, h } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
 import { newsCard } from './home.js';
-import { img, pageHead } from './shared.js';
+import { pageHead } from './shared.js';
+
+const img = (src: string, alt: string, o: Record<string, unknown> = {}) => h('img', { src, alt, loading: 'lazy', decoding: 'async', ...o });
+
 
 const CATS: NewsCategory[] = ['Development diary', 'Game update', 'Music release', 'Online', 'Community', 'Patch notes'];
 
@@ -23,7 +26,7 @@ export function newsPage(): Page {
   render();
 
   const el = h('div',
-    pageHead('News', 'Development diaries, game updates and new music.', ART.streets[2]),
+    pageHead('News', 'Development diaries, game updates and new music.', 3),
     h('section.sec', h('div.wrap',
       h('a.news-feature', { href: `/news/${featured.slug}` },
         h('div.img', img(featured.image, '', { width: 1200, height: 750 })),
@@ -39,7 +42,7 @@ export function articlePage(slug: string): Page {
   const a = ARTICLES.find((x) => x.slug === slug);
   if (!a) {
     return {
-      el: h('div', pageHead('Not found', 'That article doesn\u2019t exist.', ART.streets[2], [['News', '/news']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/news' }, 'All news')))),
+      el: h('div', pageHead('Not found', 'That article doesn\u2019t exist.', 3, [['News', '/news']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/news' }, 'All news')))),
       meta: { title: 'Not found | News', description: 'That article doesn\u2019t exist.' },
     };
   }

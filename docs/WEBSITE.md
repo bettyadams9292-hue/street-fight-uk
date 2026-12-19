@@ -45,6 +45,12 @@ The game's project is untouched. Only deploy when you want to: nothing here depl
 - Pages in `src/pages/`, the radio in `src/radio/`, the forum's data layer in `src/community/store.ts`, words and media in `src/data/`.
 - Checked at phone portrait (390×760), phone landscape (844×390) and desktop (1440×900). Keyboard focus is visible everywhere; dialogs and the full player trap focus and close on Escape; reduced motion turns off the hero's crossfade and parallax.
 
+## Images and design
+
+- `static/img/` holds responsive copies of Leeko's art (streets at 640, 1024 and 1672 px, fighters at 700 and 1200 px high, the Cali Labs logo, and 128 px cover thumbnails). They're made by `node scripts/make-images.mjs` (needs `sharp`) and committed, so the build never needs it. Rerun it when the art changes.
+- `website/DESIGN.md` records the design system (palette rules, type, layout, components, do's and don'ts), and `website/PRODUCT.md` the product facts it serves. Read both before changing the look.
+- Joining the Community is the site's primary action: the red Join button in the navigation, the hero, the red community band and `/join`.
+
 ## Everyday changes
 
 - **A new song:** add it to the game's library as `docs/RADIO.md` says, then add its release date to `website/src/data/releases.json` and build.

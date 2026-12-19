@@ -4,11 +4,9 @@
  * docs/LIVING_WORLD.md, the source): nothing is promised that the game doesn't have.
  */
 
-/** The painted key art in the game's public/art/menu, by Leeko. */
+/** The painted key art, by Leeko (responsive copies in static/img, see lib/img.ts). Streets 1–4, fighters 1–5. */
 export const ART = {
-  logo: '/art/menu/logo-hard-graft.webp',
-  streets: ['/art/menu/street-1.webp', '/art/menu/street-2.webp', '/art/menu/street-3.webp', '/art/menu/street-4.webp'],
-  fighters: ['/art/menu/fighter-1.webp', '/art/menu/fighter-2.webp', '/art/menu/fighter-3.webp', '/art/menu/fighter-4.webp', '/art/menu/fighter-5.webp'],
+  social: '/img/street-1-1672.webp',
   calilabs: '/art/radio/calilabs_fm.webp',
 };
 
@@ -23,7 +21,7 @@ export interface MediaSlot {
   alt: string;
 }
 
-export const TRAILER: { src: string | null; poster: string } = { src: null, poster: ART.streets[0] };
+export const TRAILER: { src: string | null; poster: number } = { src: null, poster: 1 };
 
 export const SCREENSHOTS: MediaSlot[] = [
   { id: 'shot-high-street', label: 'The High Street at night', src: null, alt: 'Gameplay on the High Street at night' },
@@ -34,25 +32,18 @@ export const SCREENSHOTS: MediaSlot[] = [
   { id: 'shot-club', label: 'The Arches fight club', src: null, alt: 'The pit under Kane\u2019s Boxing' },
 ];
 
-/** Counted from the game's source on 19 Dec 2026 (docs/LIVING_WORLD.md audit and later work). */
-export const NUMBERS: [string, string][] = [
-  ['20', 'districts along the main road'],
-  ['10', 'side streets off it'],
-  ['7', 'Metro stations under the town'],
-  ['33', 'original tracks on the radio'],
-];
-
 export interface Place {
   name: string;
   line: string;
-  art: string;
+  /** Which street painting (1–4). */
+  art: number;
 }
 
 export const PLACES: Place[] = [
-  { name: 'Tanner Road Estate', line: 'Where it starts. Garages, tower blocks and lads who don\u2019t like new faces.', art: ART.streets[0] },
-  { name: 'The Back Alleys', line: 'Setts, bins and back doors. Dodgy Del and Nails do business down here.', art: ART.streets[1] },
-  { name: 'Canal Docks', line: 'Wharves, warehouses and Big Lenny\u2019s patch along the water.', art: ART.streets[3] },
-  { name: 'The Neon Mile', line: 'Clubs, the casino and Simone. Busy after dark, dangerous before dawn.', art: ART.streets[2] },
+  { name: 'Tanner Road Estate', line: 'Where it starts. Garages, tower blocks and lads who don\u2019t like new faces.', art: 1 },
+  { name: 'The Back Alleys', line: 'Setts, bins and back doors. Dodgy Del and Nails do business down here.', art: 2 },
+  { name: 'Canal Docks', line: 'Wharves, warehouses and Big Lenny\u2019s patch along the water.', art: 4 },
+  { name: 'The Neon Mile', line: 'Clubs, the casino and Simone. Busy after dark, dangerous before dawn.', art: 3 },
 ];
 
 export interface Feature {
@@ -118,7 +109,7 @@ export const ARTICLES: Article[] = [
     title: 'The Hard Graft website is here',
     date: '2026-12-19',
     category: 'Community',
-    image: '/art/menu/street-3.webp',
+    image: '/img/street-3-1024.webp',
     summary: 'One place for the game, the music, the news and the people who play it.',
     body: [
       'Hard Graft has its own home now. You can read about the town, listen to every original track on Hard Graft Radio, follow development here, and talk about the game in the Community.',
@@ -170,7 +161,7 @@ export const ARTICLES: Article[] = [
     title: 'Development diary: side streets and a living town',
     date: '2026-11-28',
     category: 'Development diary',
-    image: '/art/menu/street-2.webp',
+    image: '/img/street-2-1024.webp',
     summary: 'The long street becomes a main road, with ten side streets, a clock and street events.',
     body: [
       'Hard Graft started as one long street. The Living World work turns it into a town. The long street stays as the main road, and ten side streets leave it at junctions and come back onto it somewhere else.',
@@ -184,7 +175,7 @@ export const ARTICLES: Article[] = [
     title: 'The Brack Metro runs to a timetable',
     date: '2026-11-28',
     category: 'Game update',
-    image: '/art/menu/street-4.webp',
+    image: '/img/street-4-1024.webp',
     summary: 'Seven stations, a train every 90 seconds, and passengers getting on and off.',
     body: [
       'Every subway stairwell now goes down to a real station: a ticket hall, a platform and a train that runs to a timetable. One pulls in every 90 seconds and waits 24 seconds with its doors open.',
@@ -196,7 +187,7 @@ export const ARTICLES: Article[] = [
     title: 'Getting nicked: custody, bail and bent coppers',
     date: '2026-11-26',
     category: 'Game update',
-    image: '/art/menu/street-1.webp',
+    image: '/img/street-1-1024.webp',
     summary: 'The Old Bill have names, some of them take a bung, and the cells are real.',
     body: [
       'Every district has six named officers. Some are bent. When they turn up you can offer a bung, come quietly or fight, and they\u2019re built to match you, so there\u2019s never a point where you can simply overpower them.',

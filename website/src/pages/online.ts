@@ -1,21 +1,22 @@
 /** Hard Graft Online: the future multiplayer mode. A teaser now, built to grow into the online portal. */
 import { ONLINE_LIVE } from '../config.js';
-import { ART, ONLINE_FEATURES } from '../data/content.js';
+import { ONLINE_FEATURES } from '../data/content.js';
+import { fighterImg, streetBg } from '../lib/img.js';
 import { h } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
-import { img } from './shared.js';
+import { joinButton } from './shared.js';
 
 export function onlinePage(): Page {
   const el = h('div',
     h('section.online-band', { style: { minHeight: '100svh' }, 'aria-labelledby': 'online-h1' },
-      h('div.bg', { style: { backgroundImage: `url("${ART.streets[1]}")` }, 'aria-hidden': 'true' }),
-      img(ART.fighters[0], '', { class: 'fig b', 'aria-hidden': 'true' }),
-      img(ART.fighters[2], '', { class: 'fig', 'aria-hidden': 'true' }),
+      h('div.bg', { style: { backgroundImage: streetBg(2) }, 'aria-hidden': 'true' }),
+      fighterImg(1, '30vw', { class: 'fig b', 'aria-hidden': 'true' }),
+      fighterImg(3, '40vw', { class: 'fig', 'aria-hidden': 'true', loading: 'eager' }),
       h('div.wrap', { style: { paddingTop: 'calc(var(--nav-h) + 40px)' } },
         h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'Coming soon'),
         h('h1', { id: 'online-h1', style: { fontSize: 'clamp(var(--t-3xl), 8vw, 7rem)', fontWeight: 900, textTransform: 'uppercase', maxWidth: '10ch', lineHeight: .88 } }, 'Your streets. Your crew. Your rules.'),
         h('p.lede', 'The world doesn\u2019t stop when you log off. Take your character online, enter shared worlds and prove yourself against other players.'),
-        h('div.online-actions', h('a.btn', { href: '/community/c/multiplayer' }, 'Talk about online'), h('a.textbtn', { href: '/news' }, 'Online news')),
+        h('div.online-actions', joinButton(), h('a.btn', { href: '/community/c/multiplayer' }, 'Talk about online')),
       ),
     ),
     h('section.sec', { 'aria-labelledby': 'planned-title' }, h('div.wrap',
@@ -30,5 +31,5 @@ export function onlinePage(): Page {
       ),
     )),
   );
-  return { el, meta: { title: 'Hard Graft Online', description: 'Hard Graft Online is coming: dedicated servers, your own character, player battles, crews and rivalries.', image: ART.streets[1] } };
+  return { el, meta: { title: 'Hard Graft Online', description: 'Hard Graft Online is coming: dedicated servers, your own character, player battles, crews and rivalries.', image: '/img/street-2-1672.webp' } };
 }

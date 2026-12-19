@@ -1,5 +1,4 @@
 /** The Store: in-game £ and lives. Laid out and priced, but nothing is sold until checkout is built. */
-import { ART } from '../data/content.js';
 import { gbp, inGame, PRODUCTS, SALES_OPEN, type Product } from '../data/store.js';
 import { h, toast } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
@@ -9,8 +8,8 @@ export function storePage(): Page {
   const cash = PRODUCTS.filter((p) => p.kind === 'cash');
   const lives = PRODUCTS.filter((p) => p.kind === 'lives');
   const el = h('div',
-    pageHead('Store', 'Top up your in-game cash, and get extra lives for when the game brings them in.', ART.streets[3]),
-    SALES_OPEN ? null : h('div.wrap', h('div.preview-note', { role: 'note' },
+    pageHead('Store', 'Top up your in-game cash, and get extra lives for when the game brings them in.', 4),
+    SALES_OPEN ? null : h('div.wrap', h('div.note', { role: 'note' },
       h('p', h('b', 'The Store isn\u2019t open yet. '), 'Nothing can be bought and no payment details are taken. Packs and prices aren\u2019t final. It opens with player accounts, so what you buy goes to your account and every device you play on.'))),
     h('section.sec', { 'aria-labelledby': 'cash-title' }, h('div.wrap',
       h('div.sec-head',

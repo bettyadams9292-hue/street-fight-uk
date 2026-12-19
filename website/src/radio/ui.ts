@@ -1,8 +1,9 @@
 /** Hard Graft Radio's shared pieces: track rows, the menu on a track, and the persistent player. */
 import { fmtTime, h, icon, toast } from '../lib/dom.js';
-import { artistIdOf } from './catalogue.js';
+import { artistIdOf, thumb } from './catalogue.js';
 import { player } from './player.js';
 import type { TrackData } from './types.js';
+import { askText } from '../pages/shared.js';
 
 // ------------------------------------------------------------------------------------------------ track rows
 export interface RowOpts {
@@ -14,17 +15,11 @@ export interface RowOpts {
 export function trackList(list: TrackData[], source: string, opts: Omit<RowOpts, 'n'> = {}): HTMLElement {
   const ol = h('ol.tracks', { 'aria-label': source });
   list.forEach((t, i) => ol.appendChild(trackRow(t, list, source, { ...opts, n: i + 1 })));
-  const refresh = () => ol.querySelectorAll<HTMLElement>('.track').forEach((li) => markRow(li));
-  const off = player.changed.on(refresh);
-  // Stop listening once the list leaves the page.
-  new MutationObserver((_, obs) => {
-    if (!ol.isConnected) {
-      off();
-      obs.disconnect();
-    }
-  }).observe(document.body, { childList: true, subtree: true });
   return ol;
 }
+
+/** One listener for every track row on the page, so lists need no listeners (or cleanup) of their own. */
+player.changed.on(() => document.querySelectorAll<HTMLElement>('.track').forEach((li) => markRow(li)));
 
 function markRow(li: HTMLElement): void {
   const id = li.dataset.id!;
@@ -56,7 +51,7 @@ export function trackRow(t: TrackData, list: TrackData[], source: string, o: Row
     t.playable
       ? h('button.row-play', { type: 'button', 'aria-label': `Play ${t.title}`, on: { click: play } }, icon('play', 16))
       : h('span.row-play.is-off', { title: 'Not available yet' }, icon('lock', 14)),
-    h('img.track-art', { src: t.art, alt: '', loading: 'lazy', width: 48, height: 48 }),
+    h('img.track-art', { src: thumb(t), alt: '', loading: 'lazy', decoding: 'async', width: 48, height: 48 }),
     h(
       'div.track-main',
       h('span.track-title', t.title, t.explicit ? h('span.badge-e', { title: 'Explicit', 'aria-label': 'Explicit' }, 'E') : null),
@@ -97,11 +92,10 @@ export function openTrackMenu(t: TrackData, anchor: HTMLElement, playlistId?: st
     items.push(['Add to queue', () => (player.addToQueue(t), toast(`Added ${t.title} to the queue`))]);
   }
   for (const p of player.playlists) if (!p.ids.includes(t.id)) items.push([`Add to ${p.title}`, () => (player.addToPlaylist(p.id, t.id), toast(`Added to ${p.title}`))]);
-  items.push(['Add to a new playlist', () => {
-    const name = prompt('Name the playlist', 'My playlist');
+  items.push(['Add to a new playlist', async () => {
+    const name = await askText('New playlist', 'Name', 'My playlist', 'Make playlist');
     if (name == null) return;
-    const p = player.createPlaylist(name, t.id);
-    toast(`Made ${p.title}`);
+    toast(`Made ${player.createPlaylist(name, t.id).title}`);
   }]);
   if (playlistId) items.push(['Remove from this playlist', () => (player.removeFromPlaylist(playlistId, t.id), toast('Removed from the playlist'))]);
   items.push(['Go to artist', () => {
@@ -210,7 +204,7 @@ export function mountPlayer(host: HTMLElement): void {
     document.body.classList.toggle('has-player', !!t);
     bar.hidden = !t;
     if (!t) return;
-    cover.src = t.art;
+    cover.src = thumb(t);
     title.textContent = t.title;
     artist.textContent = player.error || t.artist;
     bar.classList.toggle('is-error', !!player.error);
@@ -330,7 +324,7 @@ function buildFull() {
         ? up.map((t, i) =>
             h('li.fp-qitem',
               h('button.fp-qplay', { type: 'button', on: { click: () => player.jumpTo(i) }, 'aria-label': `Play ${t.title} now` },
-                h('img', { src: t.art, alt: '', width: 40, height: 40, loading: 'lazy' }),
+                h('img', { src: thumb(t), alt: '', width: 40, height: 40, loading: 'lazy' }),
                 h('span', h('b', t.title), h('small', t.artist))),
               h('button.icon-btn', { type: 'button', 'aria-label': `Move ${t.title} up`, disabled: i === 0, on: { click: () => player.moveUpcoming(i, -1) } }, icon('collapse', 16)),
               h('button.icon-btn.flip', { type: 'button', 'aria-label': `Move ${t.title} down`, disabled: i === up.length - 1, on: { click: () => player.moveUpcoming(i, 1) } }, icon('collapse', 16)),

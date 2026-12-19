@@ -1,12 +1,11 @@
 /** The Community forum: boards, threads, replies, reactions, reporting. Data goes through community/store.ts. */
-import { ART } from '../data/content.js';
 import {
   canModerate, canPostIn, category, CATEGORIES, community, GROUPS, REACTIONS, validName,
   type Post, type Sort, type Thread, type User,
 } from '../community/store.js';
 import { h, icon, timeAgo, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
-import { pageHead } from './shared.js';
+import { confirmBox, pageHead } from './shared.js';
 
 const META = { title: 'Community', description: 'The Hard Graft community forum: gameplay, tips, feedback, bug reports and Hard Graft Online.' };
 
@@ -22,7 +21,7 @@ function roleTag(u: User): HTMLElement | null {
 
 function previewNote(): HTMLElement | null {
   if (community.live) return null;
-  return h('div.preview-note', { role: 'note' }, icon('lock', 20),
+  return h('div.note', { role: 'note' }, icon('lock', 20),
     h('p', h('b', 'Preview mode. '), 'Accounts aren\u2019t live yet, so anything you post is kept in this browser only and nobody else can see it. The official posts are real.'));
 }
 
@@ -108,7 +107,7 @@ export function communityPage(): Page {
   };
   render();
   const off = community.changed.on(render);
-  return { el: h('div', pageHead('Community', 'Talk tactics, share finds, report bugs and help shape the game.', ART.streets[1]), body), meta: META, dispose: off };
+  return { el: h('div', pageHead('Community', 'Talk tactics, share finds, report bugs and help shape the game.', 2), body), meta: META, dispose: off };
 }
 
 // ------------------------------------------------------------------------------------------ category
@@ -170,7 +169,7 @@ export function categoryPage(id: string): Page {
   const off = community.changed.on(render);
   const title = all ? 'Search the forum' : c!.name;
   return {
-    el: h('div', pageHead(title, all ? '' : c!.about, ART.streets[1], [['Community', '/community'], [all ? 'Search' : c!.group, '']]), body),
+    el: h('div', pageHead(title, all ? '' : c!.about, 2, [['Community', '/community'], [all ? 'Search' : c!.group, '']]), body),
     meta: { title: `${title} | Community`, description: all ? META.description : c!.about },
     dispose: off,
   };
@@ -214,7 +213,7 @@ export function threadPage(id: string): Page {
   render();
   const off = community.changed.on(render);
   return {
-    el: h('div', pageHead(t0.title, '', ART.streets[1], [['Community', '/community'], [c.name, `/community/c/${c.id}`]]), body),
+    el: h('div', pageHead(t0.title, '', 2, [['Community', '/community'], [c.name, `/community/c/${c.id}`]]), body),
     meta: { title: `${t0.title} | Community`, description: t0.posts[0].body.slice(0, 150) },
     dispose: off,
   };
@@ -236,7 +235,7 @@ function post(t: Thread, p: Post, first: boolean, me: User | null, staff: boolea
           } } }, h('span', { 'aria-hidden': 'true' }, r.glyph), String(n));
         }),
         p.author.id !== me?.id && p.author.role !== 'official' ? h('button.textbtn', { type: 'button', style: { marginLeft: 'auto' }, on: { click: () => reportDialog(t, p) } }, icon('flag', 14), ' Report') : null,
-        staff ? h('button.textbtn', { type: 'button', on: { click: () => confirm('Remove this post?') && guard(() => community.removePost(t.id, p.id)) } }, 'Remove') : null,
+        staff ? h('button.textbtn', { type: 'button', on: { click: async () => (await confirmBox('Remove this post?', 'It\u2019s replaced with a note saying a moderator removed it.', 'Remove post')) && guard(() => community.removePost(t.id, p.id)) } }, 'Remove') : null,
       ),
     ),
   );
@@ -316,7 +315,7 @@ export function newThreadPage(id: string): Page {
   };
   render();
   const off = community.changed.on(render);
-  return { el: h('div', pageHead('New thread', '', ART.streets[1], [['Community', '/community'], [c.name, `/community/c/${c.id}`]]), body), meta: { title: `New thread | ${c.name}`, description: c.about }, dispose: off };
+  return { el: h('div', pageHead('New thread', '', 2, [['Community', '/community'], [c.name, `/community/c/${c.id}`]]), body), meta: { title: `New thread | ${c.name}`, description: c.about }, dispose: off };
 }
 
 function guard(fn: () => void): void {
@@ -329,7 +328,57 @@ function guard(fn: () => void): void {
 
 function missing(text: string): Page {
   return {
-    el: h('div', pageHead('Not here', text, ART.streets[1], [['Community', '/community']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/community' }, 'Back to the Community')))),
+    el: h('div', pageHead('Not here', text, 2, [['Community', '/community']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/community' }, 'Back to the Community')))),
     meta: { title: 'Not found | Community', description: text },
+  };
+}
+
+// -------------------------------------------------------------------------------------------- join
+/** Join: the site's primary action. Pick a name, then say hello in Introductions. */
+export function joinPage(): Page {
+  const body = h('div.wrap', { style: { paddingBottom: 'var(--sec)', maxWidth: 'calc(980px + 2 * var(--gut))' } });
+  const render = () => {
+    const me = community.me();
+    if (me) {
+      body.replaceChildren(
+        h('div.who', { style: { margin: '40px 0 28px' } }, avatar(me, true), h('span', 'You\u2019re in as ', h('b', me.name), community.live ? '.' : ' (preview).')),
+        h('div.controls-row', h('a.btn.red', { href: '/community/c/introductions/new' }, 'Say hello'), h('a.btn', { href: '/community' }, 'Go to the forum')),
+        previewNote() ?? '',
+      );
+      return;
+    }
+    const input = h('input', { id: 'join-name', name: 'name', required: true, minlength: '3', maxlength: '20', autocomplete: 'username', placeholder: 'e.g. TannerRoadTerry' }) as HTMLInputElement;
+    const err = h('p.err', { id: 'join-err', role: 'alert' });
+    const form = h('form', { style: { maxWidth: '520px' }, on: { submit: (e: Event) => {
+      e.preventDefault();
+      const problem = validName(input.value);
+      if (problem) {
+        err.textContent = problem;
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', 'join-err');
+        input.focus();
+        return;
+      }
+      community.signIn(input.value);
+      toast(`Welcome, ${input.value.trim()}. Say hello to everyone.`);
+      go('/community/c/introductions/new');
+    } } },
+      h('div.field', h('label', { for: 'join-name' }, 'Pick a username'), input, h('span.hint', '3 to 20 letters, numbers, dots, dashes or underscores.'), err),
+      h('button.btn.red', { type: 'submit' }, 'Join the community'));
+    body.replaceChildren(
+      h('ul.plays', { style: { margin: '40px 0 48px' } },
+        h('li', h('h3', 'Talk to players'), h('p', 'Tactics, builds, side streets and stashes. Ask, answer, argue.')),
+        h('li', h('h3', 'Shape the game'), h('p', 'Suggestions, feature requests and bug reports go straight to the team.')),
+        h('li', h('h3', 'Hear it first'), h('p', 'Announcements, development updates and new music land here.'))),
+      form,
+      previewNote() ?? '',
+    );
+  };
+  render();
+  const off = community.changed.on(render);
+  return {
+    el: h('div', pageHead('Join the community', 'Players, listeners and the team, in one place.', 2), body),
+    meta: { title: 'Join the community', description: 'Join the Hard Graft community: talk to players, shape the game and hear it first.' },
+    dispose: off,
   };
 }

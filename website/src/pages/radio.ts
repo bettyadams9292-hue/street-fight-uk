@@ -5,7 +5,10 @@ import * as cat from '../radio/catalogue.js';
 import { player } from '../radio/player.js';
 import type { TrackData } from '../radio/types.js';
 import { trackList } from '../radio/ui.js';
-import { img } from './shared.js';
+import { askText, confirmBox } from './shared.js';
+
+const img = (src: string, alt: string, o: Record<string, unknown> = {}) => h('img', { src, alt, loading: 'lazy', decoding: 'async', ...o });
+
 
 interface Section {
   id: string;
@@ -86,10 +89,12 @@ export function radioPage(view: string, id?: string): Page {
   }
 
   const el = h('div',
-    h('header.page-head', { style: { paddingBottom: '28px' } },
-      h('div.bg', { style: { backgroundImage: 'url("/art/menu/street-2.webp")' }, 'aria-hidden': 'true' }),
-      h('div.wrap', h(view === 'home' ? 'h1' : 'p.h-sub', { style: view === 'home' ? {} : { fontFamily: 'var(--display)', fontWeight: 900, textTransform: 'uppercase' } }, 'Hard Graft Radio'),
-        view === 'home' ? h('p.lede', 'Original music from Hard Graft. Free to stream, no ads, no account needed.') : null)),
+    view === 'home'
+      ? h('header.page-head', { style: { paddingBottom: '28px' } },
+          h('div.bg', { style: { backgroundImage: 'url("/img/street-2-1024.webp")' }, 'aria-hidden': 'true' }),
+          h('div.wrap', h('h1', 'Hard Graft Radio'), h('p.lede', 'Original music from Hard Graft. Free to stream, no ads, no account needed.')))
+      : h('div.wrap', { style: { paddingTop: 'calc(var(--nav-h) + 28px)' } },
+          h('nav.crumbs', { 'aria-label': 'Breadcrumb', style: { margin: 0 } }, h('a', { href: '/radio' }, 'Hard Graft Radio'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, title))),
     h('div.wrap.radio-layout', side, h('div', mobileNav, main)),
   );
   return {
@@ -142,8 +147,8 @@ function renderSection(main: HTMLElement, id: string): string {
     return 'Recently played';
   }
   if (id === 'yours') {
-    const make = h('button.btn.small', { type: 'button', on: { click: () => {
-      const name = prompt('Name the playlist', 'My playlist');
+    const make = h('button.btn.small', { type: 'button', on: { click: async () => {
+      const name = await askText('New playlist', 'Name', 'My playlist', 'Make playlist');
       if (name != null) toast(`Made ${player.createPlaylist(name).title}`);
     } } }, icon('plus', 18), 'New playlist');
     main.append(h('section.radio-block', h('header', h('h1', 'Your playlists'), make),
@@ -175,8 +180,8 @@ function renderPlaylist(main: HTMLElement, id: string): string {
   const own = player.playlists.find((p) => p.id === id);
   if (own) {
     const list = own.ids.map(cat.track).filter((t): t is TrackData => !!t);
-    const del = h('button.textbtn', { type: 'button', on: { click: () => {
-      if (!confirm(`Delete ${own.title}? This can\u2019t be undone.`)) return;
+    const del = h('button.textbtn', { type: 'button', on: { click: async () => {
+      if (!(await confirmBox(`Delete ${own.title}?`, 'The playlist goes for good. The songs stay on the radio.', 'Delete playlist'))) return;
       player.deletePlaylist(own.id);
       toast(`Deleted ${own.title}`);
       go('/radio/browse/yours');
@@ -200,12 +205,11 @@ function renderGenre(main: HTMLElement, id: string): string {
 }
 
 // ------------------------------------------------------------------------------------------- pieces
-function listHero(title: string, about: string, list: TrackData[], art: string, kind = 'Collection', extra?: Node): HTMLElement {
+function listHero(title: string, about: string, list: TrackData[], art: string, _kind = '', extra?: Node): HTMLElement {
   const playableList = list.filter((t) => t.playable);
   return h('div.radio-hero',
     img(art, '', { width: 220, height: 220 }),
     h('div',
-      h('span.tag', kind),
       h('h1', title),
       h('p.meta', about, list.length ? ` ${list.length} ${list.length === 1 ? 'track' : 'tracks'}, ${cat.totalMinutes(list)} min.` : ''),
       h('div.acts',
@@ -220,7 +224,7 @@ function listHero(title: string, about: string, list: TrackData[], art: string, 
 function tile(href: string, title: string, sub: string, list: TrackData[]): HTMLElement {
   const covers = [...new Set(list.map((t) => t.art))].slice(0, 4);
   const art = covers.length >= 4
-    ? h('div.tile-art.mosaic', covers.map((c) => img(c, '')))
+    ? h('div.tile-art.mosaic', covers.map((c) => img(c.replace('/art/radio/', '/img/covers/'), '')))
     : h('div.tile-art', img(covers[0] ?? '/art/radio/calilabs_fm.webp', ''));
   const play = list.some((t) => t.playable)
     ? h('button.tile-play', { type: 'button', 'aria-label': `Play ${title}`, on: { click: (e: Event) => (e.preventDefault(), player.playList(list, null, title)) } }, icon('play', 22))
@@ -243,7 +247,7 @@ function genreChips(): HTMLElement {
 function dropTiles(): HTMLElement {
   return h('div.tiles', cat.drops().map((d) => {
     const label = fmtDate(d.date);
-    const wrap = h('div.tile', h('div.tile-art.mosaic', [...new Set(d.tracks.map((t) => t.art))].slice(0, 4).map((c) => img(c, ''))),
+    const wrap = h('div.tile', h('div.tile-art.mosaic', [...new Set(d.tracks.map((t) => t.art))].slice(0, 4).map((c) => img(c.replace('/art/radio/', '/img/covers/'), ''))),
       h('h3', label), h('p', `${d.tracks.length} tracks`),
       h('button.tile-play', { type: 'button', 'aria-label': `Play the ${label} drop`, on: { click: () => player.playList(d.tracks, null, `${label} drop`) } }, icon('play', 22)));
     return wrap;

@@ -72,7 +72,6 @@ function copyStatic(tracks) {
   mkdirSync(join(dist, 'fonts'), { recursive: true });
   for (const f of fonts) cpSync(join(pub, 'fonts', f), join(dist, 'fonts', f));
   for (const f of readdirSync(join(pub, 'fonts')).filter((n) => n.startsWith('OFL-'))) cpSync(join(pub, 'fonts', f), join(dist, 'fonts', f));
-  cpSync(join(pub, 'art/menu'), join(dist, 'art/menu'), { recursive: true });
   cpSync(join(pub, 'art/radio'), join(dist, 'art/radio'), { recursive: true });
   mkdirSync(join(dist, 'art/icons'), { recursive: true });
   for (const f of ['apple-touch-icon.png', 'favicon-32.png', 'favicon-64.png']) {

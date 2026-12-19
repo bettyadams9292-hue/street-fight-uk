@@ -55,3 +55,6 @@ export function search(q: string): TrackData[] {
 }
 
 export const totalMinutes = (list: TrackData[]): number => Math.round(list.reduce((s, t) => s + t.duration, 0) / 60);
+
+/** The small cover for rows and the mini player (static/img/covers, made by scripts/make-images.mjs). */
+export const thumb = (t: TrackData): string => t.art.replace('/art/radio/', '/img/covers/');

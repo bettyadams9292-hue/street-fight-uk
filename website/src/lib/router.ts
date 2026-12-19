@@ -118,7 +118,7 @@ function setMeta(m: PageMeta): void {
     }
     el.setAttribute(attr, val);
   };
-  const image = new URL(m.image ?? '/art/menu/street-1.webp', location.origin).href;
+  const image = new URL(m.image ?? '/img/street-1-1672.webp', location.origin).href;
   set('meta[name="description"]', 'content', m.description);
   set('meta[property="og:title"]', 'content', document.title);
   set('meta[property="og:description"]', 'content', m.description);
