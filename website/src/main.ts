@@ -1,0 +1,138 @@
+/** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
+import { ART } from './data/content.js';
+import { h, icon } from './lib/dom.js';
+import { onNavigate, route, startRouter } from './lib/router.js';
+import { communityPage, newThreadPage, threadPage, categoryPage } from './pages/community.js';
+import { gamePage } from './pages/game.js';
+import { homePage } from './pages/home.js';
+import { articlePage, newsPage } from './pages/news.js';
+import { notFoundPage } from './pages/notfound.js';
+import { onlinePage } from './pages/online.js';
+import { radioPage } from './pages/radio.js';
+import { storePage } from './pages/store.js';
+import { playButton } from './pages/shared.js';
+import { player } from './radio/player.js';
+import { mountPlayer } from './radio/ui.js';
+
+const NAV: [string, string, string][] = [
+  ['home', 'Home', '/'],
+  ['game', 'The Game', '/game'],
+  ['online', 'Online', '/online'],
+  ['radio', 'Radio', '/radio'],
+  ['community', 'Community', '/community'],
+  ['news', 'News', '/news'],
+  ['store', 'Store', '/store'],
+];
+
+const MENU_NOTES: Record<string, string> = {
+  game: 'The town', online: 'Coming soon', radio: '33 tracks', community: 'Preview', news: 'Updates', store: '£ and lives',
+};
+
+function shell(): HTMLElement {
+  const links = NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label)));
+  const burger = h('button.icon-btn.nav-burger', { type: 'button', 'aria-label': 'Open the menu', 'aria-expanded': 'false', 'aria-controls': 'mmenu' }, icon('menu', 28));
+  const nav = h('header.nav', h('div.wrap',
+    h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, h('img', { src: ART.logo, alt: 'Hard Graft', width: 92, height: 56 })),
+    h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
+    playButton(true),
+    burger,
+  ));
+
+  const closeB = h('button.icon-btn', { type: 'button', 'aria-label': 'Close the menu' }, icon('close', 28));
+  const mmenu = h('div.mmenu', { id: 'mmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true },
+    h('div.mmenu-art', { style: { backgroundImage: `url("${ART.streets[1]}")` }, 'aria-hidden': 'true' }),
+    h('div.mmenu-top', h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, h('img', { src: ART.logo, alt: 'Hard Graft', width: 92, height: 56 })), closeB),
+    h('nav', { 'aria-label': 'Main' }, h('ol', NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label, MENU_NOTES[id] ? h('small', MENU_NOTES[id]) : null))))),
+    playButton(),
+  );
+
+  const setMenu = (open: boolean) => {
+    if (open) mmenu.hidden = false;
+    requestAnimationFrame(() => mmenu.classList.toggle('open', open));
+    document.body.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    if (open) closeB.focus();
+    else {
+      setTimeout(() => !mmenu.classList.contains('open') && (mmenu.hidden = true), 250);
+      if (mmenu.contains(document.activeElement)) burger.focus();
+    }
+  };
+  burger.addEventListener('click', () => setMenu(true));
+  closeB.addEventListener('click', () => setMenu(false));
+  mmenu.addEventListener('click', (e) => (e.target as Element).closest('a') && setMenu(false));
+  mmenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setMenu(false);
+    if (e.key === 'Tab') {
+      const f = [...mmenu.querySelectorAll<HTMLElement>('a, button')];
+      if (e.shiftKey && document.activeElement === f[0]) (e.preventDefault(), f[f.length - 1].focus());
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) (e.preventDefault(), f[0].focus());
+    }
+  });
+  matchMedia('(min-width: 1081px)').addEventListener('change', (m) => m.matches && setMenu(false));
+
+  // Over the home hero the bar is clear; once you scroll it goes solid.
+  const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  onNavigate((_, current) => {
+    document.body.classList.toggle('on-home', current === 'home');
+    document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => {
+      if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  });
+
+  const frag = h('div');
+  frag.append(nav, mmenu);
+  return frag;
+}
+
+function footer(): HTMLElement {
+  const col = (title: string, items: [string, string][]) =>
+    h('div', h('h2', title), h('ul', items.map(([label, href]) => h('li', h('a', { href }, label)))));
+  return h('footer.footer', h('div.wrap',
+    h('div.footer-grid',
+      h('div',
+        h('img.footer-logo', { src: ART.logo, alt: 'Hard Graft', loading: 'lazy', width: 160, height: 97 }),
+        h('p.muted', 'An unforgiving British open-world street-fighting game. Created by Leeko.')),
+      col('The game', [['The town', '/game'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+      col('Listen', [['Hard Graft Radio', '/radio'], ['Latest releases', '/radio/browse/latest'], ['Artists', '/radio/browse/artists'], ['Playlists', '/radio/browse/playlists']]),
+      col('Community', [['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
+    ),
+    h('div.footer-base',
+      h('p', `\u00a9 ${new Date().getFullYear()} Hard Graft by Leeko. A Cali Labs game. All music original.`),
+      h('p', 'Type: Big Shoulders and Inter, under the SIL Open Font Licence.'),
+    ),
+  ));
+}
+
+function boot(): void {
+  const app = document.getElementById('app')!;
+  const view = document.getElementById('view')!;
+  app.prepend(shell());
+  app.append(footer());
+  const playerHost = h('div');
+  app.append(playerHost);
+  mountPlayer(playerHost);
+  void player;
+
+  route('/', 'home', homePage);
+  route('/game', 'game', gamePage);
+  route('/online', 'online', onlinePage);
+  route('/store', 'store', storePage);
+  route('/radio', 'radio', () => radioPage('home'));
+  route('/radio/browse/:section', 'radio', (p) => radioPage(p.section));
+  route('/radio/artist/:id', 'radio', (p) => radioPage('artist', p.id));
+  route('/radio/playlist/:id', 'radio', (p) => radioPage('playlist', p.id));
+  route('/radio/genre/:id', 'radio', (p) => radioPage('genre', p.id));
+  route('/community', 'community', communityPage);
+  route('/community/c/:id', 'community', (p) => categoryPage(p.id));
+  route('/community/c/:id/new', 'community', (p) => newThreadPage(p.id));
+  route('/community/t/:id', 'community', (p) => threadPage(p.id));
+  route('/news', 'news', newsPage);
+  route('/news/:slug', 'news', (p) => articlePage(p.slug));
+  startRouter(view, notFoundPage);
+}
+
+boot();

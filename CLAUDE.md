@@ -195,6 +195,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Old docs.** `docs/ASSET_REGISTER.md` is out of date (it predates the asset packs). For what's still missing, use the asset list below.
 
+**The website** (`website/`, `docs/WEBSITE.md`). The official site, separate from the game: its own `package.json`, build (`npm run build` in `website/`) and Vercel project. It reads the game's music library (`src/radio/library.ts`) and art (`public/art/menu`, `public/art/radio`) at build time and changes nothing in the game. PLAY NOW stays COMING SOON until `LAUNCHED` in `website/src/config.ts`; the Community and Store are previews until there's a backend.
+
 ## Assets still needed
 
 The full list of every texture, model, icon, animation and sound still made in code is in the repo (611 rows: 508 made on 13 Nov 2026, 87 added for PR #20's jewellery and property, and 16 for #36's bracelets and earrings):

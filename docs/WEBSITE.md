@@ -1,0 +1,84 @@
+# The Hard Graft website
+
+The official site: the game, Hard Graft Online, Hard Graft Radio, the Community, News and the Store. It lives in `website/` in this repo, apart from the game. It shares the game's art, fonts and music, and it changes none of the game's code or build.
+
+## What's real, what's a preview, what needs a backend
+
+| Feature | State | Notes |
+|---|---|---|
+| Homepage, The Game, Online teaser, News | **Working** | Words in `website/src/data/content.ts`, art from `public/art/menu`. |
+| PLAY NOW | **Working, locked** | Says COMING SOON and goes nowhere until `LAUNCHED` and `PLAY_URL` are set in `website/src/config.ts`. It never links to the work-in-progress game. |
+| Hard Graft Radio playback | **Working** | All 33 songs play: queue, shuffle, repeat, seek, volume, mini and full-screen player, lock-screen controls (Media Session), music keeps playing between pages. |
+| Radio library (favourites, recently played, your playlists) | **Working, this browser only** | Kept in localStorage. Syncing across devices needs accounts (below). |
+| Music catalogue | **Working, built from the game** | `scripts/build.mjs` reads `src/radio/library.ts` and `audio.generated.ts`, so a song added to the game is on the site at the next build. |
+| Community forum | **Preview** | Every screen works (boards, threads, replies, reactions, sorting, search, reporting), but posts stay in the visitor's own browser. The official posts are real. Moderation tools are built but only show for moderator and admin roles, and a preview account is always an ordinary member. |
+| Store | **Laid out, closed** | Packs and placeholder prices in `website/src/data/store.ts`. `SALES_OPEN` is false: no payment details are taken and nothing is charged. |
+| Trailer, screenshots | **Placeholders** | Marked slots in `content.ts` (`TRAILER`, `SCREENSHOTS`). Add a file path and the page shows it. |
+
+## Running it
+
+```
+cd website
+npm install          # TypeScript only; the site has no runtime dependencies
+npm run dev          # builds, then serves on http://localhost:4173
+npm run typecheck
+npm run build        # into website/dist
+```
+
+Node 22.13 or newer (the build uses Node's own TypeScript type stripping to read the game's music library). Locally the songs are served from `public/audio`. Online they stream from the game's deployment (`MEDIA_HOST` in `config.ts`).
+
+## Deploying (once, by Leeko)
+
+Make a second Vercel project from this repo, separate from the game's:
+
+- Root directory: `website`
+- Framework preset: Other (build and output come from `website/vercel.json`)
+- Keep "Include files outside the root directory" on (the build reads `../src/radio` and `../public`)
+
+The game's project is untouched. Only deploy when you want to: nothing here deploys automatically beyond what Vercel does for the branch you connect.
+
+## How it's built
+
+- Plain TypeScript and the DOM, compiled by `tsc`. No framework, bundler or runtime packages, matching the game's own approach. About 150 KB of JavaScript in all, unminified (gzip on Vercel brings it well under that).
+- `src/main.ts` boots the shell (navigation, mobile menu, footer, player) and the routes. `src/lib/router.ts` swaps pages over the History API, so the player stays put. `vercel.json` sends every page path to `index.html`.
+- One stylesheet, `static/css/site.css`, with the tokens at the top: the brand palette, Big Shoulders for display, Inter for reading.
+- Pages in `src/pages/`, the radio in `src/radio/`, the forum's data layer in `src/community/store.ts`, words and media in `src/data/`.
+- Checked at phone portrait (390×760), phone landscape (844×390) and desktop (1440×900). Keyboard focus is visible everywhere; dialogs and the full player trap focus and close on Escape; reduced motion turns off the hero's crossfade and parallax.
+
+## Everyday changes
+
+- **A new song:** add it to the game's library as `docs/RADIO.md` says, then add its release date to `website/src/data/releases.json` and build.
+- **A news post:** add it to the top of `ARTICLES` in `content.ts`. It shows on the homepage, the News page and as a thread in Official Announcements.
+- **Screenshots or the trailer:** put the files in `website/static/media/` and fill in `src` on the slot in `content.ts`.
+- **Store prices and packs:** `website/src/data/store.ts`.
+- **Launch:** set `LAUNCHED = true` and `PLAY_URL` in `config.ts`.
+
+## The backend (needs Leeko's approval before anything is set up)
+
+Nothing below exists yet, and nothing has been signed up for. Each part plugs in behind an interface that's already there. Prices quoted are approximate: check them before deciding.
+
+**Accounts and profiles.** Sign-in (email link, Google, Apple, Discord), usernames, avatars and roles (member, moderator, admin, official), set on the server only. A suggested fit is Supabase (Postgres, auth, storage and row-level security in one). The free tier covers early traffic; the paid tier is about $25 a month. Firebase or Clerk would also work.
+
+**Community.** Tables for threads, posts, reactions and reports, with row-level security so only moderators can pin, lock or remove. Write a `SupabaseStore` with the same methods as `CommunityStore` in `src/community/store.ts` and swap it in on the last line. Add rate limits and a word filter at the database.
+
+**Music.** The catalogue can stay generated from the game. To move the audio off the game's deployment, put the files in object storage (Supabase Storage, Cloudflare R2 with free egress, or S3) and change `MEDIA_HOST`. Favourites, recently played and playlists move from localStorage to tables keyed by user, in the same shapes as `player.ts`.
+
+**News publishing.** Either keep it in `content.ts` (a commit is the publish button) or add an admin page that writes to a `posts` table. A headless CMS (Sanity's free tier) is the other option.
+
+**Store and payments.** This one needs care:
+
+1. Accounts first: a purchase has to land on a player account, not a browser.
+2. A payment provider: Stripe Checkout is the usual choice (about 1.5% + 20p per UK card payment, no monthly fee). Paddle or Lemon Squeezy act as merchant of record and handle VAT for you, for a bigger cut (about 5% + 50p).
+3. A server function (a Vercel or Supabase function) creates the checkout session, and a webhook credits the account only after payment is confirmed. Prices are set on the server, never trusted from the browser.
+4. The game reads the account's balance and lives when it loads, so it needs online saves. Today saves live in the browser (`src/save/SaveStore.ts`), so this is game work as well as website work.
+5. Before selling: UK consumer rules for digital content (clear prices with VAT, a refund policy, what happens on chargebacks), age guidance for players under 18, and the PEGI "In-game purchases" label when the game is rated.
+6. Economy: in-game cash on sale changes the pacing in `docs/ECONOMY.md` (the first mansion is about 28 hours of play). Pack sizes should be checked with `tools/economy/model.ts` before prices are final.
+
+**Moderation.** A reports queue for moderators (the data is already collected by `report()`), bans, and an audit log of moderator actions.
+
+## Not done in this pass
+
+- The UI Skills toolkit (`npx ui-skills add …`) couldn't be installed: package downloads are blocked in the session that built the site. The site was built to the same standards by hand (accessibility, motion, performance); install it in a normal terminal if you want its checks.
+- No real gameplay screenshots or trailer yet: the slots are marked.
+- No sitemap yet: add one with the real domain once it's chosen. `og:image` paths become absolute on whatever domain serves the site.
+- Not tried on a real iPhone or iPad.

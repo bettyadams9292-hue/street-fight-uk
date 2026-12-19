@@ -1,0 +1,60 @@
+/** News and development updates: the list with filters, and each article. */
+import { ART, ARTICLES, type NewsCategory } from '../data/content.js';
+import { fmtDate, h } from '../lib/dom.js';
+import type { Page } from '../lib/router.js';
+import { newsCard } from './home.js';
+import { img, pageHead } from './shared.js';
+
+const CATS: NewsCategory[] = ['Development diary', 'Game update', 'Music release', 'Online', 'Community', 'Patch notes'];
+
+export function newsPage(): Page {
+  const featured = ARTICLES.find((a) => a.featured) ?? ARTICLES[0];
+  const grid = h('ul.news-grid');
+  let filter: NewsCategory | null = (new URLSearchParams(location.search).get('category') as NewsCategory) || null;
+  const used = CATS.filter((c) => ARTICLES.some((a) => a.category === c));
+  const chips = h('div.chips', { role: 'group', 'aria-label': 'Filter by category' },
+    [null, ...used].map((c) => h('button.chip', { type: 'button', 'aria-pressed': String(c === filter), on: { click: (e: Event) => {
+      filter = c;
+      chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+      history.replaceState(null, '', c ? `/news?category=${encodeURIComponent(c)}` : '/news');
+      render();
+    } } }, c ?? 'Everything')));
+  const render = () => grid.replaceChildren(...ARTICLES.filter((a) => (!filter || a.category === filter) && (filter || a !== featured)).map(newsCard));
+  render();
+
+  const el = h('div',
+    pageHead('News', 'Development diaries, game updates and new music.', ART.streets[2]),
+    h('section.sec', h('div.wrap',
+      h('a.news-feature', { href: `/news/${featured.slug}` },
+        h('div.img', img(featured.image, '', { width: 1200, height: 750 })),
+        h('div', h('div.news-meta', h('span.cat', featured.category), h('time', { datetime: featured.date }, fmtDate(featured.date))), h('h2', featured.title), h('p', featured.summary))),
+      h('div.sec-head', { style: { marginBottom: '32px' } }, h('h2.h-sub', 'Every update'), chips),
+      grid,
+    )),
+  );
+  return { el, meta: { title: 'News', description: 'Hard Graft development diaries, game updates and music releases.' } };
+}
+
+export function articlePage(slug: string): Page {
+  const a = ARTICLES.find((x) => x.slug === slug);
+  if (!a) {
+    return {
+      el: h('div', pageHead('Not found', 'That article doesn\u2019t exist.', ART.streets[2], [['News', '/news']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/news' }, 'All news')))),
+      meta: { title: 'Not found | News', description: 'That article doesn\u2019t exist.' },
+    };
+  }
+  const more = ARTICLES.filter((x) => x !== a).slice(0, 3);
+  const el = h('div',
+    h('header.page-head',
+      h('div.bg', { style: { backgroundImage: `url("${a.image}")` }, 'aria-hidden': 'true' }),
+      h('div.wrap',
+        h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, h('a', { href: '/news' }, 'News'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', a.category)),
+        h('h1', { style: { fontSize: 'clamp(var(--t-3xl), 7vw, var(--t-5xl))', maxWidth: '16ch' } }, a.title),
+        h('div.news-meta', { style: { marginTop: '20px' } }, h('time', { datetime: a.date }, fmtDate(a.date)), h('span', 'Hard Graft team')))),
+    h('section.sec', h('div.wrap',
+      h('article.article', h('figure.article-hero', img(a.image, '', { width: 1600, height: 685 })), a.body.map((p) => h('p', p))),
+    )),
+    h('section.sec', h('div.wrap', h('h2.h-sub', { style: { marginBottom: '28px' } }, 'More news'), h('ul.news-grid', more.map(newsCard)))),
+  );
+  return { el, meta: { title: a.title, description: a.summary, image: a.image } };
+}
