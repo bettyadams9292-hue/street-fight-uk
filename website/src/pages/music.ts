@@ -11,7 +11,7 @@ import * as cat from '../radio/catalogue.js';
 import { player, type UserPlaylist } from '../radio/player.js';
 import { tintOf } from '../radio/tint.js';
 import type { TrackData } from '../radio/types.js';
-import { copyLink, openPlayer, showMenu, spliffMark, trackList } from '../radio/ui.js';
+import { copyLink, openPlayer, showMenu, spliffLogo, trackList } from '../radio/ui.js';
 import { askText, confirmBox } from './shared.js';
 
 const FALLBACK_ART = '/art/radio/calilabs_fm.webp';
@@ -246,7 +246,7 @@ function sidebar(tab: Tab): HTMLElement {
   const draw = lib.render;
   return h('aside.sp-side', { 'aria-label': 'Spliffify' },
     h('nav.sp-box.sp-mainnav', { 'aria-label': 'Spliffify' },
-      h('a.sp-brand', { href: '/music' }, spliffMark(30), h('span', 'Spliffify')),
+      h('a.sp-brand', { href: '/music', 'aria-label': 'Spliffify home' }, spliffLogo(168, '')),
       h('a', { href: '/music', 'aria-current': tab === 'home' ? 'page' : null }, icon(tab === 'home' ? 'homeFull' : 'home', 24), 'Home'),
       h('a', { href: '/music/search', 'aria-current': tab === 'search' ? 'page' : null }, icon('search', 24), 'Search')),
     h('section.sp-box.sp-libbox', { 'aria-labelledby': 'sp-lib-h' },
@@ -353,6 +353,7 @@ function homeView(): HTMLElement {
   const main = h('div.sp-page.sp-home',
     h('div.sp-wash', { 'aria-hidden': 'true' }),
     h('div.sp-pad',
+      h('a.sp-mobile-brand', { href: '/music' }, spliffLogo(150)),
       h('h1.sp-greet', greeting()),
       h('ul.sp-quick', quick.map((c) => h('li', { 'data-ctx': c.ctx }, h('a', { href: c.href }, art(c, '.sm'), h('b', c.title), playBtn(c, '.sm'))))),
       shelf('Jump back in', '/music/recent', recent.map((t) => trackCard(t, recent, 'Recently played', 'recent'))),

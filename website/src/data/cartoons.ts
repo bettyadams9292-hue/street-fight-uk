@@ -1,11 +1,10 @@
 /**
- * Hard Graft's cartoon series: Series 1, as it went out on YouTube. Each episode plays from YouTube on the
- * Cartoons page's telly.
+ * Hard Graft's cartoon series: Series 1, as it went out on YouTube (Shorts). Each episode plays from YouTube on
+ * the Cartoons page's telly.
  *
- * TO FILL IN (Leeko): `youtube` is the video's id, the part after "watch?v=" (or after "youtu.be/") in its
- * link. Until it's set the episode shows on the guide with "Link coming" and the telly shows static. `minutes`
- * is each episode's running time, which keeps the guide's times honest; 3 is a stand-in until it's set.
- * Titles and lines below come from Leeko's own notes on the series; nothing is made up.
+ * `youtube` is the video's id, the part after "watch?v=" in its link. `minutes` is each episode's running time,
+ * which keeps the guide's times honest; they're Shorts, so 1 is used until the real lengths are put in.
+ * Titles are the episodes' own, from their YouTube titles (Leeko, 19 Dec 2026).
  */
 export interface Episode {
   id: string;
@@ -18,22 +17,27 @@ export interface Episode {
   minutes: number;
   /** False for something announced but not out yet. */
   out: boolean;
-  kind: 'episode' | 'trailer' | 'music';
+  kind: 'episode' | 'trailer' | 'music' | 'song' | 'offair';
+  /** A Spliffify song (DopeTV Music), played through the site's music player. */
+  track?: string;
 }
 
 export const CHANNEL_URL: string | null = null; // the YouTube channel's link, once it's set
 
+const ep = (n: number, title: string, about: string, youtube: string): Episode =>
+  ({ id: `s1e${n}`, n, title, about, youtube, minutes: 1, out: true, kind: 'episode' });
+
 export const SERIES_1: Episode[] = [
-  { id: 's1e1', n: 1, title: 'Di Fish', about: 'Where it all starts: a man, a dream and a fish that talks.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e2', n: 2, title: 'Episode 2', about: 'His girlfriend leaves.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e3', n: 3, title: 'Di Alien', about: 'Trevor, a pigeon, and something not from round here.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e4', n: 4, title: 'Di Granny', about: 'Granny gets involved.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e5', n: 5, title: 'Di Court Case', about: 'All rise.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e6', n: 6, title: 'Di Driving Test', about: 'Meet Dennis, the driving examiner.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e7', n: 7, title: 'Di Mayor', about: 'Town hall business.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e8', n: 8, title: 'Di Airport', about: 'Check-in goes about as well as you\u2019d think.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e9', n: 9, title: 'Di Holiday', about: 'Out of the town at last.', youtube: null, minutes: 3, out: true, kind: 'episode' },
-  { id: 's1e10', n: 10, title: 'Di Scotland', about: 'The Series 1 finale.', youtube: null, minutes: 3, out: true, kind: 'episode' },
+  ep(1, 'Di Fish', 'When a Jamaican downloads one game.', 'HrcokmBXuOk'),
+  ep(2, 'Di Girlfriend', 'When your girlfriend makes you choose between her and gaming.', 'qz7z6QhNIkM'),
+  ep(3, 'Di Alien', 'Jamaican man gets abducted by an alien.', 'j3W9uzkNQyc'),
+  ep(4, 'Di Granny', 'When Jamaican Granny discovers gaming.', 'XDzNOabQqvo'),
+  ep(5, 'Di Court Case', 'A pigeon goes to court.', '5fbyzfq8xlM'),
+  ep(6, 'Di Driving Test', 'The world\u2019s maddest driving test.', 'oKAvGqKK7vo'),
+  ep(7, 'Di Mayor', 'A fish becomes mayor.', '1Oqta5i-N2Q'),
+  ep(8, 'Di Airport', 'Jamaican Granny starts a \u00a32.99 airline.', '5OkDjWF-RUU'),
+  ep(9, 'Di Holiday', 'The worst all-inclusive holiday ever.', 'DoeHRFiHXZ4'),
+  ep(10, 'Di Scotland', 'Grandpa buys Scotland for \u00a3500. The Series 1 finale.', 'L5sLSVxq9sQ'),
 ];
 
 export const SPECIALS: Episode[] = [
@@ -43,3 +47,4 @@ export const SPECIALS: Episode[] = [
 
 export const ALL_EPISODES: Episode[] = [...SERIES_1, ...SPECIALS];
 export const episode = (id: string) => ALL_EPISODES.find((e) => e.id === id);
+export const byNumber = (...ns: number[]) => ns.map((n) => SERIES_1[n - 1]);

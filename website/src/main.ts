@@ -27,7 +27,7 @@ const NAV: [string, string, string][] = [
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'The town', online: 'Coming soon', music: 'The music', cartoons: 'Series 1', community: 'Preview', news: 'Updates', store: '£ and lives',
+  game: 'The town', online: 'Coming soon', music: 'The music', cartoons: 'DopeTV', community: 'Preview', news: 'Updates', store: '£ and lives',
 };
 
 function shell(): HTMLElement {
