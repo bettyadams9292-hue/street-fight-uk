@@ -110,10 +110,10 @@ export const ARTICLES: Article[] = [
     date: '2026-12-19',
     category: 'Community',
     image: '/img/street-3-1024.webp',
-    summary: 'One place for the game, the music, the news and the people who play it.',
+    summary: 'One place for the game, the music, the cartoons, the news and the people who play it.',
     body: [
-      'Hard Graft has its own home now. You can read about the town, listen to every original track on Hard Graft Radio, follow development here, and talk about the game in the Community.',
-      'The game isn\u2019t out yet, so the Play button says Coming soon. When that changes, it\u2019ll say so here first.',
+      'Hard Graft has its own home now. You can read about the town, play the game, listen to every original track on Spliffify, watch the cartoons, follow development here, and talk about the game in the Community.',
+      'Press Play now on any page and you\u2019re in the game, in your browser. It\u2019s still being built, so expect it to change.',
       'The Community is open in preview: you can try posting and replying now, but posts are only kept in your own browser until accounts go live.',
     ],
   },

@@ -1,17 +1,20 @@
 # The Hard Graft website
 
-The official site: the game, Hard Graft Online, Hard Graft Radio, the Community, News and the Store. It lives in `website/` in this repo, apart from the game. It shares the game's art, fonts and music, and it changes none of the game's code or build.
+The official site: the game, Hard Graft Online, Spliffify (the music), Cartoons, the Community, News and the Store. Its code lives in `website/`, apart from the game's, and it shares the game's art, fonts and music.
+
+**One deployment (Leeko, 19 Dec 2026).** The game's Vercel project serves both: the website at `/` and the game at `/play`. PLAY NOW opens `/play`. The root `vercel.json` runs `npm run build:site` (the game's own build, then the website's, then `website/scripts/merge-into-game.mjs`, which moves the game's page to `dist/play/index.html` and puts the website's files at the root) and rewrites the website's addresses to its page. `npm run dev`, `npm run build` and CI still build the game alone, at `/`. The game's manifest starts at `/play`.
 
 ## What's real, what's a preview, what needs a backend
 
 | Feature | State | Notes |
 |---|---|---|
 | Homepage, The Game, Online teaser, News | **Working** | Words in `website/src/data/content.ts`, art from `public/art/menu`. |
-| PLAY NOW | **Working, locked** | Says COMING SOON and goes nowhere until `LAUNCHED` and `PLAY_URL` are set in `website/src/config.ts`. It never links to the work-in-progress game. |
-| Hard Graft Radio playback | **Working** | All 33 songs play: queue, shuffle, repeat, seek, volume, mini and full-screen player, lock-screen controls (Media Session), music keeps playing between pages. |
-| Radio library (favourites, recently played, your playlists) | **Working, this browser only** | Kept in localStorage. Syncing across devices needs accounts (below). |
+| PLAY NOW | **Working** | Opens the game at `/play` on the same deployment (`LAUNCHED`, `PLAY_URL` in `website/src/config.ts`; set `LAUNCHED` to false to show COMING SOON again). |
+| Spliffify (`/music`) | **Working** | The music app, laid out like Spotify: library sidebar, Home with shelves, Search with Browse all, Your Library, playlist, artist, genre and drop pages with colour taken from the cover, Liked Songs, follow artists, create, rename, reorder and delete playlists, a now-playing panel, a tab bar on phones. All 33 songs play: queue, shuffle, repeat, seek, volume, mini and full-screen player, lock-screen controls, music carries on between pages. Old `/radio` links redirect. |
+| Cartoons (`/cartoons`) | **Working, links to add** | An old-telly programme guide: five channels loop Series 1 round the clock, a CRT telly plays what you tune to (joining it where the "broadcast" has got to), Box Sets plays any episode from the start. Episodes play from YouTube: add each video's id (and running time) in `website/src/data/cartoons.ts`; until then the telly shows static and "Link coming soon". |
+| Music library (Liked Songs, follows, recently played, your playlists) | **Working, this browser only** | Kept in localStorage. Syncing across devices needs accounts (below). |
 | Music catalogue | **Working, built from the game** | `scripts/build.mjs` reads `src/radio/library.ts` and `audio.generated.ts`, so a song added to the game is on the site at the next build. |
-| Community forum | **Preview** | Every screen works (boards, threads, replies, reactions, sorting, search, reporting), but posts stay in the visitor's own browser. The official posts are real. Moderation tools are built but only show for moderator and admin roles, and a preview account is always an ordinary member. |
+| Community forum | **Preview** | Every screen works (feed with unread markers, boards sidebar, threads, replies, quote, edit and delete your own posts, formatting with preview, drafts kept while you write, reactions, sorting, search, reporting), but posts stay in the visitor's own browser. The official posts are real. Moderation tools are built but only show for moderator and admin roles, and a preview account is always an ordinary member. |
 | Store | **Laid out, closed** | Packs and placeholder prices in `website/src/data/store.ts`. `SALES_OPEN` is false: no payment details are taken and nothing is charged. |
 | Trailer, screenshots | **Placeholders** | Marked slots in `content.ts` (`TRAILER`, `SCREENSHOTS`). Add a file path and the page shows it. |
 
@@ -25,17 +28,11 @@ npm run typecheck
 npm run build        # into website/dist
 ```
 
-Node 22.13 or newer (the build uses Node's own TypeScript type stripping to read the game's music library). Locally the songs are served from `public/audio`. Online they stream from the game's deployment (`MEDIA_HOST` in `config.ts`).
+Node 22.13 or newer (the build uses Node's own TypeScript type stripping to read the game's music library). Locally the songs are served from `public/audio`. Online they stream from the same deployment (`MEDIA_HOST` in `config.ts`, empty: same origin).
 
-## Deploying (once, by Leeko)
+## Deploying
 
-Make a second Vercel project from this repo, separate from the game's:
-
-- Root directory: `website`
-- Framework preset: Other (build and output come from `website/vercel.json`)
-- Keep "Include files outside the root directory" on (the build reads `../src/radio` and `../public`)
-
-The game's project is untouched. Only deploy when you want to: nothing here deploys automatically beyond what Vercel does for the branch you connect.
+Nothing to set up: the game's Vercel project picks up the root `vercel.json` when this is merged into `dev`, and from then on https://street-fight-uk.vercel.app is the website, with the game at `/play`. Each PR's Vercel preview shows the same, so it can be checked before merging. (`website/vercel.json` is still there for running the site as a project of its own, if that's ever wanted.)
 
 ## How it's built
 

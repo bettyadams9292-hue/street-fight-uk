@@ -195,7 +195,7 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Old docs.** `docs/ASSET_REGISTER.md` is out of date (it predates the asset packs). For what's still missing, use the asset list below.
 
-**The website** (`website/`, `docs/WEBSITE.md`). The official site, separate from the game: its own `package.json`, build (`npm run build` in `website/`) and Vercel project. It reads the game's music library (`src/radio/library.ts`) and art (`public/art/menu`, `public/art/radio`) at build time and changes nothing in the game. PLAY NOW stays COMING SOON until `LAUNCHED` in `website/src/config.ts`; the Community and Store are previews until there's a backend.
+**The website** (`website/`, `docs/WEBSITE.md`). The official site: its own `package.json` and build (`npm run build` in `website/`), reading the game's music library (`src/radio/library.ts`) and art at build time. Deployed with the game: the root `vercel.json` runs `npm run build:site`, so the deployment serves the website at `/` and the game at `/play` (`website/scripts/merge-into-game.mjs`); `npm run dev`, `npm run build` and CI still build the game alone at `/`. Keep the game's asset paths absolute (`/models/…`), or they break under `/play`. Spliffify is the music app (`/music`), Cartoons the series guide (`/cartoons`; YouTube ids in `website/src/data/cartoons.ts`). The Community and Store are previews until there's a backend.
 
 ## Assets still needed
 

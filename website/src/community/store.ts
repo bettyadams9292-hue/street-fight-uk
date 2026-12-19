@@ -26,6 +26,9 @@ export interface Post {
   created: number;
   reactions: Record<Reaction, string[]>;
   removed?: boolean;
+  /** Deleted by the person who wrote it. */
+  deleted?: boolean;
+  edited?: number;
 }
 
 export interface Thread {
@@ -89,6 +92,11 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
   ] },
 ];
 
+/** Each group's colour, for the square beside a board's name (the name itself stays in plain text). */
+export const GROUP_COLOURS: Record<string, string> = {
+  General: '#A5A3A0', 'Game Discussion': '#D60912', Feedback: '#E0A400', 'Hard Graft Online': '#2F7DE1', Announcements: '#43D13A',
+};
+
 export const CATEGORIES: Category[] = GROUPS.flatMap((g) => g.categories);
 export const category = (id: string) => CATEGORIES.find((c) => c.id === id);
 
@@ -106,6 +114,9 @@ export interface CommunityStore {
   reply(threadId: string, body: string): Post;
   react(threadId: string, postId: string, r: Reaction): void;
   report(threadId: string, postId: string, reason: string): void;
+  /** Your own posts only. */
+  editPost(threadId: string, postId: string, body: string): void;
+  deletePost(threadId: string, postId: string): void;
   /** Staff only. */
   setPinned(threadId: string, on: boolean): void;
   setLocked(threadId: string, on: boolean): void;
@@ -190,7 +201,7 @@ class PreviewStore implements CommunityStore {
   threads(categoryId: string | null, sort: Sort, query = ''): Thread[] {
     const q = query.trim().toLowerCase();
     let list = this.all().filter((t) => !categoryId || t.category === categoryId);
-    if (q) list = list.filter((t) => t.title.toLowerCase().includes(q) || t.posts.some((p) => !p.removed && p.body.toLowerCase().includes(q)));
+    if (q) list = list.filter((t) => t.title.toLowerCase().includes(q) || t.posts.some((p) => !p.removed && !p.deleted && p.body.toLowerCase().includes(q)));
     const score = (t: Thread) => t.posts.reduce((s, p) => s + Object.values(p.reactions).reduce((a, r) => a + r.length, 0), 0) + t.posts.length;
     const by = sort === 'new' ? (t: Thread) => t.created : sort === 'top' ? score : (t: Thread) => t.lastActive;
     return list.sort((a, b) => Number(b.pinned) - Number(a.pinned) || by(b) - by(a));
@@ -252,6 +263,32 @@ class PreviewStore implements CommunityStore {
     this.need();
     this.flagged.push({ threadId, postId, reason: reason.slice(0, 500), at: Date.now() });
     save('forum.reports', this.flagged);
+  }
+
+  /** One of your own posts, wherever it's kept. */
+  private ownPost(threadId: string, postId: string): Post {
+    const u = this.need();
+    const p = this.mine.find((m) => m.id === threadId)?.posts.find((x) => x.id === postId)
+      ?? this.extra[threadId]?.posts.find((x) => x.id === postId);
+    if (!p || p.author.id !== u.id) throw new Error('You can only change your own posts.');
+    return p;
+  }
+
+  editPost(threadId: string, postId: string, body: string): void {
+    const p = this.ownPost(threadId, postId);
+    if (body.trim().length < 2) throw new Error('Write something first.');
+    p.body = body.trim().slice(0, 10000);
+    p.edited = Date.now();
+    this.persist();
+  }
+
+  deletePost(threadId: string, postId: string): void {
+    const p = this.ownPost(threadId, postId);
+    const own = this.mine.find((m) => m.id === threadId);
+    // Deleting the opening post of your own thread with no replies takes the whole thread.
+    if (own && own.posts[0].id === postId && own.posts.length === 1) this.mine = this.mine.filter((m) => m !== own);
+    else p.deleted = true;
+    this.persist();
   }
 
   setPinned(threadId: string, on: boolean) {

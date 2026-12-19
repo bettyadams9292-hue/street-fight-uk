@@ -1,6 +1,6 @@
-/** Hard Graft Radio's shared pieces: track rows, the menu on a track, and the persistent player. */
+/** Spliffify's shared pieces: track rows, the menu on a track, and the persistent player. */
 import { fmtTime, h, icon, toast } from '../lib/dom.js';
-import { artistIdOf, thumb } from './catalogue.js';
+import { artistIdOf, slug, thumb } from './catalogue.js';
 import { player } from './player.js';
 import type { TrackData } from './types.js';
 import { askText } from '../pages/shared.js';
@@ -10,12 +10,27 @@ export interface RowOpts {
   n?: number;
   playlistId?: string;
   hideArtist?: boolean;
+  /** The collection this list belongs to (player.context), so playing from it marks its page as playing. */
+  context?: string;
+  /** Show the Released column. */
+  showDate?: boolean;
+  /** Leave out the column header row (shelves, search). */
+  noHead?: boolean;
 }
 
+const fmtShort = (iso: string | null) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
 export function trackList(list: TrackData[], source: string, opts: Omit<RowOpts, 'n'> = {}): HTMLElement {
+  const wrap = h('div.tracklist', { class: opts.showDate ? 'with-date' : '' });
+  if (!opts.noHead) {
+    wrap.append(h('div.track-head', { 'aria-hidden': 'true' },
+      h('span.track-n', '#'), h('span', 'Title'), h('span.col-genre', 'Genre'), opts.showDate ? h('span.col-date', 'Released') : null,
+      h('span'), h('span.track-dur', icon('clock', 16)), h('span')));
+  }
   const ol = h('ol.tracks', { 'aria-label': source });
   list.forEach((t, i) => ol.appendChild(trackRow(t, list, source, { ...opts, n: i + 1 })));
-  return ol;
+  wrap.append(ol);
+  return wrap;
 }
 
 /** One listener for every track row on the page, so lists need no listeners (or cleanup) of their own. */
@@ -31,6 +46,7 @@ function markRow(li: HTMLElement): void {
     const fav = player.isFavourite(id);
     heart.replaceChildren(icon(fav ? 'heartFull' : 'heart', 18));
     heart.setAttribute('aria-pressed', String(fav));
+    heart.setAttribute('aria-label', `${fav ? 'Remove' : 'Save'} ${li.dataset.title} ${fav ? 'from' : 'to'} Liked Songs`);
   }
   const play = li.querySelector<HTMLButtonElement>('.row-play');
   if (play) {
@@ -39,38 +55,44 @@ function markRow(li: HTMLElement): void {
   }
 }
 
+/** The little bars that show which song is playing. */
+export const eq = () => h('span.eq', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
+
 export function trackRow(t: TrackData, list: TrackData[], source: string, o: RowOpts = {}): HTMLElement {
   const li = h('li.track', { 'data-id': t.id, 'data-title': t.title, class: t.playable ? '' : 'is-unavailable' });
   const play = () => {
-    if (!t.playable) return;
+    if (!t.playable) return toast('This song isn\u2019t out yet.');
     if (player.current?.id === t.id) player.toggle();
-    else player.playList(list, t.id, source);
+    else player.playList(list, t.id, source, o.context ?? '');
   };
   li.append(
-    h('span.track-n', { 'aria-hidden': 'true' }, String(o.n ?? '')),
-    t.playable
-      ? h('button.row-play', { type: 'button', 'aria-label': `Play ${t.title}`, on: { click: play } }, icon('play', 16))
-      : h('span.row-play.is-off', { title: 'Not available yet' }, icon('lock', 14)),
-    h('img.track-art', { src: thumb(t), alt: '', loading: 'lazy', decoding: 'async', width: 48, height: 48 }),
-    h(
-      'div.track-main',
-      h('span.track-title', t.title, t.explicit ? h('span.badge-e', { title: 'Explicit', 'aria-label': 'Explicit' }, 'E') : null),
-      h(
-        'span.track-sub',
-        o.hideArtist ? null : h('a', { href: `/radio/artist/${artistIdOf(t)}` }, t.artist),
-        o.hideArtist ? null : ' / ',
-        t.genre,
-        t.playable ? null : h('em.soon', ' Audio coming soon'),
-      ),
-    ),
+    h('span.track-n',
+      h('span.num', String(o.n ?? '')),
+      eq(),
+      t.playable
+        ? h('button.row-play', { type: 'button', 'aria-label': `Play ${t.title}`, on: { click: play } }, icon('play', 16))
+        : h('span.row-play.is-off', { title: 'Not out yet' }, icon('lock', 14))),
+    h('img.track-art', { src: thumb(t), alt: '', loading: 'lazy', decoding: 'async', width: 40, height: 40 }),
+    h('div.track-main',
+      h('span.track-title', t.title),
+      h('span.track-sub',
+        t.explicit ? h('span.badge-e', { title: 'Explicit', 'aria-label': 'Explicit' }, 'E') : null,
+        o.hideArtist ? h('span', t.genre) : h('a', { href: `/music/artist/${artistIdOf(t)}` }, t.artist),
+        t.playable ? null : h('em.soon', ' Not out yet'))),
+    h('span.col-genre', h('a', { href: `/music/genre/${slug(t.genre)}` }, t.genre)),
+    o.showDate ? h('span.col-date', fmtShort(t.released)) : '',
+    h('button.fav.icon-btn', { type: 'button', 'aria-pressed': 'false', on: { click: () => toast(player.toggleFavourite(t.id) ? 'Added to Liked Songs' : 'Removed from Liked Songs') } }, icon('heart', 18)),
     h('span.track-dur', t.duration ? fmtTime(t.duration) : '--:--'),
-    h('button.fav.icon-btn', { type: 'button', 'aria-label': `Favourite ${t.title}`, 'aria-pressed': 'false', on: { click: () => toast(player.toggleFavourite(t.id) ? `Added ${t.title} to Favourites` : `Removed ${t.title} from Favourites`) } }, icon('heart', 18)),
-    h('button.icon-btn.more', { type: 'button', 'aria-label': `More for ${t.title}`, 'aria-haspopup': 'menu', on: { click: (e: MouseEvent) => openTrackMenu(t, e.currentTarget as HTMLElement, o.playlistId) } }, icon('more', 18)),
+    h('button.icon-btn.more', { type: 'button', 'aria-label': `More options for ${t.title}`, 'aria-haspopup': 'menu', on: { click: (e: MouseEvent) => openTrackMenu(t, e.currentTarget as HTMLElement, o.playlistId) } }, icon('more', 18)),
   );
   // A tap anywhere on the row that isn't a control plays it (the whole row is the target on a phone).
   li.addEventListener('click', (e) => {
     if ((e.target as Element).closest('button, a')) return;
     play();
+  });
+  li.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    openTrackMenu(t, li.querySelector('.more') as HTMLElement, o.playlistId, e);
   });
   markRow(li);
   return li;
@@ -84,29 +106,14 @@ function closeMenu(): void {
   openMenu = null;
 }
 
-export function openTrackMenu(t: TrackData, anchor: HTMLElement, playlistId?: string): void {
-  closeMenu();
-  const items: [string, () => void][] = [];
-  if (t.playable) {
-    items.push(['Play next', () => (player.playNext(t), toast(`${t.title} plays next`))]);
-    items.push(['Add to queue', () => (player.addToQueue(t), toast(`Added ${t.title} to the queue`))]);
-  }
-  for (const p of player.playlists) if (!p.ids.includes(t.id)) items.push([`Add to ${p.title}`, () => (player.addToPlaylist(p.id, t.id), toast(`Added to ${p.title}`))]);
-  items.push(['Add to a new playlist', async () => {
-    const name = await askText('New playlist', 'Name', 'My playlist', 'Make playlist');
-    if (name == null) return;
-    toast(`Made ${player.createPlaylist(name, t.id).title}`);
-  }]);
-  if (playlistId) items.push(['Remove from this playlist', () => (player.removeFromPlaylist(playlistId, t.id), toast('Removed from the playlist'))]);
-  items.push(['Go to artist', () => {
-    history.pushState(null, '', `/radio/artist/${artistIdOf(t)}`);
-    dispatchEvent(new PopStateEvent('popstate'));
-  }]);
+type Item = [string, () => void] | null;
 
-  const menu = h('div.menu', { role: 'menu', 'aria-label': `Options for ${t.title}` },
-    items.map(([label, fn]) => h('button', { type: 'button', role: 'menuitem', on: { click: () => (closeMenu(), fn()) } }, label)));
+export function showMenu(label: string, items: Item[], anchor: HTMLElement, at?: MouseEvent): void {
+  closeMenu();
+  const menu = h('div.menu', { role: 'menu', 'aria-label': label },
+    items.map((it) => it ? h('button', { type: 'button', role: 'menuitem', on: { click: () => (closeMenu(), it[1]()) } }, it[0]) : h('hr')));
   document.body.appendChild(menu);
-  const r = anchor.getBoundingClientRect();
+  const r = at ? { right: at.clientX + menu.offsetWidth, bottom: at.clientY, top: at.clientY } : anchor.getBoundingClientRect();
   const w = menu.offsetWidth;
   const hgt = menu.offsetHeight;
   menu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
@@ -132,8 +139,62 @@ export function openTrackMenu(t: TrackData, anchor: HTMLElement, playlistId?: st
   }), 0);
 }
 
+const goTo = (path: string) => {
+  history.pushState(null, '', path);
+  dispatchEvent(new PopStateEvent('popstate'));
+};
+
+export async function copyLink(path: string): Promise<void> {
+  const url = new URL(path, location.origin).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied');
+  } catch {
+    toast(url);
+  }
+}
+
+export function openTrackMenu(t: TrackData, anchor: HTMLElement, playlistId?: string, at?: MouseEvent): void {
+  const own = playlistId ? player.playlists.find((p) => p.id === playlistId) : undefined;
+  const fav = player.isFavourite(t.id);
+  const items: Item[] = [];
+  if (t.playable) {
+    items.push(['Play next', () => (player.playNext(t), toast(`${t.title} plays next`))]);
+    items.push(['Add to queue', () => (player.addToQueue(t), toast('Added to queue'))]);
+  }
+  items.push([fav ? 'Remove from Liked Songs' : 'Save to Liked Songs', () => toast(player.toggleFavourite(t.id) ? 'Added to Liked Songs' : 'Removed from Liked Songs')]);
+  items.push(null);
+  for (const p of player.playlists) if (!p.ids.includes(t.id)) items.push([`Add to ${p.title}`, () => (player.addToPlaylist(p.id, t.id), toast(`Added to ${p.title}`))]);
+  items.push(['Add to a new playlist', async () => {
+    const name = await askText('New playlist', 'Name', 'My playlist', 'Create');
+    if (name == null) return;
+    toast(`Added to ${player.createPlaylist(name, t.id).title}`);
+  }]);
+  if (own) {
+    const i = own.ids.indexOf(t.id);
+    items.push(null);
+    if (i > 0) items.push(['Move up', () => player.moveInPlaylist(own.id, t.id, -1)]);
+    if (i < own.ids.length - 1) items.push(['Move down', () => player.moveInPlaylist(own.id, t.id, 1)]);
+    items.push(['Remove from this playlist', () => (player.removeFromPlaylist(own.id, t.id), toast(`Removed from ${own.title}`))]);
+  }
+  items.push(null);
+  items.push(['Go to artist', () => goTo(`/music/artist/${artistIdOf(t)}`)]);
+  items.push(['Share', () => copyLink(`/music/artist/${artistIdOf(t)}`)]);
+  showMenu(`Options for ${t.title}`, items, anchor, at);
+}
+
 // ------------------------------------------------------------------------------------------------ the player
 /** The mini-player bar that sits on every page, and the full-screen player it opens. */
+/** Spliffify's mark: a rolled one, lit, in a green disc. */
+export function spliffMark(size = 32): SVGElement {
+  const wrap = document.createElement('span');
+  wrap.innerHTML = `<svg class="sp-mark" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#43d13a"/><path d="M7.5 22.5l11.2-11.2 2 2L9.5 24.5z" fill="#101010"/><path d="M18.7 11.3l2 2 1.6-1.6-2-2z" fill="#F1EDE8"/><circle cx="22" cy="10" r="1.6" fill="#D60912"/><path d="M23.2 7.6c1.4-1 .2-2.2 1.4-3.4" stroke="#101010" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+  return wrap.firstElementChild as SVGElement;
+}
+
+/** Opens the full player (or its queue) from anywhere: set once the player is mounted. */
+export let openPlayer: (queue: boolean) => void = () => {};
+
 export function mountPlayer(host: HTMLElement): void {
   const progress = h('div.pb-progress', h('span'));
   const seek = h('input.pb-seek', { type: 'range', min: '0', max: '1000', value: '0', step: '1', 'aria-label': 'Seek' }) as HTMLInputElement;
@@ -158,7 +219,7 @@ export function mountPlayer(host: HTMLElement): void {
   const queueB = btn('queue', 'Queue', () => openFull(true));
   const expandB = btn('expand', 'Open the full player', () => openFull(false));
 
-  const bar = h('section.playerbar', { 'aria-label': 'Hard Graft Radio player' },
+  const bar = h('section.playerbar', { 'aria-label': 'Spliffify player' },
     progress,
     h('div.pb-inner',
       h('button.pb-now', { type: 'button', 'aria-label': 'Open the full player', on: { click: () => openFull(false) } }, cover, h('span.pb-text', title, artist)),
@@ -186,6 +247,7 @@ export function mountPlayer(host: HTMLElement): void {
   function openFull(queue: boolean): void {
     full.open(queue);
   }
+  openPlayer = openFull;
 
   const tick = () => {
     const d = player.duration;
@@ -242,7 +304,7 @@ function buildFull() {
   const art = h('img.fp-art', { alt: '' }) as HTMLImageElement;
   const bg = h('div.fp-bg', { 'aria-hidden': 'true' });
   const title = h('h2.fp-title', { id: 'fp-title' });
-  const artist = h('a.fp-artist', { href: '/radio' });
+  const artist = h('a.fp-artist', { href: '/music' });
   const source = h('p.fp-source');
   const seek = h('input.fp-seek', { type: 'range', min: '0', max: '1000', value: '0', 'aria-label': 'Seek' }) as HTMLInputElement;
   const tNow = h('span');
@@ -268,7 +330,7 @@ function buildFull() {
 
   const el = h('div.fullplayer', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-title', hidden: true },
     bg,
-    h('div.fp-top', closeB, h('span.fp-station', 'Hard Graft Radio'), queueToggle),
+    h('div.fp-top', closeB, h('span.fp-station', spliffMark(22), 'Spliffify'), queueToggle),
     h('div.fp-body',
       h('div.fp-main',
         h('div.fp-artwrap', art),
@@ -356,7 +418,7 @@ function buildFull() {
       }
       title.textContent = t.title;
       artist.textContent = t.artist;
-      artist.setAttribute('href', `/radio/artist/${artistIdOf(t)}`);
+      artist.setAttribute('href', `/music/artist/${artistIdOf(t)}`);
       source.textContent = player.error || (player.source ? `Playing from ${player.source}` : '');
       playB.replaceChildren(icon(player.playing ? 'pause' : 'play', 34));
       playB.setAttribute('aria-label', player.playing ? 'Pause' : 'Play');

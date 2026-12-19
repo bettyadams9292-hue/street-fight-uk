@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { stripTypeScriptTypes } from 'node:module';
+import * as nodeModule from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, '..');
@@ -30,15 +30,26 @@ async function makeCatalogue() {
   const tmp = join(site, '.catalogue-tmp');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  // Node strips the type annotations itself (node:module stripTypeScriptTypes, Node 22.13+).
-  for (const name of ['library', 'audio.generated']) {
-    const ts = readFileSync(join(repo, 'src/radio', name + '.ts'), 'utf8');
-    const js = stripTypeScriptTypes(ts).replace(/from '\.\/audio\.generated'/g, "from './audio.generated.mjs'");
-    writeFileSync(join(tmp, name + '.mjs'), js);
+  let TRACKS, RADIO_AUDIO;
+  if (nodeModule.stripTypeScriptTypes) {
+    // Node strips the type annotations itself (Node 22.13+).
+    for (const name of ['library', 'audio.generated']) {
+      const ts = readFileSync(join(repo, 'src/radio', name + '.ts'), 'utf8');
+      const js = nodeModule.stripTypeScriptTypes(ts).replace(/from '\.\/audio\.generated'/g, "from './audio.generated.mjs'");
+      writeFileSync(join(tmp, name + '.mjs'), js);
+    }
+    ({ TRACKS } = await import(pathToFileURL(join(tmp, 'library.mjs')).href));
+    ({ RADIO_AUDIO } = await import(pathToFileURL(join(tmp, 'audio.generated.mjs')).href));
+  } else {
+    // Older Node: let the game's own tsx read the TypeScript and hand the data over as JSON.
+    const out = join(tmp, 'tracks.json');
+    writeFileSync(join(tmp, 'dump.ts'), `import { TRACKS } from ${JSON.stringify(join(repo, 'src/radio/library.ts'))};
+import { RADIO_AUDIO } from ${JSON.stringify(join(repo, 'src/radio/audio.generated.ts'))};
+import { writeFileSync } from 'node:fs';
+writeFileSync(${JSON.stringify(out)}, JSON.stringify({ TRACKS, RADIO_AUDIO }));`);
+    run('npx', ['tsx', join(tmp, 'dump.ts')], repo);
+    ({ TRACKS, RADIO_AUDIO } = JSON.parse(readFileSync(out, 'utf8')));
   }
-  const lib = join(tmp, 'library.mjs');
-  const { TRACKS } = await import(pathToFileURL(lib).href);
-  const { RADIO_AUDIO } = await import(pathToFileURL(join(tmp, 'audio.generated.mjs')).href);
   rmSync(tmp, { recursive: true, force: true });
 
   const releases = JSON.parse(readFileSync(join(site, 'src/data/releases.json'), 'utf8'));

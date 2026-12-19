@@ -1,14 +1,15 @@
 /** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
 import { h, icon } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
-import { onNavigate, route, startRouter } from './lib/router.js';
+import { go, onNavigate, route, startRouter } from './lib/router.js';
 import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
 import { gamePage } from './pages/game.js';
 import { homePage } from './pages/home.js';
 import { articlePage, newsPage } from './pages/news.js';
 import { notFoundPage } from './pages/notfound.js';
 import { onlinePage } from './pages/online.js';
-import { radioPage } from './pages/radio.js';
+import { cartoonsPage } from './pages/cartoons.js';
+import { musicPage } from './pages/music.js';
 import { storePage } from './pages/store.js';
 import { joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
@@ -18,14 +19,15 @@ const NAV: [string, string, string][] = [
   ['home', 'Home', '/'],
   ['game', 'The Game', '/game'],
   ['online', 'Online', '/online'],
-  ['radio', 'Radio', '/radio'],
+  ['music', 'Spliffify', '/music'],
+  ['cartoons', 'Cartoons', '/cartoons'],
   ['community', 'Community', '/community'],
   ['news', 'News', '/news'],
   ['store', 'Store', '/store'],
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'The town', online: 'Coming soon', radio: '33 tracks', community: 'Preview', news: 'Updates', store: '£ and lives',
+  game: 'The town', online: 'Coming soon', music: 'The music', cartoons: 'Series 1', community: 'Preview', news: 'Updates', store: '£ and lives',
 };
 
 function shell(): HTMLElement {
@@ -77,6 +79,7 @@ function shell(): HTMLElement {
 
   onNavigate((_, current) => {
     document.body.classList.toggle('on-home', current === 'home');
+    document.body.classList.toggle('in-sp', current === 'music');
     document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => {
       if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -97,7 +100,7 @@ function footer(): HTMLElement {
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
         h('p.muted', 'An unforgiving British open-world street-fighting game. Created by Leeko.')),
       col('The game', [['The town', '/game'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
-      col('Listen', [['Hard Graft Radio', '/radio'], ['Latest releases', '/radio/browse/latest'], ['Artists', '/radio/browse/artists'], ['Playlists', '/radio/browse/playlists']]),
+      col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Join', '/join'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
     h('div.footer-base',
@@ -121,11 +124,18 @@ function boot(): void {
   route('/game', 'game', gamePage);
   route('/online', 'online', onlinePage);
   route('/store', 'store', storePage);
-  route('/radio', 'radio', () => radioPage('home'));
-  route('/radio/browse/:section', 'radio', (p) => radioPage(p.section));
-  route('/radio/artist/:id', 'radio', (p) => radioPage('artist', p.id));
-  route('/radio/playlist/:id', 'radio', (p) => radioPage('playlist', p.id));
-  route('/radio/genre/:id', 'radio', (p) => radioPage('genre', p.id));
+  route('/music', 'music', () => musicPage('home'));
+  route('/music/search', 'music', () => musicPage('search'));
+  route('/music/library', 'music', () => musicPage('library'));
+  route('/music/liked', 'music', () => musicPage('liked'));
+  route('/music/recent', 'music', () => musicPage('recent'));
+  route('/music/:kind/:id', 'music', (p) => musicPage(p.kind, p.id));
+  route('/cartoons', 'cartoons', cartoonsPage);
+  // The old radio addresses still work.
+  const moved = (to: string) => () => (queueMicrotask(() => go(to, true)), musicPage('home'));
+  route('/radio', 'music', moved('/music'));
+  route('/radio/browse/:section', 'music', (p) => moved(p.section === 'favourites' ? '/music/liked' : p.section === 'recent' ? '/music/recent' : p.section === 'yours' ? '/music/library' : '/music')());
+  route('/radio/:kind/:id', 'music', (p) => moved(`/music/${p.kind}/${p.id}`)());
   route('/join', 'community', joinPage);
   route('/community', 'community', communityPage);
   route('/community/c/:id', 'community', (p) => categoryPage(p.id));

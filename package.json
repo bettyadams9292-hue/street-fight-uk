@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:site": "tsc --noEmit && vite build && npm --prefix website run build && node website/scripts/merge-into-game.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "balance": "tsx tests/balance.ts",

@@ -49,7 +49,8 @@ export function startRouter(outlet: HTMLElement, notFound: () => Page): void {
     const a = (e.target as Element).closest('a');
     if (!a || a.target || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
-    if (url.origin !== location.origin || url.pathname.match(/\.\w+$/)) return;
+    // Real pages outside the site (the game at /play) and files load normally.
+    if (url.origin !== location.origin || url.pathname.match(/\.\w+$/) || url.pathname === '/play' || url.pathname.startsWith('/play/')) return;
     e.preventDefault();
     if (url.pathname === location.pathname && url.hash) {
       document.getElementById(url.hash.slice(1))?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' });

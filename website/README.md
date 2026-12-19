@@ -1,6 +1,6 @@
 # Hard Graft website
 
-The official Hard Graft site: the game, Hard Graft Online, Hard Graft Radio, the Community, News and the Store. By Leeko.
+The official Hard Graft site: the game (Play now opens it at `/play`), Hard Graft Online, Spliffify, Cartoons, the Community, News and the Store. By Leeko.
 
 ```
 npm install

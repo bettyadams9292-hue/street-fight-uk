@@ -14,7 +14,7 @@ import { joinButton, openTrailer, playButton } from './shared.js';
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), town(), fighters(), plays(), online(), radio(), join(), news(), final());
+  const el = h('div.home', hero(disposers), intro(), town(), fighters(), plays(), online(), radio(), cartoons(), join(), news(), final());
   return {
     el,
     meta: { title: 'Hard Graft', description: 'An unforgiving British open-world experience. Build your name, find your place and make your mark.' },
@@ -57,7 +57,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
       h('div.hero-links',
         h('a', { href: '#town' }, icon('arrowDown', 18), 'Explore the world'),
         h('button', { type: 'button', on: { click: openTrailer } }, icon('play', 16), 'Watch the trailer'),
-        h('a', { href: '/radio' }, icon('radio', 18), 'Hard Graft Radio'),
+        h('a', { href: '/music' }, icon('radio', 18), 'Spliffify'), h('a', { href: '/cartoons' }, icon('play', 18), 'Cartoons'),
       ),
     ),
   );
@@ -119,18 +119,26 @@ function radio(): HTMLElement {
   const fresh = latest().filter((t) => t.playable);
   const lead = fresh[0];
   return h('section.sec', { 'aria-labelledby': 'radio-title' }, h('div.wrap',
-    h('div.sec-head', h('h2.h-sec', { id: 'radio-title' }, 'Hard Graft Radio'), h('a.textbtn', { href: '/radio' }, 'Open the radio')),
+    h('div.sec-head', h('h2.h-sec', { id: 'radio-title' }, 'Spliffify'), h('a.textbtn', { href: '/music' }, 'Open Spliffify')),
     h('div.radio-band',
       lead ? h('div',
         h('button.cover-play', { type: 'button', 'aria-label': `Play ${lead.title} by ${lead.artist}`, on: { click: () => player.playList(fresh, lead.id, 'Latest releases') } },
           h('img', { src: lead.art, alt: '', width: 512, height: 512, loading: 'lazy' }), h('span.go', icon('play', 30))),
         h('p.cover-cap', h('b', lead.title), `${lead.artist}. Out ${lead.released ? fmtDate(lead.released) : 'now'} on CaliLabs FM.`)) : null,
       h('div',
-        h('p.lede', { style: { marginBottom: '28px' } }, 'Every original track from the game, free to stream. No ads, no account.'),
+        h('p.lede', { style: { marginBottom: '28px' } }, 'Every original track from the game, free on Spliffify. No ads, no account.'),
         trackList(fresh.slice(1, 7), 'Latest releases'),
       ),
     ),
   ));
+}
+
+function cartoons(): HTMLElement {
+  return h('section.sec.cartoon-band', { 'aria-labelledby': 'cartoons-title' }, h('div.wrap',
+    h('div.sec-head', h('h2.h-sec', { id: 'cartoons-title' }, 'Cartoons'), h('a.textbtn', { href: '/cartoons' }, 'Open the guide')),
+    h('a.cartoon-teaser', { href: '/cartoons' },
+      h('span.ct-tv', { 'aria-hidden': 'true' }, h('span.ct-screen', h('b', '101'), h('span', 'GRAFT ONE'))),
+      h('span.ct-text', h('b', 'Series 1 is out now'), h('span', 'Di Fish, Di Alien, Di Granny and the rest, on five channels round the clock. Tune in or start from episode one.')))));
 }
 
 function join(): HTMLElement {
@@ -167,10 +175,10 @@ function final(): HTMLElement {
     h('div.bg', { style: { backgroundImage: streetBg(1) }, 'aria-hidden': 'true' }),
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
-      h('h2.sr', { id: 'final-title' }, 'Hard Graft is coming soon'),
-      h('span.stamp', 'Coming soon'),
-      h('p.lede', 'No release date yet. When there is one, it goes on the News page first.'),
-      h('div.acts', joinButton(), h('a.btn', { href: '/news' }, 'Follow the news')),
+      h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
+      h('span.stamp', 'Playable now'),
+      h('p.lede', 'Play it in your browser, on a phone or a computer. It\u2019s still being built, so it changes every week.'),
+      h('div.acts', playButton(), joinButton('', 'Join the community')),
     ),
   );
 }

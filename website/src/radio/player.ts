@@ -1,5 +1,5 @@
 /**
- * Hard Graft Radio's playback engine: one <audio> element for the whole site, a queue, shuffle, repeat,
+ * Spliffify's playback engine: one <audio> element for the whole site, a queue, shuffle, repeat,
  * volume, favourites, recently played and your own playlists. It lives outside the router, so it keeps
  * playing between pages. Library state (favourites, recent, playlists, volume) is kept in this browser; a
  * signed-in backend would sync the same shapes (docs/WEBSITE.md, Music).
@@ -16,6 +16,7 @@ export interface UserPlaylist {
   title: string;
   ids: string[];
   created: number;
+  about?: string;
 }
 
 interface Kept {
@@ -27,6 +28,7 @@ interface Kept {
   muted: boolean;
   position: number;
   source: string;
+  context?: string;
 }
 
 class Player {
@@ -44,12 +46,15 @@ class Player {
   muted = false;
   /** Where the queue came from, for the "Playing from" line. */
   source = '';
+  /** What the queue was started from (a playlist, an artist, a genre…), so its page can show it as playing. */
+  context = '';
   loading = false;
   error = '';
 
   favourites: string[] = load('favourites', []);
   recent: string[] = load('recent', []);
   playlists: UserPlaylist[] = load('playlists', []);
+  following: string[] = load('following', []);
 
   constructor() {
     this.audio.preload = 'metadata';
@@ -61,6 +66,7 @@ class Player {
       this.volume = k.volume;
       this.muted = k.muted;
       this.source = k.source;
+      this.context = k.context ?? '';
       this.reorder(Math.min(k.index, this.queue.length - 1));
       // Load where you left off, paused: browsers refuse to start sound before a tap anyway.
       const t = this.current;
@@ -111,11 +117,12 @@ class Player {
   }
 
   /** Play a list from a given track. Only playable tracks are queued. */
-  playList(list: TrackData[], startId: string | null, source: string): void {
+  playList(list: TrackData[], startId: string | null, source: string, context = ''): void {
     const ok = list.filter((t) => t.playable);
     if (!ok.length) return;
     this.queue = ok.map((t) => t.id);
     this.source = source;
+    this.context = context;
     const start = startId ? Math.max(0, this.queue.indexOf(startId)) : this.shuffle ? Math.floor(Math.random() * this.queue.length) : 0;
     this.reorder(start);
     this.load(true);
@@ -272,6 +279,39 @@ class Player {
     this.changed.emit();
   }
 
+  renamePlaylist(pid: string, title: string, about?: string): void {
+    const p = this.playlists.find((x) => x.id === pid);
+    if (!p) return;
+    p.title = title.trim().slice(0, 60) || p.title;
+    if (about != null) p.about = about.trim().slice(0, 300);
+    save('playlists', this.playlists);
+    this.changed.emit();
+  }
+
+  /** Move a song in your playlist up (-1) or down (+1). */
+  moveInPlaylist(pid: string, id: string, by: -1 | 1): void {
+    const p = this.playlists.find((x) => x.id === pid);
+    if (!p) return;
+    const i = p.ids.indexOf(id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= p.ids.length) return;
+    [p.ids[i], p.ids[j]] = [p.ids[j], p.ids[i]];
+    save('playlists', this.playlists);
+    this.changed.emit();
+  }
+
+  isFollowing(artistId: string): boolean {
+    return this.following.includes(artistId);
+  }
+
+  toggleFollow(artistId: string): boolean {
+    const on = !this.isFollowing(artistId);
+    this.following = on ? [artistId, ...this.following] : this.following.filter((a) => a !== artistId);
+    save('following', this.following);
+    this.changed.emit();
+    return on;
+  }
+
   deletePlaylist(pid: string): void {
     this.playlists = this.playlists.filter((x) => x.id !== pid);
     save('playlists', this.playlists);
@@ -345,6 +385,7 @@ class Player {
       muted: this.muted,
       position: this.position,
       source: this.source,
+      context: this.context,
     };
     // Saved in play order (shuffle already folded in), so a reload resumes with the same next track.
     save('player', k);
@@ -374,7 +415,7 @@ class Player {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t.title,
       artist: t.artist,
-      album: 'Hard Graft Radio',
+      album: 'Spliffify',
       artwork: [{ src: new URL(t.art, location.origin).href, sizes: '512x512', type: 'image/webp' }],
     });
   }
