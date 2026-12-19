@@ -195,7 +195,7 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Old docs.** `docs/ASSET_REGISTER.md` is out of date (it predates the asset packs). For what's still missing, use the asset list below.
 
-**The website** (`website/`, `docs/WEBSITE.md`). The official site: its own `package.json` and build (`npm run build` in `website/`), reading the game's music library (`src/radio/library.ts`) and art at build time. Deployed with the game: the root `vercel.json` runs `npm run build:site`, so the deployment serves the website at `/` and the game at `/play` (`website/scripts/merge-into-game.mjs`); `npm run dev`, `npm run build` and CI still build the game alone at `/`. Keep the game's asset paths absolute (`/models/…`), or they break under `/play`. Spliffify is the music app (`/music`), Cartoons the series guide (`/cartoons`; YouTube ids in `website/src/data/cartoons.ts`). The Community and Store are previews until there's a backend.
+**The website** (`website/`, `docs/WEBSITE.md`). The official site: its own `package.json` and build (`npm run build` in `website/`), reading the game's music library (`src/radio/library.ts`) and art at build time. Deployed with the game: the root `vercel.json` runs `npm run build:site`, so the deployment serves the website at `/` and the game at `/play` (`website/scripts/merge-into-game.mjs`); `npm run dev`, `npm run build` and CI still build the game alone at `/`. Keep the game's asset paths absolute (`/models/…`), or they break under `/play`. Spliffify is the music app (`/music`, Leeko's logo in `website/static/img/brand/`), Cartoons the DopeTV guide (`/cartoons`: eight channels with their logos; Series 1's YouTube ids in `website/src/data/cartoons.ts`). The Community and Store are previews until there's a backend.
 
 ## Assets still needed
 
@@ -522,6 +522,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - #209: Organic fights: no button mashing (flailing drops the string and leaves you open), strikes land on bodies not through them, fighters never stand inside each other at an angle (see Organic fights).
 - #210: ten more songs: Brasil to the Toon (VINI x MAD DECCA), International Business, White Boy Wasted, Cash Is King (Yorkshire Mix) (DECCA), Fucking Fried and Fucking Fried II, Different Calibre, Swing Then (DECCA), Get F*cked and Worldwide Squelch on CaliLabs FM and in the phone's library, each with a cover (`tools/radio/art.py`); genres and explicit flags guessed (the four with swearing in the title marked explicit). No Kilowatt intros this time: the recordings can't be brought into the repo from this session.
 - #211: Leeko's own covers for all 31 songs, and release posters for them round town: bus shelters, flyposted hoardings, the subway and the Metro platforms (see CaliLabs FM).
+- #213: the website on the game's deployment: the site at `/`, the game at `/play` (Play now), Spliffify, the forum redesign and the Cartoons guide (see The website).
 - #212: `docs/Asset List Full.xlsx`, Batch 1 sheet: Sloyd ids in the status column for the 222 rows made in Sloyd on 16–17 Dec (140 good, 66 usable, 16 "wrong, needs redo": mostly walls, skylines, signs and litter). The 8 hair rows stay "To make" (character track). Not wired into the game yet.
 ## Open questions and next steps
 

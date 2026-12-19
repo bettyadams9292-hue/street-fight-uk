@@ -185,11 +185,13 @@ export function openTrackMenu(t: TrackData, anchor: HTMLElement, playlistId?: st
 
 // ------------------------------------------------------------------------------------------------ the player
 /** The mini-player bar that sits on every page, and the full-screen player it opens. */
-/** Spliffify's mark: a rolled one, lit, in a green disc. */
-export function spliffMark(size = 32): SVGElement {
-  const wrap = document.createElement('span');
-  wrap.innerHTML = `<svg class="sp-mark" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#43d13a"/><path d="M7.5 22.5l11.2-11.2 2 2L9.5 24.5z" fill="#101010"/><path d="M18.7 11.3l2 2 1.6-1.6-2-2z" fill="#F1EDE8"/><circle cx="22" cy="10" r="1.6" fill="#D60912"/><path d="M23.2 7.6c1.4-1 .2-2.2 1.4-3.4" stroke="#101010" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
-  return wrap.firstElementChild as SVGElement;
+/** Spliffify's logo (Leeko's artwork, static/img/brand). */
+export function spliffMark(size = 32): HTMLElement {
+  return h('img.sp-mark', { src: size > 48 ? '/img/brand/spliffify-mark-192.webp' : '/img/brand/spliffify-mark-64.webp', width: size, height: size, alt: '' });
+}
+
+export function spliffLogo(width = 168, alt = 'Spliffify'): HTMLElement {
+  return h('img.sp-logo', { src: '/img/brand/spliffify-360.webp', srcset: '/img/brand/spliffify-360.webp 360w, /img/brand/spliffify-720.webp 720w', sizes: `${width}px`, width, height: Math.round(width * 505 / 1999), alt, decoding: 'async' });
 }
 
 /** Opens the full player (or its queue) from anywhere: set once the player is mounted. */
@@ -330,7 +332,7 @@ function buildFull() {
 
   const el = h('div.fullplayer', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-title', hidden: true },
     bg,
-    h('div.fp-top', closeB, h('span.fp-station', spliffMark(22), 'Spliffify'), queueToggle),
+    h('div.fp-top', closeB, h('span.fp-station', spliffLogo(128)), queueToggle),
     h('div.fp-body',
       h('div.fp-main',
         h('div.fp-artwrap', art),

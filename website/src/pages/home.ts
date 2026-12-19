@@ -9,7 +9,7 @@ import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
 import { latest } from '../radio/catalogue.js';
 import { player } from '../radio/player.js';
-import { trackList } from '../radio/ui.js';
+import { spliffLogo, trackList } from '../radio/ui.js';
 import { joinButton, openTrailer, playButton } from './shared.js';
 
 export function homePage(): Page {
@@ -119,7 +119,7 @@ function radio(): HTMLElement {
   const fresh = latest().filter((t) => t.playable);
   const lead = fresh[0];
   return h('section.sec', { 'aria-labelledby': 'radio-title' }, h('div.wrap',
-    h('div.sec-head', h('h2.h-sec', { id: 'radio-title' }, 'Spliffify'), h('a.textbtn', { href: '/music' }, 'Open Spliffify')),
+    h('div.sec-head', h('h2', { id: 'radio-title' }, h('a.sp-home-logo', { href: '/music' }, spliffLogo(300))), h('a.textbtn', { href: '/music' }, 'Open Spliffify')),
     h('div.radio-band',
       lead ? h('div',
         h('button.cover-play', { type: 'button', 'aria-label': `Play ${lead.title} by ${lead.artist}`, on: { click: () => player.playList(fresh, lead.id, 'Latest releases') } },
@@ -137,8 +137,8 @@ function cartoons(): HTMLElement {
   return h('section.sec.cartoon-band', { 'aria-labelledby': 'cartoons-title' }, h('div.wrap',
     h('div.sec-head', h('h2.h-sec', { id: 'cartoons-title' }, 'Cartoons'), h('a.textbtn', { href: '/cartoons' }, 'Open the guide')),
     h('a.cartoon-teaser', { href: '/cartoons' },
-      h('span.ct-tv', { 'aria-hidden': 'true' }, h('span.ct-screen', h('b', '101'), h('span', 'GRAFT ONE'))),
-      h('span.ct-text', h('b', 'Series 1 is out now'), h('span', 'Di Fish, Di Alien, Di Granny and the rest, on five channels round the clock. Tune in or start from episode one.')))));
+      h('span.ct-tv', { 'aria-hidden': 'true' }, h('span.ct-screen', h('img', { src: '/img/brand/dopetv-2-480.webp', alt: '', loading: 'lazy' }), h('b', '2'))),
+      h('span.ct-text', h('b', 'Series 1 is out now'), h('span', 'Di Fish, Di Alien, Di Granny and the rest, on DopeTV\u2019s channels round the clock. Tune in or start from episode one.')))));
 }
 
 function join(): HTMLElement {

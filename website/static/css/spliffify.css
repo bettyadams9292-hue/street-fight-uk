@@ -5,8 +5,8 @@
  * know, so nobody has to learn where anything is.
  */
 :root {
-  --leaf: #43D13A;          /* 9.7:1 on black: safe for small text and for black icons on it */
-  --leaf-hi: #5AE650;
+  --leaf: #30D96A;          /* Spliffify's own green, from the logo: 10.6:1 on black */
+  --leaf-hi: #4BE683;
   --sp-bg: #121212;
   --sp-raise: #1c1c1c;
   --sp-hover: #2a2a2a;
@@ -89,7 +89,11 @@ body.has-player .sp-side, body.has-player .sp-now { height: calc(100vh - var(--n
 .sp-pad { position: relative; padding: 0 clamp(16px, 2.2vw, 32px); }
 
 .sp-mainnav { display: flex; flex-direction: column; padding: 8px 12px 12px; }
-.sp-brand { display: flex; align-items: center; gap: 10px; padding: 10px 12px 12px; font: 900 var(--t-xl)/1 var(--display); text-transform: uppercase; letter-spacing: .02em; text-decoration: none; color: var(--bone); }
+.sp-brand { display: block; padding: 12px 12px 14px; text-decoration: none; }
+.sp-brand img { display: block; width: 168px; height: auto; }
+.sp-mobile-brand { display: none; }
+@media (max-width: 900px) { .sp-mobile-brand { display: block; padding: 18px 0 0; } .sp-mobile-brand img { width: 150px; height: auto; display: block; } .sp-greet { padding-top: 12px; } }
+.sp-mark { display: inline-block; vertical-align: middle; border-radius: 50%; }
 .sp-mainnav > a:not(.sp-brand), .sp-libbox header a { display: flex; align-items: center; gap: 18px; min-height: 44px; padding: 0 12px; font-weight: 700; color: var(--bone-2); text-decoration: none; transition: color .15s; }
 .sp-mainnav > a:hover, .sp-mainnav > a[aria-current='page'], .sp-libbox header a:hover, .sp-libbox header a[aria-current='page'] { color: var(--bone); }
 .sp-libbox { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
@@ -119,7 +123,7 @@ body.has-player .sp-side, body.has-player .sp-now { height: calc(100vh - var(--n
 .sp-art.round { border-radius: 50%; }
 .sp-art.liked, .sp-art.recent { display: grid; place-items: center; color: #fff; }
 .sp-art.liked { background: linear-gradient(135deg, #450af5, #8e8ee5 60%, #c4efd9); }
-.sp-art.recent { background: linear-gradient(135deg, #0f5132, #43d13a); }
+.sp-art.recent { background: linear-gradient(135deg, #0f5132, #30d96a); }
 .sp-art.sm { width: 48px; }
 .sp-art.sm.liked .ic, .sp-art.sm.recent .ic { width: 18px; height: 18px; }
 .sp-art.xl { width: clamp(150px, 20vw, 232px); box-shadow: 0 8px 40px rgba(0,0,0,.6); }
