@@ -1,0 +1,42 @@
+// A small static server for website/dist with the same fallback Vercel uses (any page path → index.html).
+// Locally, /audio/* is served from the game's public/audio so Hard Graft Radio plays without the network.
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(site, 'dist');
+const pub = resolve(site, '../public');
+const port = Number(process.env.PORT ?? 4173);
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff': 'font/woff',
+  '.mp3': 'audio/mpeg', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json',
+};
+
+function send(res, file, req) {
+  const size = statSync(file).size;
+  const type = TYPES[extname(file)] ?? 'application/octet-stream';
+  const range = req.headers.range;
+  if (range && type === 'audio/mpeg') {
+    const [a, b] = range.replace('bytes=', '').split('-');
+    const start = Number(a);
+    const end = b ? Number(b) : size - 1;
+    res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
+    createReadStream(file, { start, end }).pipe(res);
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes' });
+  createReadStream(file).pipe(res);
+}
+
+createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+  const safe = normalize(path).replace(/^(\.\.[/\\])+/, '');
+  const root = safe.startsWith('/audio/') ? pub : dist;
+  const file = join(root, safe);
+  if (file.startsWith(root) && existsSync(file) && statSync(file).isFile()) return send(res, file, req);
+  if (extname(safe)) { res.writeHead(404).end('Not found'); return; }
+  send(res, join(dist, 'index.html'), req);
+}).listen(port, () => console.log(`Hard Graft website on http://localhost:${port}`));

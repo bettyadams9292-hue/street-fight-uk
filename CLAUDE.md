@@ -195,6 +195,8 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 
 **Old docs.** `docs/ASSET_REGISTER.md` is out of date (it predates the asset packs). For what's still missing, use the asset list below.
 
+**The website** (`website/`, `docs/WEBSITE.md`). The official site: its own `package.json` and build (`npm run build` in `website/`), reading the game's music library (`src/radio/library.ts`) and art at build time. Deployed with the game: the root `vercel.json` runs `npm run build:site`, so the deployment serves the website at `/` and the game at `/play` (`website/scripts/merge-into-game.mjs`); `npm run dev`, `npm run build` and CI still build the game alone at `/`. Keep the game's asset paths absolute (`/models/…`), or they break under `/play`. Spliffify is the music app (`/music`), Cartoons the series guide (`/cartoons`; YouTube ids in `website/src/data/cartoons.ts`). The Community and Store are previews until there's a backend.
+
 ## Assets still needed
 
 The full list of every texture, model, icon, animation and sound still made in code is in the repo (611 rows: 508 made on 13 Nov 2026, 87 added for PR #20's jewellery and property, and 16 for #36's bracelets and earrings):

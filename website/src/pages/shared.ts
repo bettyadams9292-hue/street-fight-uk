@@ -1,0 +1,117 @@
+/** Pieces several pages use: PLAY NOW, Join, page headers, the trailer, screenshots, and in-page dialogs. */
+import { LAUNCHED, PLAY_URL } from '../config.js';
+import { SCREENSHOTS, TRAILER } from '../data/content.js';
+import { h, icon, toast } from '../lib/dom.js';
+import { streetBg, streetImg } from '../lib/img.js';
+
+/**
+ * PLAY NOW. Until launch it's a button that says COMING SOON and does nothing but say so; it can't reach the
+ * work-in-progress game. After launch (config.ts) it's a plain link to PLAY_URL.
+ */
+export function playButton(compact = false): HTMLElement {
+  if (LAUNCHED && PLAY_URL) return h(`a.btn.red.play-btn${compact ? '.compact' : ''}`, { href: PLAY_URL }, h('span.pn', 'Play now'));
+  return h(`button.btn.play-btn.soon${compact ? '.compact' : ''}`, {
+    type: 'button', 'aria-disabled': 'true', 'aria-label': 'Play now: coming soon',
+    on: { click: () => toast('Hard Graft isn\u2019t out yet. Launch news goes on the News page first.') },
+  }, h('span.pn', 'Play now'), h('span.cs', 'Coming soon'));
+}
+
+/** The site's primary action. */
+export function joinButton(cls = '.red', label = 'Join the community'): HTMLElement {
+  return h(`a.btn${cls}`, { href: '/join' }, label);
+}
+
+export function pageHead(title: string, lede: string, street: number, crumbs?: [string, string][]): HTMLElement {
+  return h('header.page-head',
+    h('div.bg', { style: { backgroundImage: streetBg(street) }, 'aria-hidden': 'true' }),
+    h('div.wrap',
+      crumbs ? h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, crumbs.flatMap(([label, href], i) => [i ? h('span', { 'aria-hidden': 'true' }, '/') : null, href ? h('a', { href }, label) : h('span', { 'aria-current': 'page' }, label)])) : null,
+      h('h1', title),
+      lede ? h('p.lede', lede) : null,
+    ),
+  );
+}
+
+/** The trailer: plays when there's a file, otherwise says plainly it isn't out yet. */
+export function trailerBlock(): HTMLElement {
+  if (TRAILER.src) {
+    return h('div.trailer', h('video', { src: TRAILER.src, controls: true, preload: 'none', playsinline: true, style: { width: '100%', height: '100%' } }));
+  }
+  return h('div.trailer',
+    streetImg(TRAILER.poster, '', '(max-width: 1100px) 100vw, 1100px'),
+    h('div.over', h('span.stamp', 'Trailer coming soon'), h('p', 'It goes up here and on the News page the day it\u2019s ready.')),
+  );
+}
+
+export function openTrailer(): void {
+  const opener = document.activeElement as HTMLElement | null;
+  const close = () => {
+    modal.remove();
+    removeEventListener('keydown', onKey);
+    opener?.focus();
+  };
+  const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+  const closeB = h('button.icon-btn', { type: 'button', 'aria-label': 'Close the trailer', on: { click: close } }, icon('close', 28));
+  const modal = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Trailer', on: { click: (e: MouseEvent) => e.target === modal && close() } },
+    h('div.modal-inner', closeB, trailerBlock()));
+  document.body.appendChild(modal);
+  addEventListener('keydown', onKey);
+  closeB.focus();
+}
+
+/** Screenshots that exist; null while none have been added (no empty placeholders on a public page). */
+export function screenshots(): HTMLElement | null {
+  const real = SCREENSHOTS.filter((m) => m.src);
+  if (!real.length) return null;
+  return h('ul.shots', real.map((m) => h('li.shot', h('img', { src: m.src!, alt: m.alt, loading: 'lazy', decoding: 'async' }))));
+}
+
+// ------------------------------------------------------------------------------------------ dialogs
+/** Ask for a short piece of text in the site's own dialog. Resolves null when cancelled. */
+export function askText(title: string, label: string, value = '', action = 'Save'): Promise<string | null> {
+  return new Promise((resolve) => {
+    const input = h('input', { id: 'ask-in', value, maxlength: '60', required: true, autocomplete: 'off' }) as HTMLInputElement;
+    const err = h('p.err', { role: 'alert' });
+    const dlg = h('dialog.dialog', { 'aria-labelledby': 'ask-t' }) as HTMLDialogElement;
+    let result: string | null = null;
+    const form = h('form', { method: 'dialog' },
+      h('h2', { id: 'ask-t' }, title),
+      h('div.field', h('label', { for: 'ask-in' }, label), input, err),
+      h('div.acts', h('button.btn.small', { type: 'button', on: { click: () => dlg.close() } }, 'Cancel'), h('button.btn.red.small', { type: 'submit' }, action)));
+    form.addEventListener('submit', (e) => {
+      if (!input.value.trim()) {
+        e.preventDefault();
+        err.textContent = 'Type a name first.';
+        return;
+      }
+      result = input.value.trim();
+    });
+    dlg.append(form);
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      resolve(result);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+    input.select();
+  });
+}
+
+/** Confirm something that can't be undone, in the site's own dialog. */
+export function confirmBox(title: string, text: string, action: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dlg = h('dialog.dialog', { 'aria-labelledby': 'cf-t' }) as HTMLDialogElement;
+    let ok = false;
+    const go = h('button.btn.red.small', { type: 'submit' }, action);
+    const form = h('form', { method: 'dialog' }, h('h2', { id: 'cf-t' }, title), h('p', text),
+      h('div.acts', h('button.btn.small', { type: 'button', on: { click: () => dlg.close() } }, 'Keep it'), go));
+    form.addEventListener('submit', () => (ok = true));
+    dlg.append(form);
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      resolve(ok);
+    });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}

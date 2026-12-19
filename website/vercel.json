@@ -1,0 +1,9 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/((?!js/|css/|art/|fonts/|media/|favicon|robots|sitemap|catalogue).*)", "destination": "/index.html" }],
+  "headers": [
+    { "source": "/(art|fonts)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}

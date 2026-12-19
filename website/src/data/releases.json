@@ -1,0 +1,162 @@
+{
+  "tracks": {
+    "hard_graft_pays_off": {
+      "released": null
+    },
+    "backstreet_mood": {
+      "released": null
+    },
+    "hard_graft": {
+      "released": "2026-12-03"
+    },
+    "whompa_stompa": {
+      "released": "2026-12-03"
+    },
+    "bottle_shop_philosopher": {
+      "released": "2026-12-03"
+    },
+    "bella_and_stella": {
+      "released": "2026-12-03"
+    },
+    "no_handouts": {
+      "released": "2026-12-04"
+    },
+    "council_estate_royalty": {
+      "released": "2026-12-04"
+    },
+    "mouth_full_of_trouble": {
+      "released": "2026-12-04"
+    },
+    "whos_that_then": {
+      "released": "2026-12-04"
+    },
+    "say_less": {
+      "released": "2026-12-04"
+    },
+    "last_bus_home": {
+      "released": "2026-12-04"
+    },
+    "no_visitors": {
+      "released": "2026-12-04"
+    },
+    "estate_politics": {
+      "released": "2026-12-04"
+    },
+    "loose_talk": {
+      "released": "2026-12-04"
+    },
+    "all_mouth": {
+      "released": "2026-12-04"
+    },
+    "bomboclaat_christmas": {
+      "released": "2026-12-04"
+    },
+    "high_street_stories": {
+      "released": "2026-12-04"
+    },
+    "still_building": {
+      "released": "2026-12-05"
+    },
+    "deccas_lost_the_plot": {
+      "released": "2026-12-05"
+    },
+    "what_if_though": {
+      "released": "2026-12-05"
+    },
+    "stack_ps_cut": {
+      "released": "2026-12-05"
+    },
+    "left_right_goodnight": {
+      "released": "2026-12-05"
+    },
+    "brasil_to_the_toon": {
+      "released": "2026-12-13"
+    },
+    "international_business": {
+      "released": "2026-12-13"
+    },
+    "white_boy_wasted": {
+      "released": "2026-12-13"
+    },
+    "cash_is_king": {
+      "released": "2026-12-13"
+    },
+    "fucking_fried_ii": {
+      "released": "2026-12-13"
+    },
+    "different_calibre": {
+      "released": "2026-12-13"
+    },
+    "fucking_fried": {
+      "released": "2026-12-13"
+    },
+    "swing_then": {
+      "released": "2026-12-13"
+    },
+    "get_fcked": {
+      "released": "2026-12-13"
+    },
+    "worldwide_squelch": {
+      "released": "2026-12-13"
+    }
+  },
+  "albums": [],
+  "artists": [
+    {
+      "id": "leeko",
+      "name": "Leeko",
+      "bio": "Creator of Hard Graft. Writes and releases the music on Hard Graft Radio, from the title theme to the songs on CaliLabs FM in the game."
+    },
+    {
+      "id": "decca",
+      "name": "DECCA",
+      "bio": ""
+    },
+    {
+      "id": "vini-x-mad-decca",
+      "name": "VINI x MAD DECCA",
+      "bio": ""
+    }
+  ],
+  "playlists": [
+    {
+      "id": "the-game",
+      "title": "Music from the game",
+      "about": "The title theme, the streets and the song the game is named after.",
+      "ids": [
+        "hard_graft_pays_off",
+        "backstreet_mood",
+        "hard_graft"
+      ]
+    },
+    {
+      "id": "grime",
+      "title": "Grime only",
+      "about": "Every grime track in the catalogue.",
+      "rule": {
+        "genre": "Grime"
+      }
+    },
+    {
+      "id": "estate-stories",
+      "title": "Estate stories",
+      "about": "Songs about the estate, the high street and getting home.",
+      "ids": [
+        "council_estate_royalty",
+        "estate_politics",
+        "no_visitors",
+        "high_street_stories",
+        "last_bus_home",
+        "no_handouts"
+      ]
+    },
+    {
+      "id": "clean",
+      "title": "Clean listening",
+      "about": "Everything without an explicit tag.",
+      "rule": {
+        "clean": true
+      }
+    }
+  ]
+}

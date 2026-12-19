@@ -1,0 +1,19 @@
+{
+  "name": "hard-graft-website",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The official Hard Graft website: the game, Hard Graft Radio, the community and news. By Leeko.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
