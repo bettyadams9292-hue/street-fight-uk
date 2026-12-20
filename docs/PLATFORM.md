@@ -9,7 +9,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Part | State |
 |---|---|
 | Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
-| Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
+| Supabase project | **Created; migrations 1–8 applied** (20 Dec 2026). **Migration 10 (`20261220001000_admin_access.sql`) is merged but not applied yet**: apply it in the SQL editor (CLAUDE.md, Supabase: database changes waiting). Still to do in the dashboard: Confirm email on, and the admin allow-list |
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
@@ -37,16 +37,19 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 - **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
 - **Not yet:** the game doesn't ask for an account yet (stage 6).
 
-## The admin dashboard (stage 3)
+## The control centre (`/admin`)
 
-`/admin` (`website/src/pages/admin.ts`), linked from nowhere public. Anyone who isn't an admin sees a plain Not found; every function behind it checks for an admin anyway.
+`website/src/pages/admin.ts`, styled by `website/static/css/admin.css`. Admins reach it from the **Control centre** button in the site's header and the card at the top of **Your account** (`website/src/lib/staff.ts` asks `is_admin()` once per log-in); nobody else sees either. Anyone who isn't an admin gets a plain "Nothing here"; every function behind it checks for an admin anyway.
 
-- **Overview** (`/admin`): accounts (registered, verified, active, suspended, own the game, free), licences by state and kind, cash and lives in circulation, and the latest accounts, redemptions, wallet changes and orders.
-- **Accounts** (`/admin/accounts`): search by username, email or ID. Each account shows its details, roles, licence, balances, wallet history, orders, promo codes and its audit entries, with: suspend or reactivate, make or remove moderator and admin, add or remove cash and lives, give them the game (complimentary, existing player or test), revoke their licence. Every one asks for a reason, and money and licences are confirmed first.
-- **Licences** (`/admin/licences`): generate 1 to 1,000 complimentary or test licences (shown once, with Copy all and Download .txt; only fingerprints are stored), and find licences by last four, whole code, owner or status, with history and revoke.
-- **Promo codes** (`/admin/promos`): create codes (cash, lives, store discount, unlock key, start and end, total and per-person limits), switch them on and off, and see recent uses.
-- **Orders** (`/admin/orders`): orders and payment events; empty, and says so, while payments are off.
-- **Audit log** (`/admin/audit`): everything, filterable by kind.
+It's a deck of sections down the left (a dock along the bottom on phones). Every change opens a sheet from the side (from the bottom on phones) that says in plain words what will happen, shows the result before it's made (balance now and after, the button saying exactly what it does: "Give BevO £500"), and asks why, with reasons to tap. Choices are cards with a line on what each means, never bare dropdowns.
+
+- **Deck** (`/admin`): live numbers (players, owners, codes ready, cash in wallets, suspended), a tile for each section with its count, quick actions, and a live feed of new players, activations, wallet changes and orders.
+- **Players** (`/admin/players`, also `/admin/accounts`): search as you type, filters (own the game, free, suspended, admins and mods, not verified), each player a card. A player's page (`/admin/players/<id>`): who they are, cash, lives and licence, then what you can do: give or take cash, give or take lives (never below zero), give them the game (a gift, an existing player, testing only) or take it back, suspend or lift it, roles (moderator, admin; you can't drop your own admin), copy the account ID; and their history as a timeline (cash and lives, orders, promo codes, admin changes).
+- **Licences** (`/admin/licences`): make 1 to 1,000 codes (shown once, copy each or all, download as a file; only fingerprints are stored), find licences by code, owner or status, see a licence's history, take one back or cancel it.
+- **Promo codes** (`/admin/promos`): create a code (or have one made up) that gives cash, lives, a store discount and/or an unlock, when it runs, how many uses in all and per player, and whether it's on now; each code is a card with an on/off switch and a usage bar; recent uses.
+- **Store** (`/admin/store`, also `/admin/orders`): whether payments are on and what's needed to switch them on, takings, orders and Stripe's messages.
+- **Forum** (`/admin/forum`): open reports with the post and why it was flagged: take it down (`mod_remove_post`) or leave it up and close the report (`mod_resolve_report`, migration 10).
+- **Audit log** (`/admin/audit`): every change, filterable, written as "Decca: changed a wallet", with the reason and what changed from and to.
 
 ## Administrators (Decca and leeko)
 
@@ -61,7 +64,7 @@ No passwords or accounts are made for anyone. Admin rights come from an allow-li
 2. Each signs up on the site with that email and that username (`Decca` and `leeko` are reserved names; only the allow-listed email can take them), then clicks the verification link.
 3. The verification makes them admins (`on_email_verified`), and the audit log records `role.bootstrap`.
 
-If an allow-listed person already has a verified account, run `select public.on_email_verified(id, email) from auth.users where email = '<email>';` once.
+Order doesn't matter (migration 10): adding an email to the allow-list makes an account that's already verified an admin straight away, and applying migration 10 makes admins of any allow-listed accounts that were missed. Before it, an account verified before its email was allow-listed never got the role, and `/admin` said Not found to it.
 
 Nobody can add themselves: the allow-list and `user_roles` can't be read or written through the API, and usernames grant nothing. Admins can appoint moderators and other admins (`admin_set_role`), but can't suspend themselves or remove their own admin role.
 

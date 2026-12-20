@@ -11,6 +11,20 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 - **Credits.** Third-party CC BY assets must be credited in the folder's CREDITS/SOURCES file. Art the owner made or supplied needs no licence. The owner has chosen to keep the hydroponics pack in the public repo even though its licence says not to redistribute it.
 - **Credit the creator.** Hard Graft, the website and everything public are credited to Cali Labs, not to a person (Leeko, 20 Dec 2026). Leeko appears by name only as a musician on his own songs.
 
+## Supabase: database changes waiting to be applied (read this first)
+
+Merging a PR deploys the website and the game, but **not the database**. Migrations in `supabase/migrations/` are applied by hand to the Supabase project (the SQL editor, or `supabase db push`), and only the friend has access to it. Before other platform work, check this list, apply what's waiting, then move it to Applied.
+
+**Waiting:**
+- `20261220001000_admin_access.sql` (merged in #229, 20 Dec 2026). Until it's applied, Decca's and leeko's accounts may still get "Nothing here" on `/admin`: an account verified before its email was put on the allow-list was never made an admin. Applying it makes any such allow-listed account an admin straight away, makes future allow-list rows work whichever comes first, and adds `mod_resolve_report` (the control centre's Forum page, "Leave it up", calls it and fails without it). After applying, check in the SQL editor: `select u.email, r.role from auth.users u join public.user_roles r on r.user_id = u.id;` should list both admins.
+
+**Not merged yet, apply when its PR merges:**
+- `20261220000900_game_spend.sql` on branch `platform/game` (platform stage 6, unfinished: the game's own start-up check and the PR are still to do). Its number is lower than migration 10's, so apply it by hand in the SQL editor; `supabase db push` may refuse it as out of order.
+
+**Applied:** migrations 1 to 8 (20 Dec 2026).
+
+**Also still to do in the Supabase dashboard** (docs/PLATFORM.md, Setting up Supabase): Confirm email on, the site's redirect URLs, and the admin allow-list rows.
+
 ## Where things live
 
 **Asset sets** (`src/render/props/`). Each set loads GLBs from `public/models/<set>/`:
@@ -535,12 +549,15 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - #212: `docs/Asset List Full.xlsx`, Batch 1 sheet: Sloyd ids in the status column for the 222 rows made in Sloyd on 16–17 Dec (140 good, 66 usable, 16 "wrong, needs redo": mostly walls, skylines, signs and litter). The 8 hair rows stay "To make" (character track). Not wired into the game yet.
 - #219: Spliffify on the phone and a page for the phone: the phone's music app is Spliffify (`progress/phoneApps.ts` `radio`, icon `public/icons/hg/spliffify.webp`), with CaliLabs FM live inside it as its Radio tab (`ui/phone/radioApp.ts`; Leeko, 20 Dec); the website's phone has its own page (`/phone`, `website/src/pages/phone.ts`): what it's for, the phone to tap through, and every app in the game grouped as the game gives them out, nothing made up (`PHONE_APPS` in `phoneShow.ts` must match `APPS` plus the bank app). The homepage and the game page show it still, linking there.
 - #220: Spliffify's own look and no headphones: the app wears Spliffify's logo and green (`.view-spliffify` in `theme.css`), CaliLabs FM keeping its own look in the Radio tab; without CaliPods in it opens behind a pop-up, "Headphones not connected", whose one button closes the app (`noHeadphones` in `ui/phone/radioApp.ts`; what's behind is `inert`, and `Phone.nav` skips anything inert and picks Close app first). The CaliPods, the CaliLabs shop and Surf's calilabs.fm say Spliffify. `tools/phone/phone.spec.ts` checks the pop-up and Close app.
-- Features menu (to merge): the website's bar is Home, Features, Spliffify, Cartoons, Community, News and Store; Features opens The Game, The Town, The CaliPhone and GraftWiki, each with a line on what it is (`FEATURES` and `featuresMenu` in `website/src/main.ts`, `.feat-menu` in `site.css`): hover or click with a mouse, tap on touch, Down arrow and Escape on keys; underlined when you're on one of its pages. The full bar now fits from 1100 px wide (the burger menu below that).
+- #222: Features menu: the website's bar is Home, Features, Spliffify, Cartoons, Community, News and Store; Features opens The Game, The Town, The CaliPhone and GraftWiki, each with a line on what it is (`FEATURES` and `featuresMenu` in `website/src/main.ts`, `.feat-menu` in `site.css`): hover or click with a mouse, tap on touch, Down arrow and Escape on keys; underlined when you're on one of its pages. The full bar fits from 1160 px wide (the burger menu below that).
+- #227: header fit: with #224's Log in and Sign up beside Play now the bar ran into itself between 1100 and 1150 px; Log in is a plain text link (`.nav-login` in `site.css`) and the full bar starts at 1160 px (menu button below), checked with a 14-letter username too; the footer says The CaliPhone.
 **20 Dec 2026**
 - #223: platform stage 1, the database (`supabase/migrations`, `docs/PLATFORM.md`): accounts, roles and the admin allow-list, game licences (one per account, only hashes kept), the cash and lives wallet, promo codes, orders and payment events (payments off), the forum, the admin functions and the audit log, all behind Row Level Security and `security definer` functions; `tests/platformDb.test.ts` on an embedded Postgres. Applied to the Supabase project, plus migrations 6 and 7 (visitors can read the store; search_path pinned) after Supabase's advisor.
 - #224: platform stage 2, free accounts on the website: Sign up, Log in, forgotten and new password, Your account and Activate licence (`website/src/pages/account.ts`, `website/src/lib/auth.ts`, no packages); Join is Sign up everywhere; migration 8 (a licence code at sign-up, faster policies). Decca signed up, verified and became admin through the allow-list.
 - #225: platform stage 3, `/admin` (`website/src/pages/admin.ts`): overview, accounts, licences, promo codes, orders and the audit log; Not found for anyone who isn't an admin.
-- Forum on real accounts (to merge, platform stage 5): the Community reads and writes the Supabase forum with your Hard Graft account (`website/src/community/live.ts`, `FORUM_LIVE`): log in to post, the Owners' Lounge for owners, plain words when the database says no.
+- #226: platform stage 4, the Store's checkout and the Stripe webhook (`api/checkout.js`, `api/stripe-webhook.js`), off until payments are switched on.
+- #228: platform stage 5, the forum on real accounts: the Community reads and writes the Supabase forum with your Hard Graft account (`website/src/community/live.ts`, `FORUM_LIVE`): log in to post, the Owners' Lounge for owners, plain words when the database says no.
+- #229: control centre: `/admin` rebuilt as the admin control centre (see docs/PLATFORM.md, The control centre): a deck of sections, a player portal of cards, every action in a plain-worded sheet with a before-and-after and a reason; a Control centre button for admins in the header and on Your account; migration 10 makes allow-listed accounts admins whichever came first (the reason /admin said Not found) and lets moderators close a report without removing the post.
 ## Open questions and next steps
 
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:
