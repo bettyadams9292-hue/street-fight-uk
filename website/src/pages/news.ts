@@ -8,7 +8,7 @@ import { pageHead } from './shared.js';
 const img = (src: string, alt: string, o: Record<string, unknown> = {}) => h('img', { src, alt, loading: 'lazy', decoding: 'async', ...o });
 
 
-const CATS: NewsCategory[] = ['Development diary', 'Game update', 'Music release', 'Online', 'Community', 'Patch notes'];
+const CATS: NewsCategory[] = ['Development diary', 'Game update', 'Music release', 'Cartoons', 'Online', 'Community', 'Patch notes'];
 
 export function newsPage(): Page {
   const featured = ARTICLES.find((a) => a.featured) ?? ARTICLES[0];
@@ -26,7 +26,7 @@ export function newsPage(): Page {
   render();
 
   const el = h('div',
-    pageHead('News', 'Development diaries, game updates and new music.', 3),
+    pageHead('News', 'What we\u2019ve been building, new music and new episodes, from the people making Hard Graft.', 3),
     h('section.sec', h('div.wrap',
       h('a.news-feature', { href: `/news/${featured.slug}` },
         h('div.img', img(featured.image, '', { width: 1200, height: 750 })),
@@ -35,7 +35,7 @@ export function newsPage(): Page {
       grid,
     )),
   );
-  return { el, meta: { title: 'News', description: 'Hard Graft development diaries, game updates and music releases.' } };
+  return { el, meta: { title: 'News', description: 'Development diaries, game updates, new music and new episodes from the Hard Graft team.' } };
 }
 
 export function articlePage(slug: string): Page {
@@ -53,7 +53,7 @@ export function articlePage(slug: string): Page {
       h('div.wrap',
         h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, h('a', { href: '/news' }, 'News'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', a.category)),
         h('h1', { style: { fontSize: 'clamp(var(--t-3xl), 7vw, var(--t-5xl))', maxWidth: '16ch' } }, a.title),
-        h('div.news-meta', { style: { marginTop: '20px' } }, h('time', { datetime: a.date }, fmtDate(a.date)), h('span', 'Hard Graft team')))),
+        h('div.news-meta', { style: { marginTop: '20px' } }, h('time', { datetime: a.date }, fmtDate(a.date)), h('span', 'The Hard Graft team')))),
     h('section.sec', h('div.wrap',
       h('article.article', h('figure.article-hero', img(a.image, '', { width: 1600, height: 685 })), a.body.map((p) => h('p', p))),
     )),

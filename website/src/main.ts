@@ -27,7 +27,7 @@ const NAV: [string, string, string][] = [
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'The town', online: 'Coming soon', music: 'The music', cartoons: 'DopeTV', community: 'Preview', news: 'Updates', store: '£ and lives',
+  game: 'The town', online: 'In the works', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
 };
 
 function shell(): HTMLElement {
@@ -98,7 +98,7 @@ function footer(): HTMLElement {
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
-        h('p.muted', 'An unforgiving British open-world street-fighting game. Created by Leeko.')),
+        h('p.muted', 'A street-fighting game set in a British town. Made by Leeko at Cali Labs.')),
       col('The game', [['The town', '/game'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Join', '/join'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),

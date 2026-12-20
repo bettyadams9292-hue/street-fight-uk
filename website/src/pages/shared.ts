@@ -39,7 +39,7 @@ export function trailerBlock(): HTMLElement {
   }
   return h('div.trailer',
     streetImg(TRAILER.poster, '', '(max-width: 1100px) 100vw, 1100px'),
-    h('div.over', h('span.stamp', 'Trailer coming soon'), h('p', 'It goes up here and on the News page the day it\u2019s ready.')),
+    h('div.over', h('span.stamp', 'Trailer coming soon'), h('p', 'It goes up here and on the News page the day it\u2019s finished.')),
   );
 }
 

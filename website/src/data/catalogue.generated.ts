@@ -538,7 +538,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "leeko",
       "name": "Leeko",
-      "bio": "Creator of Hard Graft. Writes and releases the music on Hard Graft Radio, from the title theme to the songs on CaliLabs FM in the game."
+      "bio": "Made Hard Graft. Writes the game’s music too, from the title theme to the songs on CaliLabs FM."
     },
     {
       "id": "decca",

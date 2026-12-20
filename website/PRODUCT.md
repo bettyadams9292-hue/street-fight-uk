@@ -49,3 +49,15 @@ No invented testimonials, player counts, review scores, release dates or prices 
 
 - Store prices and packs (placeholders now).
 - Backend for accounts, forum and payments.
+
+## Voice
+
+How the site talks (rewritten in this voice on 20 Dec 2026). Every new line of copy should read the same.
+
+- A small British studio talking about its own game. "We" is Cali Labs, "you" is the player. British spelling and words.
+- Plain and specific. Name the place, the person, the number: "Big Lenny runs it", "a train every ninety seconds". Cut the adjective if a fact can do the job.
+- Dry, not jokey. The humour is already in the world's own names (Weatherspoons, Lloyd's THC, Dodgy Del), so the copy doesn't add punchlines.
+- No slogans and no marketing filler: no "Your X. Your Y. Your Z.", no "experience", "immersive", "journey", "unforgiving", "dive in", "take it to the next level". No single word picked out in a colour.
+- Straight about what isn't finished: "It isn't playable yet", "We're still building it". "Coming soon" only as a stamp label.
+- Headings are short statements or plain names ("The town", "How it plays", "Online is next").
+- Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.

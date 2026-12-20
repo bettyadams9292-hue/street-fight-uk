@@ -282,7 +282,7 @@ export function cartoonsPage(): Page {
   const el = h('div.cartoons',
     h('div.cartoons-sky', { 'aria-hidden': 'true' }),
     h('div.wrap.cartoons-wrap',
-      h('div.cartoons-intro', h('h1.h-sec', 'Cartoons'), h('p', 'Hard Graft\u2019s own series on DopeTV. Series 1 is out now: tune in to a channel, or start from episode one in Box Sets.')),
+      h('div.cartoons-intro', h('h1.h-sec', 'Cartoons'), h('p', 'Our cartoon series, set in the same world as the game. All ten episodes of Series 1 are out. Pick a channel, or start from episode one in Box Sets.')),
       h('div.cartoons-grid', tv, guide)));
 
   renderCaption();
