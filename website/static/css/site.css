@@ -152,7 +152,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .nav-links a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; background: var(--red); }
 .nav-acts { display: flex; gap: 10px; align-items: center; }
 .nav-burger { display: none; margin-left: auto; color: var(--bone); }
-@media (max-width: 1240px) {
+@media (max-width: 1099px) {
   .nav-links, .nav-acts .play-btn { display: none; }
   .nav-burger { display: inline-grid; margin-left: 0; }
   .nav-acts { margin-left: auto; }
@@ -836,3 +836,25 @@ div.cp-app { cursor: default; }
 .pa-spliff-in { display: grid; grid-template-columns: auto minmax(0, 62ch); gap: 40px; align-items: center; }
 .pa-spliff-in img { width: 96px; height: 96px; border-radius: 22px; }
 @media (max-width: 600px) { .pa-spliff-in { grid-template-columns: 1fr; gap: 20px; } .pa-groups { grid-template-columns: 1fr; } }
+
+/* ---- Header: Features menu (The Game, The Town, The CaliPhone, GraftWiki) ---- */
+.nav-links a, .nav-feat { white-space: nowrap; }
+.nav-drop { position: relative; }
+.nav-feat { display: flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px; background: none; border: 0; cursor: pointer; font: 800 var(--t-m)/1 var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--bone-2); position: relative; }
+.nav-feat:hover, .nav-drop.open .nav-feat, .nav-feat.current { color: var(--bone); }
+.nav-feat .ic { transition: transform .2s var(--ease); }
+.nav-drop.open .nav-feat .ic { transform: rotate(180deg); }
+.nav-feat.current::after { content: ''; position: absolute; left: 12px; right: 34px; bottom: 4px; height: 3px; background: var(--red); }
+.nav-feat:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.feat-menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: 340px; padding: 8px; background: #161616; border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 24px 48px rgba(0,0,0,.55); animation: feat-in .16s var(--ease) both; }
+.feat-menu::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+@keyframes feat-in { from { opacity: 0; transform: translate(-50%, -4px); } }
+.feat-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.nav-links .feat-menu a { display: block; min-height: 0; padding: 12px 14px; border-radius: 10px; text-transform: none; letter-spacing: 0; white-space: normal; }
+.nav-links .feat-menu a:hover, .nav-links .feat-menu a:focus-visible { background: rgba(255,255,255,.06); outline: none; }
+.nav-links .feat-menu a::after { display: none; }
+.feat-menu b { display: block; font: 800 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--bone); }
+.feat-menu a[aria-current='page'] b { color: var(--red); }
+.feat-menu span { display: block; margin-top: 4px; font: 500 13px/1.35 var(--body); color: var(--bone-3); }
+@media (prefers-reduced-motion: reduce) { .feat-menu { animation: none; } }
+.nav .wrap > nav { flex: 1; min-width: 0; display: flex; justify-content: center; }
