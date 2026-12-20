@@ -91,10 +91,13 @@ export function adminPage(section: Section = 'overview', id?: string): Page {
     let allowed = false;
     if (me) allowed = await rpc<boolean>('is_admin').catch(() => false);
     if (!allowed) {
+      // Say nothing about what this page is to anyone who isn't an admin, the tab's title included.
+      document.title = 'Page not found | Hard Graft';
       root.replaceChildren(h('div', pageHead('Not found', 'There\u2019s nothing here.', 2),
         h('section.sec.acct-sec', h('div.wrap', h('div.acct', h('a.btn', { href: '/' }, 'Go home'))))));
       return;
     }
+    document.title = 'Admin | Hard Graft';
     root.replaceChildren(h('div',
       pageHead('Admin', 'The Hard Graft control room. Everything you change here is checked by the database and written to the audit log.', 2),
       h('section.sec.acct-sec', h('div.wrap',
@@ -115,7 +118,7 @@ export function adminPage(section: Section = 'overview', id?: string): Page {
     }
   };
   void render();
-  return { el: root, meta: { title: 'Admin', description: 'Hard Graft administration.' } };
+  return { el: root, meta: { title: 'Hard Graft', description: 'Hard Graft: the official site.' } };
 }
 
 // ------------------------------------------------------------------------------------------- overview
