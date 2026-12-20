@@ -542,6 +542,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - #224: platform stage 2, free accounts on the website: Sign up, Log in, forgotten and new password, Your account and Activate licence (`website/src/pages/account.ts`, `website/src/lib/auth.ts`, no packages); Join is Sign up everywhere; migration 8 (a licence code at sign-up, faster policies). Decca signed up, verified and became admin through the allow-list.
 - #225: platform stage 3, `/admin` (`website/src/pages/admin.ts`): overview, accounts, licences, promo codes, orders and the audit log; Not found for anyone who isn't an admin.
 - Forum on real accounts (to merge, platform stage 5): the Community reads and writes the Supabase forum with your Hard Graft account (`website/src/community/live.ts`, `FORUM_LIVE`): log in to post, the Owners' Lounge for owners, plain words when the database says no.
+- Control centre (to merge): `/admin` rebuilt as the admin control centre (see docs/PLATFORM.md, The control centre): a deck of sections, a player portal of cards, every action in a plain-worded sheet with a before-and-after and a reason; a Control centre button for admins in the header and on Your account; migration 10 makes allow-listed accounts admins whichever came first (the reason /admin said Not found) and lets moderators close a report without removing the post.
 ## Open questions and next steps
 
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:

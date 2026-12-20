@@ -6,6 +6,7 @@
  * A free account is the site and the community; a licence is the full game. Nothing here decides who owns what:
  * the database does, and these pages show what it says.
  */
+import { amAdmin } from '../lib/staff.js';
 import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
 import { fmtDate, h, toast } from '../lib/dom.js';
@@ -419,6 +420,12 @@ export function accountPage(): Page {
         promoMsg ? note(promoMsg) : null,
         profile?.status === 'suspended' ? note(h('b', 'This account is restricted. '), 'You can read the site, but posting, codes and the game are off. Contact the team on the forum if you think this is a mistake.') : null,
         !me.verified ? note(h('b', 'Verify your email. '), 'Follow the link we sent to ', me.email, ' to use codes and post on the forum.') : null,
+        await amAdmin()
+          ? h('a.acct-admin', { href: '/admin' },
+            h('span.acct-admin-mark', { 'aria-hidden': 'true' }),
+            h('span', h('b', 'Control centre'), h('small', 'You\u2019re an admin. Players, licences, codes, the store and reports.')),
+            h('span.acct-admin-go', 'Open \u2192'))
+          : null,
         h('div.acct-grid',
           game,
           h('div.fm-card.acct-card',
