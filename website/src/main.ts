@@ -14,7 +14,7 @@ import { notFoundPage } from './pages/notfound.js';
 import { onlinePage } from './pages/online.js';
 import { cartoonsPage } from './pages/cartoons.js';
 import { musicPage } from './pages/music.js';
-import { storePage } from './pages/store.js';
+import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
@@ -148,7 +148,7 @@ function shell(): HTMLElement {
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) (e.preventDefault(), f[0].focus());
     }
   });
-  matchMedia('(min-width: 1100px)').addEventListener('change', (m) => m.matches && setMenu(false));
+  matchMedia('(min-width: 1160px)').addEventListener('change', (m) => m.matches && setMenu(false));
 
   // Over the home hero the bar is clear; once you scroll it goes solid.
   const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
@@ -177,7 +177,7 @@ function footer(): HTMLElement {
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
         h('p.muted', 'A street-fighting game set in a British town, made by Cali Labs.')),
-      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The Phone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
@@ -207,6 +207,7 @@ function boot(): void {
   route('/wiki', 'wiki', wikiPage);
   route('/wiki/:id', 'wiki', (p) => wikiArticlePage(p.id));
   route('/store', 'store', storePage);
+  route('/store/thanks', 'store', thanksPage);
   route('/music', 'music', () => musicPage('home'));
   route('/music/search', 'music', () => musicPage('search'));
   route('/music/library', 'music', () => musicPage('library'));

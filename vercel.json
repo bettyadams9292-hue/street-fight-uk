@@ -19,6 +19,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/store/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/cartoons",
       "destination": "/index.html"
     },

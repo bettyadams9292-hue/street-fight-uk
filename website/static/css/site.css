@@ -152,7 +152,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .nav-links a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; background: var(--red); }
 .nav-acts { display: flex; gap: 10px; align-items: center; }
 .nav-burger { display: none; margin-left: auto; color: var(--bone); }
-@media (max-width: 1099px) {
+@media (max-width: 1159px) {
   .nav-links, .nav-acts .play-btn { display: none; }
   .nav-burger { display: inline-grid; margin-left: 0; }
   .nav-acts { margin-left: auto; }
@@ -909,3 +909,14 @@ div.cp-app { cursor: default; }
 .adm-acts { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .adm-acts .textbtn { min-height: 32px; }
 .adm-hist { flex-basis: 100%; margin: 6px 0 0; padding-left: 18px; font-size: var(--t-xs); }
+
+/* Header: Log in is a plain link beside the Sign up button, so the bar keeps to one line. */
+.nav-account { display: flex; align-items: center; gap: 10px; }
+.nav .nav-login { background: none; border-color: transparent; padding: 0 8px; color: var(--bone-2); }
+.nav .nav-login:hover, .nav .nav-login[aria-current='page'] { color: var(--bone); background: none; border-color: transparent; }
+.nav .nav-login:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* The game's card in the Store: the brand's red glow, and its buttons and note across the card. */
+.product[data-kind='game'] { --glow: 214, 9, 18; }
+.store-game-acts { width: 100%; }
+.store-game-acts .product-note { margin: 14px 0 0; }

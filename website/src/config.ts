@@ -32,3 +32,9 @@ export const CREATOR = 'Cali Labs';
  */
 export const SUPABASE_URL = 'https://cqctznprjssxkdtbhews.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_Bg7NvAs2VmQa3Fom4EFjCg_gqj-v2RZ';
+
+/**
+ * The forum on real accounts (stage 5, docs/PLATFORM.md, Forum). Off, the Community falls back to the in-browser
+ * preview, where posts never leave the device.
+ */
+export const FORUM_LIVE = true;

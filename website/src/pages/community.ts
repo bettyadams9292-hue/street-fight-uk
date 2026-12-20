@@ -4,7 +4,7 @@
  * used everywhere. Data goes through community/store.ts.
  */
 import {
-  canModerate, canPostIn, category, CATEGORIES, community, GROUP_COLOURS, GROUPS, REACTIONS, validName,
+  canModerate, canPostIn, canRead, category, CATEGORIES, community, GROUP_COLOURS, GROUPS, REACTIONS, validName,
   type Category, type Post, type Sort, type Thread, type User,
 } from '../community/store.js';
 import { h, icon, timeAgo, toast } from '../lib/dom.js';
@@ -40,12 +40,21 @@ function boardChip(c: Category | undefined): HTMLElement | null {
 }
 
 function previewNote(): HTMLElement | null {
-  if (community.live) return null;
+  if (community.live) {
+    const me = community.me();
+    if (community.problem) return h('div.fm-note', { role: 'alert' }, icon('lock', 18), h('p', h('b', 'The forum didn\u2019t load. '), community.problem));
+    if (me?.blocked) return h('div.fm-note', { role: 'note' }, icon('lock', 18), h('p', me.blocked));
+    return null;
+  }
   return h('div.fm-note', { role: 'note' }, icon('lock', 18),
     h('p', h('b', 'Preview. '), 'Accounts aren\u2019t live yet, so what you post stays in this browser and nobody else sees it. The team\u2019s posts are real.'));
 }
 
+/** On the live forum you log in with your Hard Graft account and come back to the page you were on. */
+const toLogin = () => go(`/login?next=${encodeURIComponent(location.pathname + location.hash)}`);
+
 export function signInDialog(after: () => void): void {
+  if (community.live) return toLogin();
   const input = h('input', { id: 'si-name', name: 'name', required: true, minlength: '3', maxlength: '20', autocomplete: 'username' }) as HTMLInputElement;
   const err = h('p.err', { id: 'si-err', role: 'alert' });
   const dlg = h('dialog.dialog', { 'aria-labelledby': 'si-title' }) as HTMLDialogElement;
@@ -209,7 +218,16 @@ function sideAccount(rerender: () => void): HTMLElement {
     const mine = community.threads(null, 'new').filter((t) => t.author.id === me.id).length;
     return h('section.fm-card.fm-me', avatar(me, '.lg'),
       h('div', h('b', me.name), h('span.muted', `${mine} ${mine === 1 ? 'thread' : 'threads'} started${community.live ? '' : ' (preview)'}`)),
-      h('button.textbtn', { type: 'button', on: { click: () => (community.signOut(), rerender()) } }, 'Sign out'));
+      community.live
+        ? h('a.textbtn', { href: '/account' }, 'Your account')
+        : h('button.textbtn', { type: 'button', on: { click: () => (community.signOut(), rerender()) } }, 'Sign out'));
+  }
+  if (community.live) {
+    return h('section.fm-card',
+      h('h2', 'Join in'),
+      h('p.muted', 'A free Hard Graft account lets you post, reply and react.'),
+      h('a.btn.red.small.wide', { href: '/signup' }, 'Sign up free'),
+      h('button.btn.small.wide', { type: 'button', style: { marginTop: '8px' }, on: { click: toLogin } }, 'Log in'));
   }
   return h('section.fm-card',
     h('h2', 'Join in'),
@@ -224,7 +242,7 @@ function sideBoards(active?: string): HTMLElement {
     h('a.fm-board', { href: '/community', 'aria-current': active === '' ? 'page' : null }, h('i.all', { 'aria-hidden': 'true' }), h('span', 'All threads'), h('small', String(all.length))),
     GROUPS.map((g) => h('div.fm-group',
       h('h3', g.name),
-      g.categories.map((c) => {
+      g.categories.filter((c) => canRead(community.me(), c)).map((c) => {
         const n = all.filter((t) => t.category === c.id);
         const fresh = n.some(unread);
         return h('a.fm-board', { href: `/community/c/${c.id}`, 'aria-current': active === c.id ? 'page' : null },
@@ -260,6 +278,7 @@ function forumHead(title: string, about: string, crumbs: [string, string][], act
 function newThreadButton(c: Category | null): HTMLElement | null {
   const me = community.me();
   if (c?.staffOnly && me && !canPostIn(me, c)) return h('span.muted.fm-teamonly', icon('lock', 16), 'Only the team posts here');
+  if (me?.blocked) return null;
   const target = c && !c.staffOnly ? c.id : 'general';
   if (!me) return h('button.btn.red.small', { type: 'button', on: { click: () => signInDialog(() => go(`/community/c/${target}/new`)) } }, icon('plus', 18), 'New thread');
   return h('a.btn.red.small', { href: `/community/c/${c && canPostIn(me, c) ? c.id : target}/new` }, icon('plus', 18), 'New thread');
@@ -356,7 +375,8 @@ function boardView(c: Category | null): Page {
 // -------------------------------------------------------------------------------------------- thread
 export function threadPage(id: string): Page {
   const t0 = community.thread(id);
-  if (!t0) return missing('That thread doesn\u2019t exist, or it was posted in another browser while the forum is in preview.');
+  if (!t0 && community.loading(id)) return waiting(id);
+  if (!t0) return missing(community.live ? 'That thread doesn\u2019t exist, or it was taken down.' : 'That thread doesn\u2019t exist, or it was posted in another browser while the forum is in preview.');
   const c = category(t0.category)!;
   const root = h('div');
   let reply: Composer | null = null;
@@ -411,17 +431,18 @@ export function threadPage(id: string): Page {
 
   function replyBox(t: Thread, me: User | null, rerender: () => void): HTMLElement {
     if (t.locked) return h('div.fm-replybox', { id: 'reply-box' }, h('p.muted', icon('lock', 16), ' This thread is locked. No more replies.'));
-    if (!me) return h('div.fm-replybox.signin', { id: 'reply-box' }, h('b', 'Want to reply?'), h('p.muted', 'Pick a username and you\u2019re in.'), h('button.btn.red.small', { type: 'button', on: { click: () => signInDialog(rerender) } }, 'Sign in to reply'));
+    if (!me) return h('div.fm-replybox.signin', { id: 'reply-box' }, h('b', 'Want to reply?'), h('p.muted', community.live ? 'Log in, or make a free account.' : 'Pick a username and you\u2019re in.'), h('button.btn.red.small', { type: 'button', on: { click: () => signInDialog(rerender) } }, community.live ? 'Log in to reply' : 'Sign in to reply'));
+    if (me.blocked) return h('div.fm-replybox', { id: 'reply-box' }, h('p.muted', icon('lock', 16), ' ', me.blocked));
     const cmp = composer({ id: 'reply', label: 'Your reply', placeholder: 'Write a reply\u2026', draftKey: `forum.draft.${t.id}` });
     reply = cmp;
     const err = h('p.err', { role: 'alert' });
     return h('form.fm-replybox', { id: 'reply-box', on: { submit: (e: Event) => {
       e.preventDefault();
       if (cmp.ta.value.trim().length < 2) return void (err.textContent = 'Write a reply first.');
-      guard(() => {
+      guard(async () => {
         const text = cmp.ta.value;
+        const p = await community.reply(t.id, text);
         cmp.clear();
-        const p = community.reply(t.id, text);
         toast('Reply posted');
         requestAnimationFrame(() => document.getElementById(`post-${p.id}`)?.scrollIntoView({ block: 'center' }));
       });
@@ -457,7 +478,7 @@ function postView(t: Thread, p: Post, first: boolean, me: User | null, staff: bo
     const cmp = composer({ id: `edit-${p.id}`, label: 'Edit your post', placeholder: '', value: p.body });
     body = h('form.fm-edit', { on: { submit: (e: Event) => {
       e.preventDefault();
-      guard(() => (community.editPost(t.id, p.id, cmp.ta.value), toast('Saved'), acts.edit(false)));
+      guard(async () => (await community.editPost(t.id, p.id, cmp.ta.value), toast('Saved'), acts.edit(false)));
     } } }, cmp.el, h('div.fm-replyacts', h('button.btn.small', { type: 'button', on: { click: () => acts.edit(false) } }, 'Cancel'), h('button.btn.red.small', { type: 'submit' }, 'Save')));
     requestAnimationFrame(() => cmp.ta.focus());
   } else body = rich(p.body);
@@ -467,7 +488,7 @@ function postView(t: Thread, p: Post, first: boolean, me: User | null, staff: bo
     more.push(['Copy link to post', () => copy(`/community/t/${t.id}#post-${p.id}`)]);
     if (mine) more.push(['Edit', () => acts.edit(true)], ['Delete', async () => {
       if (!(await confirmBox('Delete this post?', first && t.posts.length === 1 ? 'Your thread goes with it.' : 'It\u2019s replaced with a note saying you deleted it.', 'Delete'))) return;
-      guard(() => (community.deletePost(t.id, p.id), toast('Deleted')));
+      guard(async () => (await community.deletePost(t.id, p.id), toast('Deleted')));
     }]);
     if (!mine && p.author.role !== 'official') more.push(['Report', () => reportDialog(t, p)]);
     if (staff) more.push(['Remove (moderator)', async () => {
@@ -490,8 +511,8 @@ function postView(t: Thread, p: Post, first: boolean, me: User | null, staff: bo
           const n = p.reactions[r.id].length;
           const on = !!me && p.reactions[r.id].includes(me.id);
           return h('button.react', { type: 'button', 'aria-pressed': String(on), 'aria-label': `${r.label}${n ? `, ${n}` : ''}`, title: r.label, on: { click: () => {
-            if (!me) return signInDialog(() => community.react(t.id, p.id, r.id));
-            community.react(t.id, p.id, r.id);
+            if (!me) return signInDialog(() => guard(() => community.react(t.id, p.id, r.id)));
+            guard(() => community.react(t.id, p.id, r.id));
           } } }, h('span', { 'aria-hidden': 'true' }, r.glyph), n ? String(n) : null);
         }),
         t.locked ? null : h('button.fm-act', { type: 'button', on: { click: () => acts.quote(`> **${p.author.name}** wrote:\n${p.body.split('\n').filter((l) => !l.startsWith('>')).map((l) => `> ${l}`).join('\n')}\n\n`) } }, icon('quote', 16), 'Quote'),
@@ -529,8 +550,10 @@ function reportDialog(t: Thread, p: Post): void {
   const sel = h('select', { id: 'rp-reason', name: 'reason' }, reasons.map((r) => h('option', r))) as HTMLSelectElement;
   const more = h('textarea', { id: 'rp-more', name: 'more', maxlength: '500', style: { minHeight: '90px' } }) as HTMLTextAreaElement;
   dlg.append(h('form', { method: 'dialog', on: { submit: () => {
-    community.report(t.id, p.id, `${sel.value}${more.value ? ': ' + more.value : ''}`);
-    toast(community.live ? 'Reported. A moderator will look at it.' : 'Report saved. In preview it stays in this browser.');
+    guard(async () => {
+      await community.report(t.id, p.id, `${sel.value}${more.value ? ': ' + more.value : ''}`);
+      toast(community.live ? 'Reported. A moderator will look at it.' : 'Report saved. In preview it stays in this browser.');
+    });
   } } },
     h('h2', { id: 'rp-title' }, 'Report this post'),
     h('div.field', h('label', { for: 'rp-reason' }, 'What\u2019s wrong with it?'), sel),
@@ -557,7 +580,11 @@ export function newThreadPage(id: string): Page {
     const me = community.me();
     const head = forumHead('Start a thread', '', [['Community', '/community'], [c0.name, `/community/c/${c0.id}`], ['New thread', '']], [], GROUP_COLOURS[c0.group]);
     if (!me) {
-      root.replaceChildren(layout(head, h('div.fm-replybox.signin', h('b', 'Sign in to start a thread'), h('p.muted', 'Pick a username and you\u2019re in.'), h('button.btn.red.small', { type: 'button', on: { click: () => signInDialog(render) } }, 'Sign in')), [sideRules()]));
+      root.replaceChildren(layout(head, h('div.fm-replybox.signin', h('b', community.live ? 'Log in to start a thread' : 'Sign in to start a thread'), h('p.muted', community.live ? 'Log in, or make a free account.' : 'Pick a username and you\u2019re in.'), h('button.btn.red.small', { type: 'button', on: { click: () => signInDialog(render) } }, community.live ? 'Log in' : 'Sign in')), [sideRules()]));
+      return;
+    }
+    if (me.blocked) {
+      root.replaceChildren(layout(head, h('div.fm-replybox', h('p.muted', icon('lock', 16), ' ', me.blocked)), [sideRules()]));
       return;
     }
     const boards = CATEGORIES.filter((x) => canPostIn(me, x));
@@ -582,9 +609,9 @@ export function newThreadPage(id: string): Page {
       e.preventDefault();
       if (title.value.trim().length < 6) return void (err.textContent = 'Give the thread a title of at least 6 characters.', title.focus());
       if (cmp.ta.value.trim().length < 10) return void (err.textContent = 'Write at least a sentence.', cmp.ta.focus());
-      guard(() => {
+      guard(async () => {
         const text = cmp.ta.value;
-        const t = community.createThread(boardSel.value, title.value, text);
+        const t = await community.createThread(boardSel.value, title.value, text);
         cmp.clear();
         save('forum.draft.title', '');
         markSeen(t);
@@ -607,12 +634,29 @@ export function newThreadPage(id: string): Page {
   return { el: root, meta: { title: `New thread | ${c0.name}`, description: c0.about }, dispose: off };
 }
 
-function guard(fn: () => void): void {
+/** Runs a forum action and says plainly what went wrong if it didn't work. Ignores presses while one is running. */
+let busy = false;
+async function guard(fn: () => unknown): Promise<void> {
+  if (busy) return;
+  busy = true;
   try {
-    fn();
+    await fn();
   } catch (e) {
     toast((e as Error).message);
+  } finally {
+    busy = false;
   }
+}
+
+/** A thread that's still on its way from the forum: shows a holding page, then the thread once it lands. */
+function waiting(id: string): Page {
+  const el = layout(forumHead('Loading the thread\u2026', '', [['Community', '/community']], []), h('p.muted', { role: 'status' }, 'One moment.'), []);
+  const off = community.changed.on(() => {
+    if (community.loading(id)) return;
+    off();
+    if (location.pathname === `/community/t/${id}`) go(location.pathname + location.hash, true);
+  });
+  return { el, meta: { title: 'Community', description: META.description }, dispose: off };
 }
 
 function missing(text: string): Page {
@@ -625,6 +669,10 @@ function missing(text: string): Page {
 // -------------------------------------------------------------------------------------------- join
 /** Join: the site's primary action. Pick a name, then say hello in Introductions. */
 export function joinPage(): Page {
+  if (community.live) {
+    queueMicrotask(() => go('/signup', true));
+    return { el: h('div'), meta: { title: 'Sign up', description: 'Make a free Hard Graft account.' } };
+  }
   const root = h('div');
   const render = () => {
     const me = community.me();
