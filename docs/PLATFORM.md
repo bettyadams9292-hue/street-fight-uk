@@ -14,7 +14,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
 | Forum on real accounts | **Built** (stage 5): `website/src/community/live.ts`, switched on by `FORUM_LIVE` in `website/src/config.ts` |
-| Game sign-in, `/play` gate, game API | Stage 6 |
+| Game sign-in, `/play` gate, game API | **Built** (stage 6): `middleware.js`, `api/game/*`, `src/platform/account.ts`, migration 9 (`game_spend`). The gate is **off** until `GAME_GATE_ENABLED=true` in Vercel |
 | Cash and lives in gameplay, online saves | Game work, not started: the game still saves in the browser |
 | Real payments | **Off.** Needs a Stripe account, Vercel environment variables and both switches on (Turning payments on, below) |
 
@@ -145,6 +145,20 @@ Views: `profile_cards` (username, avatar, role, joined: what the forum shows) an
 7. To switch off at once: set the database switch back to 'false' (the Store and checkout stop straight away), or `PAYMENTS_ENABLED` to anything but `true`.
 8. Before selling: UK consumer rules for digital content (prices with VAT, a refund policy, what happens on chargebacks) and age guidance (docs/WEBSITE.md, Store and payments).
 - Orders only move forward (pending → paid → refunded, or pending → failed or cancelled), and only the service role can change them.
+
+## The game and your account (stage 6)
+
+The site and the game share one address (the site at `/`, the game at `/play`), so the game can use the site's login.
+
+- **The `/play` gate** (`middleware.js`, Vercel Routing Middleware, run before the game's page is sent). **Off** unless `GAME_GATE_ENABLED=true` is set in Vercel. On, the page goes only to an account with access. The site keeps the login's token in the `hg_session` cookie (`passToGame` in `website/src/lib/auth.ts`: same lifetime as the login, refreshed with it, cleared on log-out), and the database's own `has_game_access()` checks it. No token or an expired one goes to `/login?next=/play`, which comes straight back to the game once logged in. An account without the game goes to `/store?need=game`, which says why. Only the page is gated: the models, sounds and scripts are public files. If the gate's own settings are missing or the database can't be reached, it lets people in rather than lock everyone out.
+- **The game's start-up check** (`src/platform/account.ts`, called in `src/main.ts` before play starts, on `/play` only). It reads the site's login from this browser and asks `GET /api/game/session`. When the gate is on and the answer is no, the loading screen says why (log in, get the game, or suspended) with buttons to the right page. With the gate off, no answer, or no server (`npm run dev`), the game starts as it always has.
+- **The game API** (`api/game/`, Vercel functions with the service key; send the site's token as `Authorization: Bearer`):
+  - `GET /api/game/session`: `{ gate, signedIn, userId, verified, owns, access, status, verdict }`, where verdict is `play`, `sign_in`, `buy` or `restricted`.
+  - `GET /api/game/wallet`: cash, lives and the last 20 movements.
+  - `POST /api/game/transaction`: `{ currency: 'cash' | 'lives', amount: negative, reason, key }`. Spends only, and only for an account with access. A key is the game's own id for the spend (8 to 80 of `A–Z a–z 0–9 . _ : -`, stored as `game:<key>`): sending it again returns the first answer and charges nothing. Never below zero (409 `insufficient`). The rules are checked twice: in `api/_lib/game.js` (`checkSpend`, tested in `tests/gameAccount.test.ts`) and in the database's `game_spend` (migration 9, service role only, tested in `tests/platformDb.test.ts`). The game can never add to a wallet: cash and lives come only from the store, promo codes and admins.
+- `wallet()` and `spend()` in `src/platform/account.ts` are ready for the game; nothing calls them yet.
+- **Still game work, not platform:** cash and lives in play, and online saves. The game still keeps its money and saves in the browser (`save.cash`, `SaveStore`). Joining them up means choosing what the wallet's cash is in the game (a separate "online cash", or the save's own) and what a life does. That's a design decision for Leeko.
+- **Switching the gate on** (the owner, when licences are being handed out): set `GAME_GATE_ENABLED=true` and `SUPABASE_ANON_KEY` (the publishable key, as in `website/src/config.ts`) in Vercel, alongside `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. While the repository is public, anyone can still run their own copy of the game (docs/PLATFORM_PLAN.md, Audit 1).
 
 ## Forum
 
