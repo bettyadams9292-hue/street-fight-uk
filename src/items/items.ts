@@ -357,7 +357,7 @@ val('tablet', 'Tablet', 'tablet', 'uncommon', 160, '#c9ccd2', 'Ten-inch tablet w
 val('headphones', 'Wireless headphones', 'headphones', 'uncommon', 120, '#1b1d22', 'Noise-cancelling over-ears.');
 // CaliPods (radio/, controllers/RadioController.ts): wireless earbuds in their case. Worn in the Earbuds slot, they
 // let you listen to CaliLabs FM and your music on your phone; carried, they're just something worth a few quid.
-add({ id: 'calipods', name: 'CaliPods', text: 'Wireless earbuds in a charging case. Wear them to listen to CaliLabs FM and your music on your phone.', category: 'accessory', rarity: 'uncommon', value: 129, icon: 'earbuds', colour: '#f2f0ec', wear: { slot: 'earbuds', colour: '#f2f0ec' } });
+add({ id: 'calipods', name: 'CaliPods', text: 'Wireless earbuds in a charging case. Wear them to listen to Spliffify on your phone: CaliLabs FM live, and your own music.', category: 'accessory', rarity: 'uncommon', value: 129, icon: 'earbuds', colour: '#f2f0ec', wear: { slot: 'earbuds', colour: '#f2f0ec' } });
 val('console', 'Games console', 'console', 'rare', 280, '#1b1d22', 'Current-gen console, no box.');
 val('handheld', 'Handheld console', 'handheld', 'uncommon', 150, '#d81e1e', 'Switch-sized handheld with a cartridge in.');
 val('smartwatch', 'Smartwatch', 'smartwatch', 'uncommon', 110, '#2a2d33', 'Fitness-tracking smartwatch.');

@@ -203,7 +203,7 @@ export function stories(p: Progress): Story[] {
       id: 'leeko', tag: 'Music', words: 'leeko music calilabs fm kilowatt',
       head: `Brack’s own Leeko: ${songs.length} tracks on CaliLabs FM`,
       stand: 'Kilowatt’s station has the local lad on all day.',
-      body: [`From ${songs[0].title} to ${songs[songs.length - 1].title}, Leeko’s tracks are on CaliLabs FM round the clock. Listen live at calilabs.fm or in the app.`],
+      body: [`From ${songs[0].title} to ${songs[songs.length - 1].title}, Leeko’s tracks are on CaliLabs FM round the clock. Listen live at calilabs.fm or in Spliffify.`],
     });
   return out;
 }

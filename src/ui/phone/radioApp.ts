@@ -14,7 +14,21 @@ export interface RadioAppState {
   tab: RadioTab;
 }
 
-export function radioApp(radio: RadioController, state: RadioAppState, rerender: () => void, saved: () => void): HTMLElement {
+/**
+ * No CaliPods in: the app still opens, behind a pop-up saying the headphones aren't connected, with one way out
+ * (close the app). Nothing behind it can be pressed.
+ */
+function noHeadphones(close: () => void): HTMLElement {
+  return h('div', { class: 'rd-nohp', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'rd-nohp-t', 'aria-describedby': 'rd-nohp-d' },
+    h('div', { class: 'rd-nohp-card' },
+      h('img', { class: 'rd-nohp-pic', src: '/art/calilabs/calipods.webp', alt: '' }),
+      h('b', { id: 'rd-nohp-t', text: 'Headphones not connected' }),
+      h('p', { id: 'rd-nohp-d', text: 'Spliffify plays through your CaliPods. Put them in from Pockets & bag (the Earbuds slot), then open the app again. No CaliPods? Get a pair in the CaliLabs app.' }),
+      h('button', { class: 'rd-nohp-close', 'data-nav': true, onclick: close }, 'Close app'),
+    ));
+}
+
+export function radioApp(radio: RadioController, state: RadioAppState, rerender: () => void, saved: () => void, close: () => void = () => {}): HTMLElement {
   const go = (tab: RadioTab) => () => {
     state.tab = tab;
     radio.notice = '';
@@ -158,7 +172,15 @@ export function radioApp(radio: RadioController, state: RadioAppState, rerender:
       body.push(h('p', { class: 'rd-device' }, h('img', { src: '/icons/hg/spliffify.webp', alt: '' }), h('span', { text: 'Playing on your CaliPods' })));
     }
   }
-  return h('div', { class: 'rd-app' }, tabs, h('div', { class: `rd-pane tab-${state.tab}` }, ...body));
+  const pane = h('div', { class: `rd-pane tab-${state.tab}` }, ...body);
+  if (!radio.earbudsIn()) {
+    // Everything behind the pop-up is out of reach: no taps, no keys, no screen reader.
+    tabs.setAttribute('inert', ''); tabs.setAttribute('aria-hidden', 'true');
+    pane.setAttribute('inert', ''); pane.setAttribute('aria-hidden', 'true');
+    tabs.querySelectorAll('[data-nav]').forEach((b) => b.removeAttribute('data-nav'));
+    return h('div', { class: 'rd-app sp-app no-hp' }, tabs, pane, noHeadphones(close));
+  }
+  return h('div', { class: 'rd-app sp-app' }, tabs, pane);
 }
 
 const isLive = (radio: RadioController) => radio.state().personal.mode === 'live' && radio.earbudsIn();

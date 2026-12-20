@@ -278,7 +278,7 @@ export class RadioController {
   /** Why you can't listen on the earbuds now, or null. */
   personalRefusal(): string | null {
     if (!this.host.progress()) return 'Start or load a game first.';
-    if (!this.earbudsIn()) return 'Put your CaliPods in to listen. Wear them from Pockets & bag (they go in the Earbuds slot).';
+    if (!this.earbudsIn()) return 'Headphones not connected. Put your CaliPods in from Pockets & bag (the Earbuds slot).';
     return null;
   }
 

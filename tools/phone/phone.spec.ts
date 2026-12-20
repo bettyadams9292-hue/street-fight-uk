@@ -280,14 +280,12 @@ for (const d of DEVICES) {
       await expect(page.locator('.wk-h2').first()).toBeVisible();
       await backHome(page, d.input);
 
-      // ---- CaliLabs FM: no earbuds says so in the app; the library lists the songs ----
+      // ---- Spliffify: no earbuds, so it opens behind "Headphones not connected"; Close app goes home ----
       await press(page, d.input, '.app-radio');
       await expect.poll(() => app(page)).toBe('radio');
-      await press(page, d.input, '.rd-chip.primary');
-      await expect(page.locator('.rd-notice')).toBeVisible();
-      await press(page, d.input, '.rd-tab >> nth=1');
-      await expect(page.locator('.rd-row').first()).toBeVisible();
-      await backHome(page, d.input);
+      await expect(page.locator('.rd-nohp')).toBeVisible();
+      await press(page, d.input, '.rd-nohp-close');
+      await expect.poll(() => app(page)).toBe('home');
 
       // ---- Surf: Bong's GraftWiki tile, an article, and back ----
       await press(page, d.input, '.app-browser');

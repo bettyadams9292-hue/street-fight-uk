@@ -79,8 +79,8 @@ export function shopApp(d: ShopDeps): ShopView {
       return h('div', { class: 'sh-page in prod' }, back,
         h('div', { class: 'sh-stage pods' }, h('img', { src: PODS(), alt: '' })),
         h('h1', { text: 'CaliPods' }),
-        h('p', { class: 'sh-lead', text: 'Wireless earbuds made for your CaliLabs phone. CaliLabs FM live, or your own music on demand, wherever you go.' }),
-        specs([['Fits', 'Earbuds slot'], ['Plays', 'CaliLabs FM and your library'], ['Delivery', 'Pockets, or your stash if they’re full']]),
+        h('p', { class: 'sh-lead', text: 'Wireless earbuds made for your CaliLabs phone. Spliffify wherever you go: CaliLabs FM live, or your own music on demand.' }),
+        specs([['Fits', 'Earbuds slot'], ['Plays', 'Spliffify: CaliLabs FM and your library'], ['Delivery', 'Pockets, or your stash if they’re full']]),
         buyBar(`£${CALIPODS_PRICE}`, have ? 'You’ve got a pair' : 'Buy', have, () => checkout('CaliPods', CALIPODS_PRICE, () => {
           const over = pr.giveItem('calipods');
           if (over) pr.stashNew(over.id, over.qty);
