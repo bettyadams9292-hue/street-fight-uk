@@ -3,18 +3,15 @@
  * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join.
  */
 import { ARTICLES, BOSSES, FEATURES, PLACES } from '../data/content.js';
-import { community, GROUPS } from '../community/store.js';
 import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
 import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
-import { latest } from '../radio/catalogue.js';
-import { player } from '../radio/player.js';
-import { spliffLogo, trackList } from '../radio/ui.js';
-import { joinButton, playButton } from './shared.js';
+import { phoneShowcase } from './phoneShow.js';
+import { bossGrid, featureGrid, joinButton, playButton } from './shared.js';
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), town(), fighters(), plays(), online(), radio(), cartoons(), join(), news(), final());
+  const el = h('div.home', hero(disposers), intro(), town(), bosses(), fighters(), plays(), phone(), online(), final());
   return {
     el,
     meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play it in your browser.' },
@@ -50,7 +47,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
       h('div.hero-ctas', joinButton(), playButton()),
       h('div.hero-links',
         h('a', { href: '#town' }, icon('arrowDown', 18), 'See the town'),
-        h('a', { href: '/music' }, icon('radio', 18), 'Spliffify'), h('a', { href: '/cartoons' }, icon('play', 18), 'Cartoons'),
+        h('a', { href: '/town' }, icon('mapPin', 18), 'The map'), h('a', { href: '/wiki' }, icon('library', 18), 'How to play'),
       ),
     ),
   );
@@ -66,7 +63,10 @@ function intro(): HTMLElement {
 /** The town: each district a full-width picture with its name. */
 function town(): HTMLElement {
   return h('section.town', { id: 'town', 'aria-labelledby': 'town-title' },
-    h('div.town-intro', h('div.wrap', h('h2.h-sec', { id: 'town-title' }, 'Welcome to the town'))),
+    h('div.town-intro', h('div.wrap.sec-head', { style: { marginBottom: 0 } },
+      h('div', h('h2.h-sec', { id: 'town-title' }, 'Welcome to Brack'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Twenty districts along one main road, ten side streets, a Metro underneath and six more towns out east. Here are a few of the places you\u2019ll get to know.')),
+      h('a.btn', { href: '/town' }, icon('mapPin', 18), 'Explore the map'))),
     PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } },
       streetImg(p.art, ''),
       h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
@@ -84,13 +84,22 @@ function fighters(): HTMLElement {
   ));
 }
 
+function bosses(): HTMLElement {
+  return h('section.sec.boss-sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
+    h('div.sec-head',
+      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Meet the people who run it'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Every district answers to somebody, and every one of them is standing in your way. Beat a boss and their part of town opens up, with a new Metro station and better gear in the shops.'))),
+    bossGrid(BOSSES),
+  ));
+}
+
 function plays(): HTMLElement {
   return h('section.sec', { 'aria-labelledby': 'plays-title' }, h('div.wrap',
-    h('h2.h-sec', { id: 'plays-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
-    h('ul.plays', FEATURES.map((f) => h('li', h('h3', f.title), h('p', f.body)))),
-    h('div.bosses', { style: { marginTop: 'var(--sec)' } },
-      h('div', h('h2.h-sub', 'Who runs the town'), h('p.muted', { style: { marginTop: '16px' } }, 'Every district has a boss, and every boss is standing in your way. Take one down and that part of town is yours to explore, with a new Metro station and better gear in the shops.')),
-      h('ul.boss-list', BOSSES.map((b) => h('li', h('b', b.name), h('span', b.where))))),
+    h('div.sec-head', h('div',
+      h('h2.h-sec', { id: 'plays-title' }, 'How it plays'),
+      h('p.lede', { style: { marginTop: '20px' } }, 'Fight, earn, explore and build a name for yourself. Here\u2019s what a day in town looks like.')),
+      h('a.textbtn', { href: '/game' }, 'More about the game')),
+    featureGrid(FEATURES),
   ));
 }
 
@@ -108,52 +117,9 @@ function online(): HTMLElement {
   );
 }
 
-function radio(): HTMLElement {
-  const fresh = latest().filter((t) => t.playable);
-  const lead = fresh[0];
-  return h('section.sec', { 'aria-labelledby': 'radio-title' }, h('div.wrap',
-    h('div.sec-head', h('h2', { id: 'radio-title' }, h('a.sp-home-logo', { href: '/music' }, spliffLogo(300))), h('a.textbtn', { href: '/music' }, 'Open Spliffify')),
-    h('div.radio-band',
-      lead ? h('div',
-        h('button.cover-play', { type: 'button', 'aria-label': `Play ${lead.title} by ${lead.artist}`, on: { click: () => player.playList(fresh, lead.id, 'Latest releases') } },
-          h('img', { src: lead.art, alt: '', width: 512, height: 512, loading: 'lazy' }), h('span.go', icon('play', 30))),
-        h('p.cover-cap', h('b', lead.title), `${lead.artist}. Out ${lead.released ? fmtDate(lead.released) : 'now'} on CaliLabs FM.`)) : null,
-      h('div',
-        h('p.lede', { style: { marginBottom: '28px' } }, 'Every song from Hard Graft, free to stream on Spliffify. Grime, UK rap and plenty more, with no adverts and no sign-up.'),
-        trackList(fresh.slice(1, 7), 'Latest releases'),
-      ),
-    ),
-  ));
-}
 
-function cartoons(): HTMLElement {
-  return h('section.sec.cartoon-band', { 'aria-labelledby': 'cartoons-title' }, h('div.wrap',
-    h('div.sec-head', h('h2.h-sec', { id: 'cartoons-title' }, 'Cartoons'), h('a.textbtn', { href: '/cartoons' }, 'Open the guide')),
-    h('a.cartoon-teaser', { href: '/cartoons' },
-      h('span.ct-tv', { 'aria-hidden': 'true' }, h('span.ct-screen', h('img', { src: '/img/brand/dopetv-2-480.webp', alt: '', loading: 'lazy' }), h('b', '2'))),
-      h('span.ct-text', h('b', 'Series 1 is out now'), h('span', 'Ten short episodes from the world of Hard Graft, from Di Fish to Di Scotland, playing all day across eight DopeTV channels. Tune in to whatever\u2019s on, or start from episode one.')))));
-}
 
-function join(): HTMLElement {
-  const threads = community.threads(null, 'active');
-  return h('section.sec.join-band', { 'aria-labelledby': 'join-title' }, h('div.wrap.join-grid',
-    h('div',
-      h('h2', { id: 'join-title' }, 'Join the community'),
-      h('p.lede', 'This is where players, listeners and the team behind the game get together. Tell us what you love, what\u2019s broken and what you\u2019d like to see next. We\u2019re reading.'),
-      h('div.controls-row', joinButton('.light'), h('a.btn', { href: '/community' }, 'Have a look first'))),
-    h('ul.join-boards', GROUPS.slice(0, 4).map((g) => {
-      const n = threads.filter((t) => g.categories.some((c) => c.id === t.category)).length;
-      return h('li', h('a', { href: `/community/c/${g.categories[0].id}` }, h('b', g.name), h('span', n ? `${n} ${n === 1 ? 'thread' : 'threads'}` : 'Start the first thread')));
-    })),
-  ));
-}
 
-function news(): HTMLElement {
-  return h('section.sec', { 'aria-labelledby': 'news-title' }, h('div.wrap',
-    h('div.sec-head', h('h2.h-sec', { id: 'news-title' }, 'Latest news'), h('a.textbtn', { href: '/news' }, 'All news')),
-    h('ul.news-grid', ARTICLES.slice(0, 3).map(newsCard)),
-  ));
-}
 
 export function newsCard(a: (typeof ARTICLES)[number]): HTMLElement {
   return h('li.news-card', h('a', { href: `/news/${a.slug}` },
@@ -161,6 +127,17 @@ export function newsCard(a: (typeof ARTICLES)[number]): HTMLElement {
     h('div.news-meta', h('span.cat', a.category), h('time', { datetime: a.date }, fmtDate(a.date))),
     h('h3', a.title),
     h('p', a.summary)));
+}
+
+function phone(): HTMLElement {
+  return h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
+    h('div',
+      h('h2.h-sec', { id: 'phone-title' }, 'Your life is on your phone'),
+      h('p.lede', { style: { marginTop: '24px' } }, 'Your fighter carries a CaliPhone, and it runs everything: maps and taxis, your bank, your jobs, your crew, the radio and a browser full of the town\u2019s own websites.'),
+      h('p.muted', 'Go on, have a play with it. Every app here is in the game.'),
+      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn', { href: '/wiki' }, 'Read GraftWiki'))),
+    phoneShowcase(),
+  ));
 }
 
 function final(): HTMLElement {
@@ -171,7 +148,7 @@ function final(): HTMLElement {
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
       h('span.stamp', 'Playable now'),
       h('p.lede', 'No download and nothing to install. Hard Graft runs right in your browser on your phone or computer, and there\u2019s something new in it most weeks.'),
-      h('div.acts', playButton(), joinButton('', 'Join the community')),
+      h('div.acts', playButton(), h('a.btn', { href: '/wiki' }, 'How to play')),
     ),
   );
 }

@@ -1,17 +1,18 @@
 /** The Game: what Hard Graft is, where it's set and how it plays. Image-led, few words. */
-import { BOSSES, FEATURES, PLACES } from '../data/content.js';
+import { BOSSES, FEATURES, PLACES, type Feature } from '../data/content.js';
+import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
 import { fighterImg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
-import { joinButton, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
+import { bossGrid, featureGrid, joinButton, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
 
-const SYSTEMS: { title: string; body: string }[] = [
-  { title: 'Learn to fight properly', body: 'Mo teaches you the basics, then it\u2019s up to you. Work the pads with a coach at the gyms, or put the hours in on the heavy bag and speed ball at home. Get your timing right and you\u2019ll feel the difference.' },
-  { title: 'Bring a crew', body: 'Hire fighters from the Firm down at the pub. They\u2019ll walk the streets with you, fight at your side and even pay your bail if you get into trouble. They\u2019ll want it back, mind.' },
-  { title: 'Look after your money', body: 'Cash in your pocket can be stolen, so don\u2019t carry more than you need. The tin at home is safe, and your bank account is there for the rest, at any branch or cash machine in town.' },
-  { title: 'A place to call home', body: 'Start with a house to furnish your way, with a garage for your car and a radio tuned to CaliLabs FM. Earn enough and there are bigger places to buy, all the way up to a mansion.' },
-  { title: 'Getting about', body: 'Walk it, run it, drive your own car, book a Duber or ride the Brack Metro under the town. Just watch yourself on foot: you never know who\u2019s waiting round the next corner.' },
-  { title: 'The Arches', body: 'Under Kane\u2019s Boxing there\u2019s a fight club with six fighters on the ladder and one fight a night. Make it to the top and the champion, Iron Mick Doherty, will be waiting for you with the belt.' },
+const SYSTEMS: Feature[] = [
+  { title: 'Learn to fight properly', icon: 'fist', body: 'Mo teaches you the basics, then it\u2019s up to you. Work the pads with a coach at the gyms, or put the hours in on the heavy bag and speed ball at home. Get your timing right and you\u2019ll feel the difference.' },
+  { title: 'Bring a crew', icon: 'people', body: 'Hire fighters from the Firm down at the pub. They\u2019ll walk the streets with you, fight at your side and even pay your bail if you get into trouble. They\u2019ll want it back, mind.' },
+  { title: 'Look after your money', icon: 'coins', body: 'Cash in your pocket can be stolen, so don\u2019t carry more than you need. The tin at home is safe, and your bank account is there for the rest, at any branch or cash machine in town.' },
+  { title: 'A place to call home', icon: 'home', body: 'Start with a house to furnish your way, with a garage for your car and a radio tuned to CaliLabs FM. Earn enough and there are bigger places to buy, all the way up to a mansion.' },
+  { title: 'Getting about', icon: 'mapPin', body: 'Walk it, run it, drive your own car, book a Duber or ride the Brack Metro under the town. Just watch yourself on foot: you never know who\u2019s waiting round the next corner.' },
+  { title: 'The Arches', icon: 'shield', body: 'Under Kane\u2019s Boxing there\u2019s a fight club with six fighters on the ladder and one fight a night. Make it to the top and the champion, Iron Mick Doherty, will be waiting for you with the belt.' },
 ];
 
 export function gamePage(): Page {
@@ -30,12 +31,18 @@ export function gamePage(): Page {
     PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } }, streetImg(p.art, ''), h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
-      h('ul.plays', FEATURES.concat(SYSTEMS).map((f) => h('li', h('h3', f.title), h('p', f.body)))),
+      featureGrid(FEATURES.concat(SYSTEMS)),
     )),
-    h('section.sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap.bosses',
-      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who runs the town'), h('p.muted', { style: { marginTop: '18px' } }, 'The story runs straight through them. Beat each boss to open up more of the town, another Metro station and better gear in every shop.')),
-      h('ul.boss-list', BOSSES.map((b) => h('li', h('b', b.name), h('span', b.where)))),
+    h('section.sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
+      h('div.sec-head', h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who runs the town'), h('p.lede', { style: { marginTop: '20px' } }, 'The story runs straight through them. Beat each boss to open up more of the town, another Metro station and better gear in every shop.'))),
+      bossGrid(BOSSES),
     )),
+    h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
+      h('div',
+        h('h2.h-sec', { id: 'phone-title' }, 'The CaliPhone'),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Everything you do in Brack runs through your phone. Tap an app to see what it does.'),
+        h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn', { href: '/town' }, 'Explore the map'), h('a.btn', { href: '/wiki' }, 'Read GraftWiki'))),
+      phoneShowcase())),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
   );
   return { el, meta: { title: 'The Game', description: 'Hard Graft is an open-world street fighter set in a modern British town, with twenty districts, eight bosses, a Metro, a fight club and a crew of your own.', image: '/img/street-1-1672.webp' } };
