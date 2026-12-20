@@ -118,13 +118,16 @@ export function signUpPage(): Page {
     if (hint) hint.textContent = strength(pw.input.value).text;
   });
   let nameCheck = 0;
+  user.input.addEventListener('input', () => setError(user, ''));
   user.input.addEventListener('blur', async () => {
     const v = user.input.value.trim();
     if (!v) return;
     const n = ++nameCheck;
     try {
       const r = await rpc<string>('check_username', { name: v });
-      if (n === nameCheck) setError(user, r === 'ok' ? '' : USERNAME_MSG[r] ?? 'Try another username.');
+      // Reserved names (the team's) aren't refused here: only the database knows whose email may have one, and it
+      // checks when the account is made.
+      if (n === nameCheck) setError(user, r === 'ok' || r === 'username_reserved' ? '' : USERNAME_MSG[r] ?? 'Try another username.');
     } catch { /* checked again on submit */ }
   });
 
@@ -136,7 +139,7 @@ export function signUpPage(): Page {
     const mail = email.input.value.trim();
     let bad: HTMLInputElement | null = null;
     const check = (f: typeof user, msg: string) => { setError(f, msg); if (msg && !bad) bad = f.input; };
-    check(user, /^[A-Za-z0-9_]{3,20}$/.test(name) ? '' : USERNAME_MSG.username_invalid);
+    check(user, /^[A-Za-z0-9_]{3,20}$/.test(name) ? user.err.textContent ?? '' : USERNAME_MSG.username_invalid);
     check(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? '' : 'Enter a real email address.');
     check(email2, email2.input.value.trim().toLowerCase() === mail.toLowerCase() ? '' : 'The two emails don\u2019t match.');
     check(pw, strength(pw.input.value).ok ? '' : 'At least 8 characters.');
@@ -148,7 +151,7 @@ export function signUpPage(): Page {
     busy(submit, true, 'Create my account');
     try {
       const nameOk = await rpc<string>('check_username', { name });
-      if (nameOk !== 'ok') {
+      if (nameOk !== 'ok' && nameOk !== 'username_reserved') {
         setError(user, USERNAME_MSG[nameOk] ?? 'Try another username.');
         user.input.focus();
         return;
@@ -188,6 +191,11 @@ export function signUpPage(): Page {
             resendButton(mail)))));
     } catch (err) {
       formErr.textContent = explain(err);
+      if (err instanceof AuthError && /database error saving new user/i.test(err.message)) {
+        setError(user, USERNAME_MSG.username_reserved);
+        formErr.textContent = '';
+        user.input.focus();
+      }
       if (err instanceof AuthError && /already/i.test(err.message)) email.input.focus();
     } finally {
       busy(submit, false, 'Create my account');
