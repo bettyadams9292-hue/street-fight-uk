@@ -17,7 +17,7 @@ Before launch (confirmed by Leeko, 19 Dec 2026), every kind of visitor arrives:
 
 ## Purpose
 
-The official home of Hard Graft, a gritty British open-world street-fighting game by Leeko (a Cali Labs game). It lets visitors discover the game, stream its original music (Hard Graft Radio), follow development news, talk in the community, and later buy in-game cash and lives.
+The official home of Hard Graft, a street-fighting game set in a British town, made by Cali Labs. It lets visitors discover the game, stream its original music (Spliffify), follow development news, talk in the community, and later buy in-game cash and lives.
 
 **Primary action:** join the Community. Every page should lead a first-time visitor towards signing up and posting.
 
@@ -38,7 +38,7 @@ No invented testimonials, player counts, review scores, release dates or prices 
 
 - Brand palette (binding, from Leeko's brief): near-black #101010, charcoal #252525, industrial grey #414141, off-white #F1EDE8, primary red #D60912, deep red #85090D, concrete grey #A5A3A0.
 - The brush HARD GRAFT logo and the game's own fonts (Big Shoulders, Inter) are brand assets.
-- British English. Credit the creator as Leeko.
+- British English. The game is credited to Cali Labs, never to a person (Leeko, 20 Dec 2026). Leeko is named only as a musician, on his own songs.
 - PLAY NOW must say COMING SOON and never launch the browser build until launch.
 - Hard Graft Online is not live; never imply it is.
 - The Community and Store are previews until a backend exists; say so plainly.

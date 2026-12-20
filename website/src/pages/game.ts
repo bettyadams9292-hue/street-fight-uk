@@ -17,7 +17,7 @@ const SYSTEMS: { title: string; body: string }[] = [
 export function gamePage(): Page {
   const shots = screenshots();
   const el = h('div',
-    pageHead('The Game', 'A street-fighting game set in a modern British town. Made by Leeko at Cali Labs.', 1),
+    pageHead('The Game', 'A street-fighting game set in a modern British town, made by Cali Labs.', 1),
     h('section.sec', h('div.wrap.split',
       h('div',
         h('h2.h-sec', 'Start with nothing'),

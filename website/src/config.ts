@@ -23,4 +23,4 @@ export function audioUrl(path: string): string {
 
 export const SITE_NAME = 'Hard Graft';
 export const STUDIO = 'Cali Labs';
-export const CREATOR = 'Leeko';
+export const CREATOR = 'Cali Labs';
