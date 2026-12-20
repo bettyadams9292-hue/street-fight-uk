@@ -472,6 +472,17 @@ await ok('a second admin (leeko) is made the same way, and admins can appoint mo
   denied(await db.fails(user(bob), 'select admin_overview()'));
 });
 
+await ok('an account verified before its email was allow-listed becomes an admin when it\u2019s added', async () => {
+  const late = await db.signUp('late.admin@example.test', 'lateadmin');
+  assert.equal(await db.one(user(late), 'select is_admin()'), false);
+  await db.sql(`insert into public.admin_allowlist (email) values ('late.admin@example.test')`);
+  assert.equal(await db.one(user(late), 'select is_admin()'), true);
+  const unverified = await db.signUp('late.mod@example.test', 'latemod', false);
+  await db.sql(`insert into public.admin_allowlist (email, role) values ('late.mod@example.test', 'moderator')`);
+  assert.equal(await db.one(user(unverified), 'select is_staff()'), false);
+  denied(await db.fails(user(late), `select grant_allowlisted(null)`));
+});
+
 console.log('what the API can reach');
 
 // Every function visitors and members may call, by name. A new one has to be added here on purpose: anything
@@ -480,7 +491,7 @@ const ANON_FNS = ['can_read_category(text)', 'claim_licence_at_signup(uuid, text
   'is_admin()', 'is_staff()', 'payments_enabled()'];
 const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
   'forum_create_thread(text, text, text)', 'forum_delete_post(uuid)', 'forum_edit_post(uuid, text)', 'forum_react(uuid, text)',
-  'forum_reply(uuid, text)', 'forum_report(uuid, text)', 'mod_remove_post(uuid, boolean, text)',
+  'forum_reply(uuid, text)', 'forum_report(uuid, text)', 'mod_remove_post(uuid, boolean, text)', 'mod_resolve_report(uuid, text)',
   'mod_thread(uuid, boolean, boolean, boolean, text)',
   // Admin functions start with require_admin(), tested above.
   'admin_adjust_wallet(uuid, text, bigint, text, text)', 'admin_audit(integer, integer, text)',

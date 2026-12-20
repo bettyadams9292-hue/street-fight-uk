@@ -3,7 +3,8 @@ import { h, icon, toast } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
 import { go, onNavigate, route, startRouter } from './lib/router.js';
 import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
-import { adminPage } from './pages/admin.js';
+import { adminPage, type Section } from './pages/admin.js';
+import { amAdmin } from './lib/staff.js';
 import { accountPage, activatePage, forgotPage, logInPage, resetPage, signUpPage } from './pages/account.js';
 import { arrival, authChanged, currentUser, init as initAuth, signOut } from './lib/auth.js';
 import { gamePage } from './pages/game.js';
@@ -90,6 +91,11 @@ function shell(): HTMLElement {
   const logOut = () => h('button.btn', { type: 'button', on: { click: async () => { await signOut(); toast('Logged out.'); go('/'); } } }, 'Log out');
   const paintAccount = () => {
     const me = currentUser();
+    void amAdmin().then((yes) => {
+      if (!yes || currentUser()?.id !== me?.id || barActs.querySelector('.nav-cc')) return;
+      barActs.prepend(h('a.btn.small.nav-cc', { href: '/admin', 'data-nav': 'admin', title: 'Admin control centre', 'aria-label': 'Admin control centre' }, icon('grid', 18), h('span.nav-uname', 'Control centre')));
+      menuActs.prepend(h('a.btn', { href: '/admin' }, 'Control centre'));
+    });
     barActs.replaceChildren(...(me
       ? [h('a.btn.small', { href: '/account', 'data-nav': 'account', 'aria-label': `Your account: ${me.username || me.email}` }, icon('user', 18), h('span.nav-uname', me.username || 'Account'))]
       : [h('a.btn.small.nav-login', { href: '/login', 'data-nav': 'login' }, 'Log in'), joinButton('.red.small', 'Sign up')]));
@@ -224,10 +230,11 @@ function boot(): void {
   route('/join', 'account', () => (queueMicrotask(() => go('/signup', true)), signUpPage()));
   route('/community/join', 'community', joinPage);
   // Administration: linked from nowhere public; the page and every function behind it check for an admin.
-  const ADMIN = new Set(['accounts', 'licences', 'promos', 'orders', 'audit']);
+  const ADMIN: Record<string, Section> = { players: 'players', accounts: 'players', licences: 'licences', promos: 'promos', store: 'store', orders: 'store', forum: 'forum', audit: 'audit' };
   route('/admin', 'admin', () => adminPage());
-  route('/admin/accounts/:id', 'admin', (p) => adminPage('accounts', p.id));
-  route('/admin/:section', 'admin', (p) => (ADMIN.has(p.section) ? adminPage(p.section as 'accounts') : notFoundPage()));
+  route('/admin/players/:id', 'admin', (p) => adminPage('players', p.id));
+  route('/admin/accounts/:id', 'admin', (p) => adminPage('players', p.id));
+  route('/admin/:section', 'admin', (p) => (ADMIN[p.section] ? adminPage(ADMIN[p.section]) : notFoundPage()));
   route('/community', 'community', communityPage);
   route('/community/c/:id', 'community', (p) => categoryPage(p.id));
   route('/community/c/:id/new', 'community', (p) => newThreadPage(p.id));
