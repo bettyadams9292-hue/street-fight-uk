@@ -51,6 +51,7 @@ const PATHS: Record<string, string> = {
   menu: '<path d="M3 7h18M3 12h18M3 17h12"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l6 6"/>',
   plus: '<path d="M12 4v16M4 12h16"/>',
+  minus: '<path d="M4 12h16"/>',
   more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
   arrowDown: '<path d="M12 4v16M5 13l7 7 7-7"/>',
   flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',

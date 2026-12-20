@@ -1,5 +1,6 @@
 /** The Game: what Hard Graft is, where it's set and how it plays. Image-led, few words. */
 import { BOSSES, FEATURES, PLACES, type Feature } from '../data/content.js';
+import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
 import { fighterImg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
@@ -36,6 +37,12 @@ export function gamePage(): Page {
       h('div.sec-head', h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who runs the town'), h('p.lede', { style: { marginTop: '20px' } }, 'The story runs straight through them. Beat each boss to open up more of the town, another Metro station and better gear in every shop.'))),
       bossGrid(BOSSES),
     )),
+    h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
+      h('div',
+        h('h2.h-sec', { id: 'phone-title' }, 'The CaliPhone'),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Everything you do in Brack runs through your phone. Tap an app to see what it does.'),
+        h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn', { href: '/town' }, 'Explore the map'), h('a.btn', { href: '/wiki' }, 'Read GraftWiki'))),
+      phoneShowcase())),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
   );
   return { el, meta: { title: 'The Game', description: 'Hard Graft is an open-world street fighter set in a modern British town, with twenty districts, eight bosses, a Metro, a fight club and a crew of your own.', image: '/img/street-1-1672.webp' } };
