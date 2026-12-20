@@ -9,7 +9,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Part | State |
 |---|---|
 | Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
-| Supabase project | **Created; migrations 1–8 applied** (20 Dec 2026). **Migration 10 (`20261220001000_admin_access.sql`) is merged but not applied yet**: apply it in the SQL editor (CLAUDE.md, Supabase: database changes waiting). Still to do in the dashboard: Confirm email on, and the admin allow-list |
+| Supabase project | **Created; migrations 1–8 applied** (20 Dec 2026). **Two migrations are merged but not applied yet** (`20261220001000_admin_access.sql`, `20261220000900_game_spend.sql`), and the Site URL is still localhost: work through CLAUDE.md's FIRST PRIORITY checklist |
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
@@ -25,7 +25,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
    - with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`; or
    - in the dashboard's SQL editor: paste each file from `supabase/migrations/` in name order and run it.
 3. Authentication → Providers → Email: on, with **Confirm email** on (licences and admin rights wait for a verified email).
-4. Authentication → URL configuration: Site URL `https://street-fight-uk.vercel.app` (or the real domain later), plus the redirect URLs stage 2 lists.
+4. Authentication → URL configuration: Site URL `https://hardgraftuk.co.uk`, plus the redirect URLs stage 2 lists.
 5. Project Settings → API: the project URL and the `anon` key are public and go in the website's config (stage 2). The `service_role` key is secret: it goes only into Vercel's environment variables (Project → Settings → Environment Variables, as `SUPABASE_SERVICE_ROLE_KEY`), never into the repo, the website, the game or a chat.
 
 ## Accounts on the website (stage 2)
@@ -34,7 +34,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 - **Client:** `website/src/lib/auth.ts` calls Supabase Auth (`/auth/v1`) and the database's functions (`/rest/v1/rpc`) with `fetch`. The URL and publishable key are in `website/src/config.ts`: both are public by design. The session is kept in localStorage (`hg.site.auth`) and refreshed before it runs out.
 - **Sign up** checks the username with `check_username`, then signs up with it in the account's metadata (the database checks it again). A licence code typed at sign-up is held for the new account (`claim_licence_at_signup`, migration 8: only an account made in the last 30 minutes whose email isn't verified) and becomes theirs when they verify. A promo code typed at sign-up is kept in the browser and used at their first log-in after verifying.
 - **Email links** come back with the session in the address's fragment; `auth.init` reads it before the router starts and takes it out of the address bar. Verification lands on `/account`, password reset on `/reset`.
-- **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
+- **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://hardgraftuk.co.uk`, and Redirect URLs `https://hardgraftuk.co.uk/**`, `https://www.hardgraftuk.co.uk/**`, `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL (Supabase's default is `http://localhost:3000`, which is what sign-ups hit on 20 Dec).
 - **Not yet:** the game doesn't ask for an account yet (stage 6).
 
 ## The control centre (`/admin`)
