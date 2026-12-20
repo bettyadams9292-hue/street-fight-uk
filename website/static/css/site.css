@@ -881,3 +881,31 @@ div.cp-app { cursor: default; }
 .nav-account { display: flex; gap: 10px; align-items: center; }
 .nav-uname { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .nav-login { display: none; } .nav-account .btn .ic + .nav-uname { max-width: 9ch; } }
+
+/* ---------------------------------------------------------------------------------- admin (layout only)
+   /admin reuses the account pages' layout, .chips for its sections and .fm-card for panels. Tables take the
+   forum's row rules and the site's type; nothing here is a new look. */
+.adm-tabs { margin-bottom: 28px; }
+.adm-h { margin: 40px 0 16px; }
+.adm-title { margin: 8px 0 20px; }
+.adm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.adm-stat { display: flex; flex-direction: column; gap: 4px; }
+.adm-stat .muted { font-size: var(--t-xs); }
+.adm-stat b { font: 800 var(--t-2xl)/1 var(--display); color: var(--bone); }
+.adm-recent { margin-top: 40px; }
+.adm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
+.adm-table th { text-align: left; font-weight: 700; color: var(--bone-2); padding: 10px 12px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+.adm-table td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--bone-2); }
+.adm-table td code { font-size: var(--t-xs); color: var(--bone-3); word-break: break-all; }
+.adm-form { margin-top: 8px; }
+.adm-row { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.adm-row .field { flex: 1 1 160px; }
+.adm-search { flex-wrap: wrap; margin-bottom: 16px; }
+.adm-search .field { flex: 1 1 220px; }
+.adm-check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin-bottom: 12px; font-weight: 700; font-size: var(--t-s); }
+.adm-codes { width: 100%; padding: 12px 14px; background: var(--field); border: 1px solid var(--iron); color: var(--bone); font: 600 var(--t-m)/1.6 ui-monospace, 'Cascadia Mono', Menlo, monospace; resize: vertical; margin: 14px 0; }
+.adm-out { margin-top: 16px; }
+.adm-acts { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.adm-acts .textbtn { min-height: 32px; }
+.adm-hist { flex-basis: 100%; margin: 6px 0 0; padding-left: 18px; font-size: var(--t-xs); }
