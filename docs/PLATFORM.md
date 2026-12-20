@@ -12,11 +12,11 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
-| Store checkout and the Stripe webhook | Stage 4 (the database side is built: orders, events, fulfilment, refunds) |
-| Forum on real accounts | Stage 5 (tables, rules and functions built) |
+| Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
+| Forum on real accounts | **Built** (stage 5): `website/src/community/live.ts`, switched on by `FORUM_LIVE` in `website/src/config.ts` |
 | Game sign-in, `/play` gate, game API | Stage 6 |
 | Cash and lives in gameplay, online saves | Game work, not started: the game still saves in the browser |
-| Real payments | Off. Needs a Stripe account, stage 4, and `payments_enabled` switched on |
+| Real payments | **Off.** Needs a Stripe account, Vercel environment variables and both switches on (Turning payments on, below) |
 
 ## Setting up Supabase (once)
 
@@ -35,7 +35,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 - **Sign up** checks the username with `check_username`, then signs up with it in the account's metadata (the database checks it again). A licence code typed at sign-up is held for the new account (`claim_licence_at_signup`, migration 8: only an account made in the last 30 minutes whose email isn't verified) and becomes theirs when they verify. A promo code typed at sign-up is kept in the browser and used at their first log-in after verifying.
 - **Email links** come back with the session in the address's fragment; `auth.init` reads it before the router starts and takes it out of the address bar. Verification lands on `/account`, password reset on `/reset`.
 - **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
-- **Not yet:** the forum still uses its browser-only preview identity (stage 5); the game doesn't ask for an account yet (stage 6).
+- **Not yet:** the game doesn't ask for an account yet (stage 6).
 
 ## The admin dashboard (stage 3)
 
@@ -125,16 +125,32 @@ Views: `profile_cards` (username, avatar, role, joined: what the forum shows) an
 
 ## Store and payments
 
-- **Off.** `app_settings.payments_enabled` is false, and `create_order` refuses while it is. Stage 4 adds a second switch, `PAYMENTS_ENABLED` in the server's environment.
+- **Off, twice over.** The database's `app_settings.payments_enabled` is false, so `create_order` refuses; and the server's `PAYMENTS_ENABLED` isn't `true`, so `/api/checkout` refuses before it reaches the database. The Store reads the database's switch: while it's off every button says Coming soon and a note says nothing can be bought.
 - The flow (stage 4): the server's checkout function calls `create_order` (price from `products`, never from the browser), opens a Stripe Checkout session and records it (`attach_checkout_session`). Stripe's webhook, signature checked, calls `fulfil_order` with Stripe's event id. That function records the event once (a replay does nothing), checks the order is pending and the amount matches, marks it paid and delivers: a licence redeemed to the buyer's account, or (bought before signing up) a code for the server to email; cash or lives through the wallet; an unlock. `fail_order` marks failed or expired checkouts; `refund_order` revokes a refunded licence and takes back cash or lives as far as the balance allows, recording any shortfall.
-- A success page in the browser never grants anything: only the webhook does.
+- A success page in the browser never grants anything: only the webhook does. `/store/thanks` watches the order and says “confirming” until the database says it's paid.
+- **Server functions** (Vercel, `api/`, no packages): `/api/checkout` (POST `{ product }` with the buyer's session token: signed in and verified, `create_order` with the service key, then a Stripe Checkout session with the order id in its metadata and an idempotency key) and `/api/stripe-webhook` (checks `Stripe-Signature` on the raw body, five-minute tolerance, then `planEvent` decides: paid sessions fulfil, expired or failed ones fail, full refunds and lost disputes refund; anything else is ignored; a database error returns 500 so Stripe retries). `tests/stripe.test.ts` covers the signature check and every event.
+- **Accounts only, for now.** Buying needs a free account, so a licence goes straight onto the buyer's account. Buying before signing up is supported by the database (it returns the code to email) but needs an email service (Resend, Postmark) wired into the webhook first.
+
+### Turning payments on
+
+1. A Stripe account (stripe.com), verified for UK payments. Start in **test mode**.
+2. Set real prices: the `products` table in Supabase (`price_pence`, `active = true` for what's on sale) and the matching display prices in `website/src/data/store.ts` (`GAME_LICENCE.pricePence`, `PRODUCTS`).
+3. In Stripe: Developers → Webhooks → Add endpoint `https://street-fight-uk.vercel.app/api/stripe-webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.closed`. Copy its signing secret.
+4. In Vercel (Project → Settings → Environment Variables), never in the repo: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY` (test key first), `STRIPE_WEBHOOK_SECRET`, `SITE_URL` (`https://street-fight-uk.vercel.app`), and `PAYMENTS_ENABLED=true`. Redeploy.
+5. In Supabase's SQL editor: `update public.app_settings set value = 'true' where key = 'payments_enabled';`
+6. Buy something with Stripe's test card, check it lands on the account and in `/admin/orders`, refund it in Stripe and check it's taken back. Then switch Stripe to live keys.
+7. To switch off at once: set the database switch back to 'false' (the Store and checkout stop straight away), or `PAYMENTS_ENABLED` to anything but `true`.
+8. Before selling: UK consumer rules for digital content (prices with VAT, a refund policy, what happens on chargebacks) and age guidance (docs/WEBSITE.md, Store and payments).
 - Orders only move forward (pending → paid → refunded, or pending → failed or cancelled), and only the service role can change them.
 
 ## Forum
 
 - Visitors read the public boards. Members who are active and verified post and reply, edit and delete their own posts, react and report. The Owners' Lounge (`owners_only`) is read and written only by accounts that own the game. The staff-only boards (announcements, development updates, patch notes, events, server news) take new threads from moderators and admins only.
 - Moderators and admins pin, lock and remove (`mod_thread`, `mod_remove_post`), each logged. Removed and deleted posts keep their row; their text is blanked for everyone but staff.
-- The website's `CommunityStore` interface (`website/src/community/store.ts`) maps onto these functions in stage 5. The preview's posts lived in each visitor's own browser and aren't moved across.
+- **On the website (stage 5).** `LiveStore` (`website/src/community/live.ts`) is the forum on these tables. It reads `forum_threads`, `forum_post_view`, `forum_reactions` and `profile_cards` with the visitor's own session, so Row Level Security decides what they see, and every write is one of the functions above; it decides nothing itself. Lists come from what's been fetched so far and refresh in the background (`changed` redraws the page); a board fetches its latest 60 threads with their posts. The database's refusals are said in plain words (`forumMessage`): verify your email, suspended, too many posts, staff-only board, locked thread.
+- Signing in is the account log-in (`/login?next=` back to the page); `/join` goes to `/signup`. Unverified and suspended accounts read and are told why they can't post. The Owners' Lounge shows only to owners and staff. The welcome, rules and news threads are written in the site (`seed(true)`) and locked.
+- `FORUM_LIVE = false` puts back the in-browser preview (nothing leaves the device). The preview's old posts aren't moved across.
+- **Later:** once boards run to thousands of posts, a summary view (first and last post, counts) should replace the posts in the list fetch.
 
 ## Functions the API can call
 

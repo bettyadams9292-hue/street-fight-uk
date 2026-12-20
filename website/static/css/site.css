@@ -915,3 +915,8 @@ div.cp-app { cursor: default; }
 .nav .nav-login { background: none; border-color: transparent; padding: 0 8px; color: var(--bone-2); }
 .nav .nav-login:hover, .nav .nav-login[aria-current='page'] { color: var(--bone); background: none; border-color: transparent; }
 .nav .nav-login:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* The game's card in the Store: the brand's red glow, and its buttons and note across the card. */
+.product[data-kind='game'] { --glow: 214, 9, 18; }
+.store-game-acts { width: 100%; }
+.store-game-acts .product-note { margin: 14px 0 0; }
