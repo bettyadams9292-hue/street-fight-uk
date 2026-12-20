@@ -2,7 +2,7 @@
 // price and refuses while payments are off) and opens a Stripe Checkout page for it. Nothing is paid here: an
 // order only becomes paid when Stripe's signed webhook says so (api/stripe-webhook.js). docs/PLATFORM.md.
 import { caller, readBody, reply, serviceRpc, settings } from './_lib/server.js';
-import { createCheckoutSession } from './_lib/stripe.js';
+import { createCheckoutSession, TAX_CODE, productTitle } from './_lib/stripe.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return reply(res, 405, { error: 'method_not_allowed' });
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       customer_email: who.email,
       metadata: { order_id: order.id },
       payment_intent_data: { metadata: { order_id: order.id } },
-      line_items: { 0: { quantity: 1, price_data: { currency: 'gbp', unit_amount: order.amount_pence, product_data: { name: product } } } },
+      line_items: { 0: { quantity: 1, price_data: { currency: 'gbp', unit_amount: order.amount_pence, product_data: { name: productTitle(product), tax_code: TAX_CODE } } } },
       success_url: `${s.siteUrl}/store/thanks?order=${order.id}`,
       cancel_url: `${s.siteUrl}/store`,
     });
