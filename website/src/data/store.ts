@@ -25,8 +25,8 @@ export interface Product {
   highlight?: boolean;
 }
 
-/** The game itself: a licence, one per account, for good. Its price is set when it goes on sale (null until then). */
-export const GAME_LICENCE = { id: 'game-licence', name: 'Hard Graft', pricePence: null as number | null };
+/** The game itself: a licence, one per account, for good. Shown here; what's charged is the database's products row (keep them the same). */
+export const GAME_LICENCE = { id: 'game-licence', name: 'Hard Graft', pricePence: 999 as number | null };
 
 export const PRODUCTS: Product[] = [
   { id: 'cash-10k', kind: 'cash', name: 'Pocket money', amount: 10_000, pricePence: 99, note: 'A bit of breathing room.' },
