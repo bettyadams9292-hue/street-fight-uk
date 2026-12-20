@@ -11,7 +11,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
 | Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
-| `/admin` dashboard | Stage 3 (the database side is built: the `admin_*` functions) |
+| `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | Stage 4 (the database side is built: orders, events, fulfilment, refunds) |
 | Forum on real accounts | Stage 5 (tables, rules and functions built) |
 | Game sign-in, `/play` gate, game API | Stage 6 |
@@ -36,6 +36,17 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 - **Email links** come back with the session in the address's fragment; `auth.init` reads it before the router starts and takes it out of the address bar. Verification lands on `/account`, password reset on `/reset`.
 - **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
 - **Not yet:** the forum still uses its browser-only preview identity (stage 5); the game doesn't ask for an account yet (stage 6).
+
+## The admin dashboard (stage 3)
+
+`/admin` (`website/src/pages/admin.ts`), linked from nowhere public. Anyone who isn't an admin sees a plain Not found; every function behind it checks for an admin anyway.
+
+- **Overview** (`/admin`): accounts (registered, verified, active, suspended, own the game, free), licences by state and kind, cash and lives in circulation, and the latest accounts, redemptions, wallet changes and orders.
+- **Accounts** (`/admin/accounts`): search by username, email or ID. Each account shows its details, roles, licence, balances, wallet history, orders, promo codes and its audit entries, with: suspend or reactivate, make or remove moderator and admin, add or remove cash and lives, give them the game (complimentary, existing player or test), revoke their licence. Every one asks for a reason, and money and licences are confirmed first.
+- **Licences** (`/admin/licences`): generate 1 to 1,000 complimentary or test licences (shown once, with Copy all and Download .txt; only fingerprints are stored), and find licences by last four, whole code, owner or status, with history and revoke.
+- **Promo codes** (`/admin/promos`): create codes (cash, lives, store discount, unlock key, start and end, total and per-person limits), switch them on and off, and see recent uses.
+- **Orders** (`/admin/orders`): orders and payment events; empty, and says so, while payments are off.
+- **Audit log** (`/admin/audit`): everything, filterable by kind.
 
 ## Administrators (Decca and leeko)
 

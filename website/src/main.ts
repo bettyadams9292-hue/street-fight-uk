@@ -3,6 +3,7 @@ import { h, icon, toast } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
 import { go, onNavigate, route, startRouter } from './lib/router.js';
 import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
+import { adminPage } from './pages/admin.js';
 import { accountPage, activatePage, forgotPage, logInPage, resetPage, signUpPage } from './pages/account.js';
 import { arrival, authChanged, currentUser, init as initAuth, signOut } from './lib/auth.js';
 import { gamePage } from './pages/game.js';
@@ -222,6 +223,11 @@ function boot(): void {
   route('/activate', 'account', activatePage);
   route('/join', 'account', () => (queueMicrotask(() => go('/signup', true)), signUpPage()));
   route('/community/join', 'community', joinPage);
+  // Administration: linked from nowhere public; the page and every function behind it check for an admin.
+  const ADMIN = new Set(['accounts', 'licences', 'promos', 'orders', 'audit']);
+  route('/admin', 'admin', () => adminPage());
+  route('/admin/accounts/:id', 'admin', (p) => adminPage('accounts', p.id));
+  route('/admin/:section', 'admin', (p) => (ADMIN.has(p.section) ? adminPage(p.section as 'accounts') : notFoundPage()));
   route('/community', 'community', communityPage);
   route('/community/c/:id', 'community', (p) => categoryPage(p.id));
   route('/community/c/:id/new', 'community', (p) => newThreadPage(p.id));

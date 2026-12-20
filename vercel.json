@@ -67,6 +67,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/community",
       "destination": "/index.html"
     },
