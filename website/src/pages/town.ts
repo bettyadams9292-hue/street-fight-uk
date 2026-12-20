@@ -1,6 +1,6 @@
 /**
- * The Town: the game's own city map (static/data/map.json, made from src/map/worldMap.ts by scripts/make-map.ts),
- * drawn as a dark street plan. Tap a district on the map or in the list and the panel tells you about it: who runs
+ * The Town: Brack from above, drawn from the game's road network (src/map/network/brack.ts, dumped to
+ * static/data/brack.json by scripts/make-brack.ts): every street, junction, roundabout, bridge and building. Tap a district on the map or in the list and the panel tells you about it: who runs
  * it, its streets, and the places you can walk into.
  */
 import { h, icon } from '../lib/dom.js';
@@ -9,11 +9,13 @@ import { pageHead, playButton } from './shared.js';
 
 type P = [number, number];
 interface Place { name: string; district: string; kind: string; street: boolean; at: P; blurb: string; activities: string[] }
-interface CityMap {
-  w: number; h: number; land: string; river: string; riverW: number; canal: string; minor: string; rail: string; metro: string;
-  districts: { name: string; d: string; at: P }[]; parks: { name: string; d: string; at: P }[];
-  mains: { name: string; kind: string; d: string }[]; stations: [string, number, number][]; metroStops: [string, number, number][];
-  towns: [string, number, number][]; places: Place[];
+interface Brack {
+  w: number; h: number; river: string; basins: string; rail: string; parkPaths: string; ponds: string;
+  parks: { name: string; d: string; at: P }[];
+  buildings: Record<string, string>; carParks: string; bays: string;
+  roads: Record<'service' | 'residential' | 'pedestrian' | 'secondary' | 'primary', string> & { rings: { at: P; r: number }[]; minis: { at: P; r: number }[]; culs: P[] };
+  names: { name: string; d: string }[]; arrows: string; zebras: string; bridges: { deck: string; parapets: string; w: number }[];
+  districts: { name: string; d: string; at: P; character: string }[]; places: Place[];
 }
 
 /** Who runs each district (the story's bosses). */
@@ -41,7 +43,11 @@ const INTRO: Record<string, string> = {
   'Multi-storey': 'No Chance Parking. Climb to the roof for the best view in town.',
   'Neon Mile': 'Clubs, bars and The Grand Gamble casino, lit up all night.',
   'Deep Line': 'The end of the Metro line, deep underground.',
-  'Hale House': 'Big Dunc’s place, behind the gates at the top of town.',
+  'Hale House': 'Big Dunc’s place: big old houses behind high walls, looking down on Hale Park.',
+  'Saltmere Road': '1930s semis on the road out east towards Saltmere.',
+  'Ironbridge Fields': 'Quiet crescents and closes on the southern edge of town.',
+  'Crown Heights': 'Newer estates spreading out past Hale Park.',
+  'Dunc’s Territory': 'A 1960s estate south of the river, and Big Dunc’s lads make sure everyone knows it.',
 };
 const KIND_ICON: Record<string, string> = {
   home: 'house', shop: 'shop', clothes: 'hoodie_plain', pawn: 'pawn_shop', gym: 'boxing_gloves', pub: 'pub', casino: 'casino',
@@ -75,83 +81,80 @@ export function townPage(): Page {
     )),
   );
 
-  void fetch('/data/brack-map.json').then((r) => r.json() as Promise<CityMap>).then((m) => { if (!disposed) build(m); }).catch(() => {
+  void fetch('/data/brack.json').then((r) => r.json() as Promise<Brack>).then((m) => { if (!disposed) build(m); }).catch(() => {
     stage.replaceChildren(h('p.tm-loading', 'The map didn’t load. Refresh the page to try again.'));
   });
 
-  function build(m: CityMap): void {
+  function build(m: Brack): void {
     const full = { x: 0, y: 0, w: m.w, h: m.h };
     let view = { ...full };
     const root = svg('svg', { class: 'tm-svg', role: 'img', 'aria-label': 'Street map of Brack', preserveAspectRatio: 'xMidYMid meet' });
     const setView = () => {
       root.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
-      // Closer in, smaller things show: street names, then the places' names.
       const z = full.w / view.w;
-      root.dataset.zoom = z > 2.4 ? '3' : z > 1.5 ? '2' : '1';
-      // Words and pins keep their size on screen at any zoom: --ts is map units per screen pixel.
-      const px = root.getBoundingClientRect().width || 800;
-      root.style.setProperty('--ts', String(Math.max(view.w / px, view.h / ((root.getBoundingClientRect().height || 500)))));
+      root.dataset.zoom = z > 3.2 ? '3' : z > 1.7 ? '2' : '1';
+      const r = root.getBoundingClientRect();
+      root.style.setProperty('--ts', String(Math.max(view.w / (r.width || 800), view.h / (r.height || 500))));
       if (!tidying) { tidying = true; requestAnimationFrame(() => { tidying = false; declutter(); }); }
     };
     let tidying = false;
     let picked = '';
-    /** Labels that would sit on each other: the picked district first, then district names, then places. */
     const declutter = () => {
       const kept: DOMRect[] = [];
       const fits = (el: Element) => {
         (el as SVGElement).style.visibility = '';
         const b = el.getBoundingClientRect(); if (!b.width) return;
-        const hit = kept.some((k) => b.left < k.right + 6 && b.right + 6 > k.left && b.top < k.bottom + 2 && b.bottom + 2 > k.top);
+        const hit = kept.some((k) => b.left < k.right + 4 && b.right + 4 > k.left && b.top < k.bottom + 2 && b.bottom + 2 > k.top);
         if (hit) (el as SVGElement).style.visibility = 'hidden'; else kept.push(b);
       };
-      const nameEls = [...root.querySelectorAll('.tm-names text')].sort((a, b) => Number(b.getAttribute('data-d') === picked) - Number(a.getAttribute('data-d') === picked));
-      nameEls.forEach(fits);
+      [...root.querySelectorAll('.tm-names g.nm')].sort((a, b) => Number(b.getAttribute('data-d') === picked) - Number(a.getAttribute('data-d') === picked)).forEach(fits);
+      root.querySelectorAll('.w-park').forEach(fits);
       root.querySelectorAll('.tm-pin.on .w-place').forEach(fits);
       if (root.dataset.zoom === '3') root.querySelectorAll('.tm-pin:not(.on) .w-place').forEach(fits);
+      if (root.dataset.zoom !== '1') root.querySelectorAll('.w-road').forEach(fits);
     };
-    setView();
     const g = (cls: string) => { const e = svg('g', { class: cls }); root.append(e); return e; };
-    const sea = svg('rect', { x: -2000, y: -2000, width: m.w + 4000, height: m.h + 4000, class: 'tm-outside' }); root.append(sea);
-    root.append(svg('path', { d: m.land, class: 'tm-land' }));
+    const path = (parent: SVGElement, d: string, cls = '', extra: Record<string, string | number> = {}) => { const e = svg('path', { d, class: cls, ...extra }); parent.append(e); return e; };
+    root.append(svg('rect', { x: -4000, y: -4000, width: m.w + 8000, height: m.h + 8000, class: 'tm-land' }));
+    const defs = svg('defs'); root.append(defs);
+    // Water, parks, car parks and buildings first, then the roads in order of size, then markings and words.
+    const parks = g('tm-parks'); for (const p of m.parks) path(parks, p.d);
+    path(g('tm-parkpaths'), m.parkPaths);
+    const water = g('tm-water'); path(water, m.river); path(water, m.basins); path(water, m.ponds);
+    path(g('tm-carparks'), m.carParks); path(g('tm-bays'), m.bays);
+    const blds = g('tm-blds');
+    for (const [kind, d] of Object.entries(m.buildings)) if (d) path(blds, d, `b-${kind}`);
+    const rail = g('tm-rail'); path(rail, m.rail, 'base'); path(rail, m.rail, 'ties');
+    const casing = g('tm-casing'), fill = g('tm-fill');
+    for (const cls of ['service', 'residential', 'pedestrian', 'secondary', 'primary'] as const) {
+      path(casing, m.roads[cls], `c-${cls}`); path(fill, m.roads[cls], `f-${cls}`);
+    }
+    const ringsC = g('tm-rings');
+    for (const r of m.roads.rings) {
+      ringsC.append(svg('circle', { cx: r.at[0], cy: r.at[1], r: r.r, class: 'rb-case' }), svg('circle', { cx: r.at[0], cy: r.at[1], r: r.r, class: 'rb-road' }),
+        svg('circle', { cx: r.at[0], cy: r.at[1], r: r.r - 13, class: 'rb-island' }), svg('circle', { cx: r.at[0], cy: r.at[1], r: r.r - 11, class: 'rb-mark' }));
+    }
+    for (const r of m.roads.minis) ringsC.append(svg('circle', { cx: r.at[0], cy: r.at[1], r: 3.2, class: 'rb-mini' }));
+    for (const c of m.roads.culs) ringsC.append(svg('circle', { cx: c[0], cy: c[1], r: 7, class: 'cul' }));
+    const bridges = g('tm-bridges');
+    for (const b of m.bridges) { path(bridges, b.deck, 'deck', { 'stroke-width': b.w }); path(bridges, b.parapets, 'parapet'); }
+    path(g('tm-mark'), m.roads.primary, 'centre-line');
+    path(g('tm-zebras'), m.zebras); path(g('tm-arrows'), m.arrows);
+    // Road names along their roads (shown once zoomed in).
+    const words = g('tm-words');
+    m.names.forEach((n, i) => {
+      defs.append(svg('path', { id: `tm-n${i}`, d: n.d }));
+      const t = svg('text', { class: 'w-road' }); const tp = svg('textPath', { href: `#tm-n${i}`, startOffset: '50%' }); tp.textContent = n.name; t.append(tp); words.append(t);
+    });
+    for (const p of m.parks) { const t = svg('text', { x: p.at[0], y: p.at[1], class: 'w-park' }); t.textContent = p.name.toUpperCase(); words.append(t); }
+    // District outlines: hit areas, and the picked one lit.
     const cells = g('tm-cells');
     const byDistrict = new Map<string, SVGElement[]>();
     for (const dd of m.districts) {
-      const c = svg('path', { d: dd.d, class: 'tm-cell', 'data-d': dd.name });
+      const c = path(cells, dd.d, 'tm-cell', { 'data-d': dd.name });
       c.addEventListener('click', () => select(dd.name, true));
-      cells.append(c); byDistrict.set(dd.name, [c]);
+      byDistrict.set(dd.name, [c]);
     }
-    const parks = g('tm-parks'); for (const p of m.parks) parks.append(svg('path', { d: p.d }));
-    g('tm-minor').append(svg('path', { d: m.minor }));
-    const water = g('tm-water');
-    water.append(svg('path', { d: m.river, 'stroke-width': m.riverW + 8, class: 'bank' }), svg('path', { d: m.river, 'stroke-width': m.riverW }), svg('path', { d: m.canal, 'stroke-width': 16 }));
-    g('tm-rail').append(svg('path', { d: m.rail, class: 'base' }), svg('path', { d: m.rail, class: 'ties' }));
-    const mains = g('tm-mains');
-    const casing = g('tm-casing'); mains.before(casing);
-    m.mains.forEach((r, i) => {
-      casing.append(svg('path', { d: r.d, class: `k-${r.kind}` }));
-      mains.append(svg('path', { d: r.d, class: `k-${r.kind}`, id: `tm-road-${i}` }));
-    });
-    const metro = g('tm-metro'); metro.append(svg('path', { d: m.metro }));
-    for (const [, x, y] of m.metroStops) metro.append(svg('circle', { cx: x, cy: y, r: 9 }));
-    // Outlines over everything below, so a picked district reads at once.
-    const lines = g('tm-lines');
-    for (const dd of m.districts) { const l = svg('path', { d: dd.d, 'data-d': dd.name }); lines.append(l); byDistrict.get(dd.name)!.push(l); }
-    // Words: the river, parks, road names along their roads, stations, towns out of Brack, then the districts.
-    const words = g('tm-words');
-    const text = (x: number, y: number, t: string, cls: string, extra: Record<string, string | number> = {}) => {
-      const e = svg('text', { x, y, class: cls, ...extra }); e.textContent = t; words.append(e); return e;
-    };
-    const riverPath = svg('path', { d: m.river, id: 'tm-river' });
-    const defs = svg('defs'); defs.append(riverPath); root.prepend(defs);
-    const rt = svg('text', { class: 'w-river' }); const rtp = svg('textPath', { href: '#tm-river', startOffset: '22%' }); rtp.textContent = 'River Brack'; rt.append(rtp); words.append(rt);
-    const rt2 = svg('text', { class: 'w-river' }); const rtp2 = svg('textPath', { href: '#tm-river', startOffset: '70%' }); rtp2.textContent = 'River Brack'; rt2.append(rtp2); words.append(rt2);
-    for (const p of m.parks) text(p.at[0], p.at[1] + 6, p.name, 'w-park');
-    m.mains.forEach((r, i) => {
-      if (r.kind === 'side') return;
-      const t = svg('text', { class: 'w-road' }); const tp = svg('textPath', { href: `#tm-road-${i}`, startOffset: '50%' }); tp.textContent = r.name; t.append(tp); words.append(t);
-    });
-    for (const [n, x, y] of m.stations) { words.append(svg('rect', { x: x - 9, y: y - 9, width: 18, height: 18, rx: 4, class: 'w-station-dot' })); text(x, y + 30, n, 'w-station'); }
-    for (const [n, x, y] of m.towns) text(x, y, `To ${n}`, 'w-town');
     const pins = g('tm-pins');
     for (const p of m.places) {
       if (p.street || p.kind === 'property') continue;
@@ -164,11 +167,21 @@ export function townPage(): Page {
       pin.addEventListener('click', () => select(p.district, true));
       pins.append(pin);
     }
+    // District names in dark plates, as on a printed map.
     const names = g('tm-names');
     for (const dd of m.districts) {
-      const t = svg('text', { x: dd.at[0], y: dd.at[1], 'data-d': dd.name }); t.textContent = dd.name.toUpperCase();
-      t.addEventListener('click', () => select(dd.name, true)); names.append(t);
+      const grp = svg('g', { 'data-d': dd.name, class: 'nm', transform: `translate(${dd.at[0]} ${dd.at[1]})` });
+      const inner = svg('g', { class: 'ni' }); grp.append(inner);
+      const t = svg('text', { x: 0, y: 0 }); t.textContent = dd.name.toUpperCase();
+      inner.append(svg('rect', { class: 'plate' }), t);
+      grp.addEventListener('click', () => select(dd.name, true));
+      names.append(grp);
     }
+    requestAnimationFrame(() => names.querySelectorAll<SVGGElement>('g.ni').forEach((gi) => {
+      const t = gi.querySelector('text')!; const b = t.getBBox();
+      const r = gi.querySelector('rect')!; r.setAttribute('x', String(b.x - 6)); r.setAttribute('y', String(b.y - 3)); r.setAttribute('width', String(b.width + 12)); r.setAttribute('height', String(b.height + 6));
+    }));
+    setView();
 
     // Pan and zoom: drag, pinch, the wheel and the buttons. Kept inside the map's box.
     // The view takes the stage's shape, so the map always fills it (no bands top and bottom on a phone).
@@ -232,8 +245,8 @@ export function townPage(): Page {
     function select(name: string, focus: boolean, scroll = focus): void {
       root.classList.add('picked');
       for (const [dn, els] of byDistrict) els.forEach((e) => e.classList.toggle('on', dn === name));
+      names.querySelectorAll('g.nm').forEach((t) => t.classList.toggle('on', t.getAttribute('data-d') === name));
       root.querySelectorAll('.tm-pin').forEach((t) => t.classList.toggle('on', t.getAttribute('data-d') === name));
-      names.querySelectorAll('text').forEach((t) => t.classList.toggle('on', t.getAttribute('data-d') === name));
       chips.querySelectorAll<HTMLElement>('.tm-chip').forEach((c) => c.classList.toggle('on', c.dataset.d === name));
       picked = name; requestAnimationFrame(declutter);
       const streets = m.places.filter((p) => p.district === name && p.street);

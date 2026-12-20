@@ -644,47 +644,61 @@ body:not(.has-player) .toasts { bottom: calc(20px + env(safe-area-inset-bottom))
 .tm-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; max-width: none; color: var(--bone-3); }
 .tm-svg { display: block; width: 100%; height: 100%; cursor: grab; }
 .tm-svg:active { cursor: grabbing; }
-.tm-stage { background: #1f2124; }
-.tm-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 20px rgba(14,15,17,.85); }
-.tm-outside { fill: #121417; }
-.tm-land { fill: #1f2124; }
-.tm-cell { fill: transparent; cursor: pointer; transition: fill .3s; }
-.tm-cell:hover { fill: rgba(255,255,255,.025); }
-.tm-cell.on { fill: rgba(214,9,18,.10); }
-.tm-parks path { fill: #1d3326; }
-.tm-minor path { fill: none; stroke: #33363b; stroke-width: 4.5; stroke-linecap: round; }
-.tm-water path { fill: none; stroke: #1e3a55; stroke-linecap: round; stroke-linejoin: round; }
-.tm-water path.bank { stroke: #192e43; }
-.tm-rail .base { fill: none; stroke: #4a4d53; stroke-width: 6; }
-.tm-rail .ties { fill: none; stroke: #1f2124; stroke-width: 3; stroke-dasharray: 10 14; }
-.tm-casing path { fill: none; stroke: #16181b; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
-.tm-mains path { fill: none; stroke: #595d64; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
-.tm-mains .k-a { stroke: #9a7b45; stroke-width: 15; } .tm-casing .k-a { stroke-width: 22; }
-.tm-mains .k-ring { stroke: #6d7179; stroke-width: 14; }
-.tm-mains .k-side { stroke-width: 8; stroke: #44474d; } .tm-casing .k-side { stroke-width: 13; }
-.tm-metro path { fill: none; stroke: #d60912; stroke-width: 5; stroke-dasharray: 2 12; stroke-linecap: round; opacity: .75; }
-.tm-metro circle { fill: #fff; stroke: #d60912; stroke-width: 5; }
-.tm-lines path { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 3; stroke-dasharray: 10 8; pointer-events: none; }
-.tm-lines path.on { stroke: #ff2a33; stroke-width: 6; stroke-dasharray: none; filter: drop-shadow(0 0 10px rgba(255,42,51,.8)); }
-.tm-words text { pointer-events: none; paint-order: stroke; stroke: #1f2124; stroke-width: calc(var(--ts, 1) * 3px); stroke-linejoin: round; }
-.w-river { font: italic 500 calc(var(--ts, 1) * 13px) var(--body); fill: #6f9ac2; letter-spacing: .08em; stroke: none !important; }
-.w-park { font: 600 calc(var(--ts, 1) * 11px) var(--body); fill: #6fae84; text-anchor: middle; }
-.w-road { font: 600 calc(var(--ts, 1) * 10.5px) var(--body); fill: #b6b9be; letter-spacing: .04em; text-anchor: middle; dominant-baseline: central; stroke: #45484e !important; stroke-width: 0 !important; opacity: 0; }
+.tm-stage { background: #18191b; }
+.tm-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px 10px rgba(10,10,11,.8); }
+.tm-land { fill: #18191b; }
+.tm-parks path { fill: #1e3624; stroke: #24412b; stroke-width: 2; }
+.tm-parkpaths path { fill: none; stroke: #3a5a3e; stroke-width: 2.5; stroke-dasharray: 6 5; }
+.tm-water path { fill: #17466d; stroke: #12385a; stroke-width: 3; }
+.tm-carparks path { fill: #26282c; }
+.tm-bays path { stroke: #34373c; stroke-width: .8; }
+.tm-blds path { fill: #2f3135; stroke: #1c1d20; stroke-width: .6; }
+.tm-blds .b-shed, .tm-blds .b-box { fill: #36383d; }
+.tm-blds .b-tower, .tm-blds .b-flats { fill: #333539; }
+.tm-blds .b-civic { fill: #3a3a3f; }
+.tm-blds .b-ruin { fill: #2a2b2e; stroke: #3a3b3f; stroke-dasharray: 3 2; }
+.tm-blds .b-shop { fill: #34363b; }
+.tm-rail .base { fill: none; stroke: #45484e; stroke-width: 5; }
+.tm-rail .ties { fill: none; stroke: #18191b; stroke-width: 2; stroke-dasharray: 2 6; }
+.tm-casing path { fill: none; stroke: #0f1011; stroke-linecap: round; stroke-linejoin: round; }
+.tm-fill path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.c-service { stroke-width: 9; } .f-service { stroke: #3d4045; stroke-width: 6; }
+.c-residential { stroke-width: 11; } .f-residential { stroke: #50535a; stroke-width: 8; }
+.c-pedestrian { stroke-width: 11; } .f-pedestrian { stroke: #6a5e52; stroke-width: 8; }
+.c-secondary { stroke-width: 18; } .f-secondary { stroke: #7a7e86; stroke-width: 14; }
+.c-primary { stroke-width: 25; } .f-primary { stroke: #c38f3c; stroke-width: 20; }
+.rb-case { fill: none; stroke: #0f1011; stroke-width: 25; }
+.rb-road { fill: none; stroke: #c38f3c; stroke-width: 20; }
+.rb-island { fill: #24412b; stroke: #e9e4dc; stroke-width: 1.5; }
+.rb-mark { fill: none; stroke: #f3e6c8; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.rb-mini { fill: #f1ede8; }
+.cul { fill: #50535a; stroke: #0f1011; stroke-width: 1.5; }
+.tm-bridges .deck { fill: none; stroke: #0f1011; stroke-linecap: butt; }
+.tm-bridges .parapet { fill: none; stroke: #9aa0a8; stroke-width: 2; }
+.tm-mark .centre-line { fill: none; stroke: #f6e3b4; stroke-width: 1; stroke-dasharray: 6 8; opacity: .55; }
+.tm-zebras path { fill: #f1ede8; opacity: .8; }
+.tm-arrows path { fill: #c9ccd1; opacity: .7; }
+.tm-svg[data-zoom='1'] .tm-arrows, .tm-svg[data-zoom='1'] .tm-zebras, .tm-svg[data-zoom='1'] .tm-bays, .tm-svg[data-zoom='1'] .tm-mark { display: none; }
+.tm-cell { fill: transparent; stroke: rgba(255,255,255,.08); stroke-width: calc(var(--ts, 1) * 1.2px); stroke-dasharray: calc(var(--ts, 1) * 5px) calc(var(--ts, 1) * 4px); cursor: pointer; }
+.tm-cell:hover { fill: rgba(255,255,255,.02); }
+.tm-cell.on { fill: rgba(214,9,18,.10); stroke: #ff2a33; stroke-width: calc(var(--ts, 1) * 2.5px); stroke-dasharray: none; filter: drop-shadow(0 0 8px rgba(255,42,51,.7)); }
+.tm-words text { pointer-events: none; }
+.w-road { font: 600 calc(var(--ts, 1) * 10px) var(--body); fill: #d8dbe0; letter-spacing: .03em; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #0f1011; stroke-width: calc(var(--ts, 1) * 2.5px); opacity: 0; }
 .tm-svg[data-zoom='2'] .w-road, .tm-svg[data-zoom='3'] .w-road { opacity: 1; }
-.w-station { font: 600 calc(var(--ts, 1) * 10.5px) var(--body); fill: #c9ccd1; text-anchor: middle; }
-.w-station-dot { fill: #e9e4dc; stroke: #1f2124; stroke-width: 4; }
-.w-town { font: 700 calc(var(--ts, 1) * 11px) var(--body); fill: #8b8f96; text-anchor: middle; letter-spacing: .06em; }
-.tm-names text { font: 800 calc(var(--ts, 1) * 12px) var(--body); fill: #d4d1cc; text-anchor: middle; letter-spacing: .18em; paint-order: stroke; stroke: #1f2124; stroke-width: calc(var(--ts, 1) * 3.5px); stroke-linejoin: round; cursor: pointer; }
-.tm-svg.picked .tm-names text { fill: #9b978f; }
-.tm-svg.picked .tm-names text.on { fill: #fff; font-size: calc(var(--ts, 1) * 16px); }
+.w-park { font: 700 calc(var(--ts, 1) * 10px) var(--body); fill: #8fc89c; text-anchor: middle; letter-spacing: .12em; paint-order: stroke; stroke: #1e3624; stroke-width: calc(var(--ts, 1) * 3px); }
+.tm-names .ni { transform: scale(var(--ts, 1)); }
+.tm-names text { font: 800 12px var(--body); fill: #ece8e1; text-anchor: middle; dominant-baseline: central; letter-spacing: .14em; }
+.tm-names rect.plate { fill: rgba(14,15,16,.82); stroke: rgba(255,255,255,.12); stroke-width: 1; rx: 2; }
+.tm-names .nm { cursor: pointer; }
+.tm-names .nm.on rect.plate { fill: #d60912; stroke: #ff5a5f; }
+.tm-names .nm.on text { fill: #fff; }
 .tm-pin { cursor: pointer; }
 .tm-pin .pi { transform: scale(var(--ts, 1)); }
-.tm-svg[data-zoom='1'] .tm-pin .pi { transform: scale(calc(var(--ts, 1) * .8)); }
-.tm-pin circle { fill: #2c2e33; stroke: #e9e4dc; stroke-width: 3; }
-.tm-pin.on circle { stroke: #ff2a33; stroke-width: 4; }
-.w-place { font: 600 11px var(--body); fill: #e9e4dc; text-anchor: middle; paint-order: stroke; stroke: #1f2124; stroke-width: 5px; opacity: 0; pointer-events: none; }
+.tm-pin circle { fill: #1c1d20; stroke: #e9e4dc; stroke-width: 2.5; }
+.tm-pin.on circle { stroke: #ff2a33; stroke-width: 3.5; }
+.w-place { font: 600 11px var(--body); fill: #f1ede8; text-anchor: middle; paint-order: stroke; stroke: #0f1011; stroke-width: 3.5px; opacity: 0; pointer-events: none; }
 .tm-svg[data-zoom='3'] .w-place, .tm-pin.on .w-place { opacity: 1; }
-.tm-svg[data-zoom='1'] .tm-pin:not(.on) { opacity: .75; }
+.tm-svg[data-zoom='1'] .tm-pin:not(.on) { display: none; }
 .tm-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .tm-zoom .icon-btn { width: 40px; height: 40px; background: rgba(16,16,16,.85); border: 1px solid var(--rule-2); }
 .tm-stage.used .tm-hint { opacity: 0; }
