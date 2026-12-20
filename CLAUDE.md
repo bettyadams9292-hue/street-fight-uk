@@ -23,6 +23,7 @@ Merging a PR deploys the website and the game, but **not the database**. Migrati
 **Applied:** migrations 1 to 8 (20 Dec 2026).
 
 **Also still to do in the Supabase dashboard** (docs/PLATFORM.md, Setting up Supabase): Confirm email on, the site's redirect URLs, and the admin allow-list rows.
+- **Urgent (seen 20 Dec):** sign-up emails' "Confirm email address" link lands on `localhost` ("Safari can't connect to the server"). The site asks Supabase to send people back to `https://hardgraftuk.co.uk/account`, but that address isn't on the allowed list, so Supabase falls back to its Site URL, still the default `http://localhost:3000`. Fix in Authentication → URL Configuration: Site URL `https://hardgraftuk.co.uk`; Redirect URLs `https://hardgraftuk.co.uk/**`, `https://www.hardgraftuk.co.uk/**` and `https://street-fight-uk.vercel.app/**` (and `https://*-bettyadams9292-hue.vercel.app/**` for previews, if wanted). The account is confirmed the moment the link is pressed, even though the page after fails, so whoever hit it can log in with their email address.
 
 ## Where things live
 
