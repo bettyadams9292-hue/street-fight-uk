@@ -233,7 +233,9 @@ function resendButton(mail: string): HTMLElement {
 export function logInPage(): Page {
   const next = new URLSearchParams(location.search).get('next');
   const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
-  if (currentUser()) queueMicrotask(() => go(dest, true));
+  // The game is its own page, outside the site's router.
+  const onward = (replace = false) => (/^\/play(\/|$|\?)/.test(dest) ? location.replace(dest) : go(dest, replace));
+  if (currentUser()) queueMicrotask(() => onward(true));
   const arrived = takeArrival();
   const email = field('li-email', 'Email', { type: 'email', required: true, autocomplete: 'email' });
   const pw = field('li-pw', 'Password', { type: 'password', required: true, autocomplete: 'current-password' });
@@ -252,7 +254,7 @@ export function logInPage(): Page {
     try {
       const u = await signIn(email.input.value.trim(), pw.input.value);
       toast(`Welcome back${u.username ? `, ${u.username}` : ''}.`);
-      go(dest);
+      onward();
     } catch (err) {
       formErr.textContent = explain(err);
       if (err instanceof AuthError && /not.confirmed/i.test(err.code + err.message)) extra.append(resendButton(email.input.value.trim()));

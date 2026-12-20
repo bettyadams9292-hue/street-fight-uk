@@ -271,6 +271,22 @@ await ok('the same idempotency key moves a balance once', async () => {
   assert.equal(Number((await db.sql<{ cash: string }>(`select cash from wallets where user_id = $1`, [bob]))[0].cash), 350);
 });
 
+await ok('the game spends only, only for an owner, once per key and never below zero (game_spend)', async () => {
+  const gus = await db.signUp('gus@example.test', 'gus');
+  const spend = (amount: number, key: string) => db.fails(service, `select game_spend($1, 'cash', $2, 'bail', $3)`, [gus, amount, key]);
+  await db.as(admin, `select admin_adjust_wallet($1, 'cash', 100, 'starter cash')`, [gus]);
+  assert.match((await spend(-10, 'game:save1-0001'))!, /no_game_access/);
+  await db.as(admin, `select admin_issue_licence($1, 'complimentary', 'game spend test')`, [gus]);
+  assert.equal(await spend(-30, 'game:save1-0001'), null);
+  assert.equal(await spend(-30, 'game:save1-0001'), null); // the same key again changes nothing
+  assert.match((await spend(10, 'game:save1-0002'))!, /spend_only/);
+  assert.match((await spend(-10, 'save1-0003'))!, /bad_key/);
+  assert.match((await spend(-500, 'game:save1-0004'))!, /insufficient/);
+  const w = (await db.as<{ cash: string }>(user(gus), 'select cash from wallets'))[0];
+  assert.equal(Number(w.cash), 70);
+  denied(await db.fails(user(gus), `select game_spend($1, 'cash', -1, 'self', 'game:self-0001')`, [gus]));
+});
+
 console.log('promo codes');
 
 const promo = await db.one<{ id: string }>(admin, 'select to_jsonb(p) from ' +
