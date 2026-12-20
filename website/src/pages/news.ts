@@ -26,7 +26,7 @@ export function newsPage(): Page {
   render();
 
   const el = h('div',
-    pageHead('News', 'What we\u2019ve been building, new music and new episodes, from the people making Hard Graft.', 3),
+    pageHead('News', 'Everything new in Hard Graft, from game updates and development diaries to fresh music and new episodes.', 3),
     h('section.sec', h('div.wrap',
       h('a.news-feature', { href: `/news/${featured.slug}` },
         h('div.img', img(featured.image, '', { width: 1200, height: 750 })),

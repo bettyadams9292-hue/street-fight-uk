@@ -339,7 +339,7 @@ function boardView(c: Category | null): Page {
       c ? `Search ${c.name}` : 'Search the forum');
     drawList();
     root.replaceChildren(layout(
-      forumHead(c ? c.name : 'Community', c ? c.about : 'Ask questions, share what you\u2019ve found, report bugs and tell us what to build next.',
+      forumHead(c ? c.name : 'Community', c ? c.about : 'Ask questions, share what you\u2019ve found, report bugs and help us decide what to build next.',
         c ? [['Community', '/community'], [c.group, '']] : [['Home', '/'], ['Community', '']], [newThreadButton(c)], c ? GROUP_COLOURS[c.group] : undefined),
       h('div', previewNote(), controls, listBox),
       [sideAccount(render), sideBoards(c?.id ?? ''), sideRules()]));
@@ -656,9 +656,9 @@ export function joinPage(): Page {
       h('button.btn.red.wide', { type: 'submit' }, 'Join the community'));
     root.replaceChildren(layout(head, h('div',
       h('ul.fm-why',
-        h('li', h('b', 'Talk to players'), h('span', 'Tactics, builds, side streets and stashes. Ask, answer, argue.')),
-        h('li', h('b', 'Shape the game'), h('span', 'Suggestions, feature requests and bug reports go straight to the team.')),
-        h('li', h('b', 'Hear it first'), h('span', 'Announcements, development updates, new music and new episodes land here.'))),
+        h('li', h('b', 'Talk to players'), h('span', 'Tactics, builds, side streets and stashes. Ask a question, share a tip or start a debate.')),
+        h('li', h('b', 'Shape the game'), h('span', 'Your ideas, feature requests and bug reports go straight to the team.')),
+        h('li', h('b', 'Hear it first'), h('span', 'Be first to hear about updates, new music and new episodes.'))),
       form, previewNote()), [sideRules()]));
   };
   render();

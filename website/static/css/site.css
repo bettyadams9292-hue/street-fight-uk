@@ -64,11 +64,13 @@ body {
 body.has-player { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
 body.menu-open, body.fp-open { overflow: hidden; }
 
-/* Film grain: one still, fixed layer. */
+/* Film grain: one still, fixed layer. Not on touch screens: a blended layer over the whole page makes iPhone scrolling judder. */
 body::after {
   content: ''; position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+@media (hover: none), (pointer: coarse) { body::after { display: none; } }
 
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-color: var(--red); text-underline-offset: .22em; text-decoration-thickness: 2px; }
@@ -134,7 +136,11 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 
 /* ---------------------------------------------------------------------------------------------- nav */
 .nav { position: fixed; inset: 0 0 auto; z-index: 100; height: var(--nav-h); padding-top: env(safe-area-inset-top); transition: background-color .3s, border-color .3s; border-bottom: 1px solid transparent; }
-.nav.solid, body:not(.on-home) .nav { background: rgba(16, 16, 16, .97); border-bottom-color: var(--rule); }
+.nav.solid, body:not(.on-home) .nav { background: var(--ink); border-bottom-color: var(--rule); }
+/* iPhone Safari lets the page scroll up behind its status bar and floating address bar, above top: 0.
+   Paint the bar's colour up into that strip too, so nothing shows above the header. */
+.nav::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: inherit; pointer-events: none; }
+.on-home .nav:not(.solid)::before { display: none; }
 .on-home .nav:not(.solid) { background: linear-gradient(rgba(16,16,16,.7), rgba(16,16,16,0)) border-box no-repeat; }
 .nav .wrap { height: var(--nav-row); display: flex; align-items: center; gap: 24px; max-width: none; }
 .nav-logo { display: block; width: 116px; flex: none; transition: opacity .25s; }
