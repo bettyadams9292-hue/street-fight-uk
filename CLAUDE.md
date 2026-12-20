@@ -18,7 +18,7 @@ Merging a PR deploys the website and the game, but **not the database**. Migrati
 **Waiting:**
 - `20261220001000_admin_access.sql` (merged in #229, 20 Dec 2026). Until it's applied, Decca's and leeko's accounts may still get "Nothing here" on `/admin`: an account verified before its email was put on the allow-list was never made an admin. Applying it makes any such allow-listed account an admin straight away, makes future allow-list rows work whichever comes first, and adds `mod_resolve_report` (the control centre's Forum page, "Leave it up", calls it and fails without it). After applying, check in the SQL editor: `select u.email, r.role from auth.users u join public.user_roles r on r.user_id = u.id;` should list both admins.
 
-- `20261220000900_game_spend.sql` (platform stage 6, `platform/game`): the database side of the game spending cash and lives (`POST /api/game/transaction` fails without it). Its number is lower than migration 10's, so apply it by hand in the SQL editor; `supabase db push` may refuse it as out of order. Check: `select has_function_privilege('service_role', 'public.game_spend(uuid,text,bigint,text,text)', 'execute');` is true.
+- `20261220000900_game_spend.sql` (merged in #231, 20 Dec 2026): the database side of the game spending cash and lives (`POST /api/game/transaction` fails without it). Its number is lower than migration 10's, so apply it by hand in the SQL editor; `supabase db push` may refuse it as out of order. Check: `select has_function_privilege('service_role', 'public.game_spend(uuid,text,bigint,text,text)', 'execute');` is true.
 
 **Applied:** migrations 1 to 8 (20 Dec 2026).
 
@@ -558,7 +558,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - #226: platform stage 4, the Store's checkout and the Stripe webhook (`api/checkout.js`, `api/stripe-webhook.js`), off until payments are switched on.
 - #228: platform stage 5, the forum on real accounts: the Community reads and writes the Supabase forum with your Hard Graft account (`website/src/community/live.ts`, `FORUM_LIVE`): log in to post, the Owners' Lounge for owners, plain words when the database says no.
 - #229: control centre: `/admin` rebuilt as the admin control centre (see docs/PLATFORM.md, The control centre): a deck of sections, a player portal of cards, every action in a plain-worded sheet with a before-and-after and a reason; a Control centre button for admins in the header and on Your account; migration 10 makes allow-listed accounts admins whichever came first (the reason /admin said Not found) and lets moderators close a report without removing the post.
-- Platform stage 6 (to merge): the game and your account: the `/play` gate (off by default), the site's login handed to the game, `api/game/session`, `wallet` and `transaction` (spends only, once per key, never below zero; migration 9 `game_spend`), the game's start-up check with a turned-away screen, `tests/gameAccount.test.ts`.
+- #231: platform stage 6, the game and your account: the `/play` gate (off by default), the site's login handed to the game, `api/game/session`, `wallet` and `transaction` (spends only, once per key, never below zero; migration 9 `game_spend`), the game's start-up check with a turned-away screen, `tests/gameAccount.test.ts`.
 ## Open questions and next steps
 
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:
