@@ -1,12 +1,12 @@
 /**
  * The Store's catalogue. Packs and prices live here so they can be changed without touching the page.
  *
- * PRICES ARE PLACEHOLDERS for Leeko to set. Nothing can be bought yet: there is no payment provider, no player
- * accounts and no way to credit a save (docs/WEBSITE.md, Store). `SALES_OPEN` stays false until all three exist.
+ * PRICES ARE PLACEHOLDERS for Leeko to set. What a purchase actually costs is the database's `products` table
+ * (supabase/migrations): keep the two in step. Whether anything can be bought is the database's `payments_enabled`
+ * and the server's PAYMENTS_ENABLED, both off (docs/PLATFORM.md, Store and payments).
  *
  * Lives don't exist in the game yet; they're listed so the page is ready for the update that adds them.
  */
-export const SALES_OPEN = false;
 
 export type ProductKind = 'cash' | 'lives';
 
@@ -24,6 +24,9 @@ export interface Product {
   bonus?: number;
   highlight?: boolean;
 }
+
+/** The game itself: a licence, one per account, for good. Its price is set when it goes on sale (null until then). */
+export const GAME_LICENCE = { id: 'game-licence', name: 'Hard Graft', pricePence: null as number | null };
 
 export const PRODUCTS: Product[] = [
   { id: 'cash-10k', kind: 'cash', name: 'Pocket money', amount: 10_000, pricePence: 99, note: 'A bit of breathing room.' },

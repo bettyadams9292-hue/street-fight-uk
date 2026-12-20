@@ -202,6 +202,13 @@ export async function setPassword(password: string): Promise<void> {
   if (session) keep({ ...session, user: toUser(u) });
 }
 
+/** The signed-in session's token, refreshed if it's nearly out, for the site's own server functions (api/). */
+export async function bearer(): Promise<string | null> {
+  if (!session) return null;
+  await fresh();
+  return session?.access_token ?? null;
+}
+
 /** Call one of the database's functions (supabase/migrations). Signed in or not, as the session stands. */
 export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   return call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) }) as Promise<T>;
