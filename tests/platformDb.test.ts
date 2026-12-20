@@ -297,6 +297,13 @@ await ok('a promo code never gives the game, and members cannot see or make code
 
 console.log('orders and payments');
 
+await ok('visitors can read the store, which shows only switched-on products', async () => {
+  assert.deepEqual(await db.as(anon, `select id from products`), []);
+  await db.sql(`update products set active = true where id = 'lives-5'`);
+  assert.deepEqual((await db.as<{ id: string }>(anon, `select id from products`)).map((p) => p.id), ['lives-5']);
+  await db.sql(`update products set active = false where id = 'lives-5'`);
+});
+
 await ok('with payments off no order can even be made', async () => {
   await db.sql(`update products set active = true, price_pence = 1499 where id = 'game-licence'`);
   assert.match((await db.fails(service, `select create_order(null, 'buyer@example.test', 'game-licence')`))!, /payments_disabled/);
@@ -454,8 +461,8 @@ console.log('what the API can reach');
 // Every function visitors and members may call, by name. A new one has to be added here on purpose: anything
 // that takes another account's id, moves a balance or settles an order must never appear.
 const ANON_FNS = ['can_read_category(text)', 'check_username(text)', 'has_game_access()', 'has_role(uuid, text)',
-  'is_staff()', 'payments_enabled()'];
-const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'is_admin()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
+  'is_admin()', 'is_staff()', 'payments_enabled()'];
+const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
   'forum_create_thread(text, text, text)', 'forum_delete_post(uuid)', 'forum_edit_post(uuid, text)', 'forum_react(uuid, text)',
   'forum_reply(uuid, text)', 'forum_report(uuid, text)', 'mod_remove_post(uuid, boolean, text)',
   'mod_thread(uuid, boolean, boolean, boolean, text)',
