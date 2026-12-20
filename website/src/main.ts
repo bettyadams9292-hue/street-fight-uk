@@ -13,7 +13,7 @@ import { notFoundPage } from './pages/notfound.js';
 import { onlinePage } from './pages/online.js';
 import { cartoonsPage } from './pages/cartoons.js';
 import { musicPage } from './pages/music.js';
-import { storePage } from './pages/store.js';
+import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
@@ -201,6 +201,7 @@ function boot(): void {
   route('/wiki', 'wiki', wikiPage);
   route('/wiki/:id', 'wiki', (p) => wikiArticlePage(p.id));
   route('/store', 'store', storePage);
+  route('/store/thanks', 'store', thanksPage);
   route('/music', 'music', () => musicPage('home'));
   route('/music/search', 'music', () => musicPage('search'));
   route('/music/library', 'music', () => musicPage('library'));
