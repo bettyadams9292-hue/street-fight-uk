@@ -46,7 +46,24 @@ export const currentUser = (): AuthUser | null => session?.user ?? null;
 function keep(s: Session | null): void {
   session = s;
   save(KEY, s);
+  passToGame(s);
   authChanged.emit(s?.user ?? null);
+}
+
+/**
+ * The game at /play is a separate page, and when the owner switches its gate on (docs/PLATFORM.md, The game and your
+ * account) the server checks who's asking before sending it. This cookie carries the session there; it's the same
+ * short-lived token the site already holds, refreshed with it, and cleared on log-out.
+ */
+function passToGame(s: Session | null): void {
+  try {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = s
+      ? `hg_session=${encodeURIComponent(s.access_token)}; Path=/; Max-Age=${Math.max(0, Math.floor(s.expires_at - Date.now() / 1000))}; SameSite=Lax${secure}`
+      : `hg_session=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  } catch {
+    /* cookies blocked: the gate sends them to log in */
+  }
 }
 
 function toUser(u: Record<string, any>): AuthUser {
@@ -136,7 +153,7 @@ export function init(): void {
     // The fragment has no user in it: fetch who this is.
     ready = call('/auth/v1/user').then((u) => keep({ ...session!, user: toUser(u) })).catch(() => keep(null));
   } else if (session) {
-    ready = fresh();
+    ready = fresh().then(() => passToGame(session));
   }
   // Another tab signed in or out.
   addEventListener('storage', (e) => {

@@ -4479,3 +4479,13 @@ body.ffwd-on .hud, body.ffwd-on .touch-controls { visibility: hidden; }
 .rd-nohp-close:focus-visible, .rd-nohp-close.ph-pick { outline: 3px solid #fff; outline-offset: 2px; }
 @keyframes rd-nohp-in { from { opacity: 0; transform: scale(0.96); } }
 @media (prefers-reduced-motion: reduce) { .rd-nohp { animation: none; } }
+
+/* Turned away at start-up (platform/account.ts): in the loading screen's place, its look kept. */
+.hg-gate { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; max-width: min(520px, 88vw); text-align: center; font-family: Inter, system-ui, sans-serif; }
+.hg-gate h1 { margin: 0; font: 900 clamp(1.8rem, 6vw, 2.8rem)/1 'Big Shoulders', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #f2f2f2; }
+.hg-gate p { margin: 0; color: rgba(242, 242, 242, .78); font-size: 1rem; line-height: 1.5; }
+.hg-gate-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.hg-gate-btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid rgba(242, 242, 242, .35); color: #f2f2f2; text-decoration: none; font-weight: 700; letter-spacing: .02em; }
+.hg-gate-btn.main { background: #d60912; border-color: #d60912; }
+.hg-gate-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-height: 500px) { .hg-gate h1 { font-size: 1.7rem; } .hg-gate { gap: 8px; } }

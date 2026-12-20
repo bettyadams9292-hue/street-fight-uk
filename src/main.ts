@@ -23,6 +23,7 @@ import { usedSetPieces } from './performance/levelAssets';
 import { PRIORITY } from './performance/requests';
 import { loadPolyKit } from './render/kit/PolyKit';
 import { loadTextureFiles } from './render/textureFiles';
+import { checkAccount, showGate } from './platform/account';
 
 const gameRoot = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
@@ -143,6 +144,12 @@ const begin = async (): Promise<void> => {
     }, 150);
     await Promise.all(query.has('lazy') ? [ready] : [ready, everything]);
     clearInterval(tick);
+  }
+  // Your Hard Graft account (platform/account.ts): asked while the menu's art loads, and only turns you away when
+  // the owner has the gate on. Shot pages and local development never ask.
+  if (!shot && location.pathname.startsWith('/play')) {
+    const { verdict } = await checkAccount();
+    if (verdict !== 'play') return showGate(boot, verdict);
   }
   start({ ready, progress });
 };

@@ -89,6 +89,9 @@ export function storePage(): Page {
   const cash = PRODUCTS.filter((p) => p.kind === 'cash');
   const lives = PRODUCTS.filter((p) => p.kind === 'lives');
   const notice = h('div.wrap');
+  // Sent here by the /play gate: signed in, but this account doesn't have the game.
+  if (new URLSearchParams(location.search).get('need') === 'game') notice.append(h('div.note', { role: 'note' },
+    h('p', h('b', 'You need the game to play. '), 'Get it below, or ', h('a', { href: '/activate' }, 'activate a licence'), ' if you have one.')));
   void storeOpen().then((open) => {
     if (!open) notice.append(h('div.note', { role: 'note' },
       h('p', h('b', 'The Store isn\u2019t open yet. '), 'You can look round, but you can\u2019t buy anything yet and we won\u2019t ask for your payment details. Packs and prices may still change. When it opens, what you buy goes on your account and follows you to every device you play on.')));
