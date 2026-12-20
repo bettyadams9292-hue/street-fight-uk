@@ -43,7 +43,9 @@
   --gut: clamp(20px, 4vw, 56px);
   --sec: clamp(88px, 12vw, 176px);
   --wrap: 1320px;
-  --nav-h: 72px;
+  --nav-row: 72px;
+  /* The bar, plus the strip behind the phone's status bar (the page runs under it: viewport-fit=cover). */
+  --nav-h: calc(var(--nav-row) + env(safe-area-inset-top));
   --bar-h: 76px;
   --tap: 44px;
   --ease: cubic-bezier(.16, 1, .3, 1);
@@ -59,7 +61,7 @@ body {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip;
   caret-color: var(--red);
 }
-body.has-player { padding-bottom: var(--bar-h); }
+body.has-player { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
 body.menu-open, body.fp-open { overflow: hidden; }
 
 /* Film grain: one still, fixed layer. */
@@ -131,10 +133,10 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .badge-e { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 8px; background: var(--concrete); color: var(--ink); font: 800 10px/1 var(--body); vertical-align: 2px; }
 
 /* ---------------------------------------------------------------------------------------------- nav */
-.nav { position: fixed; inset: 0 0 auto; z-index: 100; height: var(--nav-h); transition: background-color .3s, border-color .3s; border-bottom: 1px solid transparent; }
+.nav { position: fixed; inset: 0 0 auto; z-index: 100; height: var(--nav-h); padding-top: env(safe-area-inset-top); transition: background-color .3s, border-color .3s; border-bottom: 1px solid transparent; }
 .nav.solid, body:not(.on-home) .nav { background: rgba(16, 16, 16, .97); border-bottom-color: var(--rule); }
 .on-home .nav:not(.solid) { background: linear-gradient(rgba(16,16,16,.7), rgba(16,16,16,0)) border-box no-repeat; }
-.nav .wrap { height: 100%; display: flex; align-items: center; gap: 24px; max-width: none; }
+.nav .wrap { height: var(--nav-row); display: flex; align-items: center; gap: 24px; max-width: none; }
 .nav-logo { display: block; width: 116px; flex: none; transition: opacity .25s; }
 .nav-logo img { width: 100%; }
 .on-home .nav:not(.solid) .nav-logo { opacity: 0; pointer-events: none; }
@@ -151,19 +153,20 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 }
 @media (max-width: 420px) { .nav-acts .btn { padding: 0 14px; } }
 
-.mmenu { position: fixed; inset: 0; z-index: 150; background: var(--ink); display: flex; flex-direction: column; padding: 14px var(--gut) calc(24px + env(safe-area-inset-bottom)); visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; overflow-y: auto; }
+/* The menu fills the visible screen (dvh, so Safari's own bars never cover its buttons) and only ever scrolls up and down. */
+.mmenu { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 150; background: var(--ink); display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) var(--gut) calc(28px + env(safe-area-inset-bottom)); visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .mmenu.open { visibility: visible; opacity: 1; transition: opacity .25s; }
 .mmenu-art { position: absolute; inset: auto 0 0; height: 48%; background-size: cover; background-position: center 70%; opacity: .3; pointer-events: none; }
 .mmenu-art::before { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--ink), transparent 60%); }
-.mmenu-top { display: flex; justify-content: space-between; align-items: center; height: calc(var(--nav-h) - 14px); position: relative; }
+.mmenu-top { display: flex; justify-content: space-between; align-items: center; height: calc(var(--nav-row) - 14px); position: relative; flex: none; }
 .mmenu ol { list-style: none; margin: 20px 0 auto; padding: 0; position: relative; }
-.mmenu li a { display: flex; align-items: baseline; gap: 14px; padding: 4px 0; text-decoration: none; font: 900 clamp(44px, 13.5vw, 80px)/.94 var(--display); text-transform: uppercase; color: var(--bone); transform: translateY(10px); opacity: 0; transition: transform .5s var(--ease), opacity .5s, color .15s; }
+.mmenu li a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 3px 0; text-decoration: none; font: 900 clamp(34px, 10.4vw, 68px)/.98 var(--display); text-transform: uppercase; color: var(--bone); transform: translateY(10px); opacity: 0; transition: transform .5s var(--ease), opacity .5s, color .15s; }
 .mmenu.open li a { transform: none; opacity: 1; }
 .mmenu li:nth-child(2) a { transition-delay: .03s; } .mmenu li:nth-child(3) a { transition-delay: .06s; } .mmenu li:nth-child(4) a { transition-delay: .09s; }
 .mmenu li:nth-child(5) a { transition-delay: .12s; } .mmenu li:nth-child(6) a { transition-delay: .15s; } .mmenu li:nth-child(7) a { transition-delay: .18s; }
 .mmenu li a[aria-current='page'] { color: var(--red); }
 .mmenu li a small { font: 600 var(--t-s)/1 var(--body); text-transform: none; color: var(--bone-3); letter-spacing: 0; }
-.mmenu-acts { position: relative; display: grid; gap: 10px; margin-top: 28px; }
+.mmenu-acts { position: relative; display: grid; gap: 10px; margin-top: 28px; flex: none; }
 .mmenu-acts .btn { width: 100%; }
 
 /* --------------------------------------------------------------------------------------------- hero */
@@ -221,14 +224,13 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 
 /* ------------------------------------------------------------- the town: stacked panels (signature) */
 .town { position: relative; }
-.town-panel { position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
+.town-panel { position: relative; height: min(86svh, 860px); min-height: 460px; overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
 .town-panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .town-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(16,16,16,.92) 0%, rgba(16,16,16,.35) 40%, rgba(16,16,16,0) 70%), linear-gradient(180deg, rgba(16,16,16,.55), rgba(16,16,16,0) 22%); }
-.town-panel + .town-panel { box-shadow: 0 -30px 60px rgba(0,0,0,.6); }
 .town-cap { padding-bottom: clamp(40px, 9vh, 110px); }
 .town-cap h3 { font-size: clamp(var(--t-4xl), 9vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; max-width: 12ch; }
 .town-cap p { margin: 16px 0 0; font-size: var(--t-l); color: var(--bone); max-width: 40ch; }
-.town-intro { position: sticky; top: 0; height: 60svh; display: flex; align-items: center; background: var(--ink); }
+.town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); background: var(--ink); }
 @media (max-width: 640px) { .town-panel img { object-position: 28% 50%; } }
 
 /* --------------------------------------------------------------------------------------- the fighters */

@@ -80,8 +80,8 @@ body.in-sp .footer { display: none; }
 .sp { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 8px; padding: calc(var(--nav-h) + 8px) 8px 8px; min-height: 100vh; }
 body:not(.sp-has-now) .sp { grid-template-columns: 300px minmax(0, 1fr); }
 body:not(.sp-has-now) .sp-now { display: none; }
-.sp-side, .sp-now { position: sticky; top: calc(var(--nav-h) + 8px); align-self: start; height: calc(100vh - var(--nav-h) - 16px); }
-body.has-player .sp-side, body.has-player .sp-now { height: calc(100vh - var(--nav-h) - 16px - var(--bar-h)); }
+.sp-side, .sp-now { position: sticky; top: calc(var(--nav-h) + 8px); align-self: start; height: calc(100dvh - var(--nav-h) - 16px); }
+body.has-player .sp-side, body.has-player .sp-now { height: calc(100dvh - var(--nav-h) - 16px - var(--bar-h)); }
 .sp-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .sp-box { background: var(--sp-bg); border-radius: var(--sp-r); }
 .sp-main { min-width: 0; background: var(--sp-bg); border-radius: var(--sp-r); overflow: hidden; }

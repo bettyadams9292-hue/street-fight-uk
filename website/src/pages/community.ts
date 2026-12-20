@@ -339,7 +339,7 @@ function boardView(c: Category | null): Page {
       c ? `Search ${c.name}` : 'Search the forum');
     drawList();
     root.replaceChildren(layout(
-      forumHead(c ? c.name : 'Community', c ? c.about : 'Talk tactics, share finds, report bugs and help shape the game.',
+      forumHead(c ? c.name : 'Community', c ? c.about : 'Ask questions, share what you\u2019ve found, report bugs and tell us what to build next.',
         c ? [['Community', '/community'], [c.group, '']] : [['Home', '/'], ['Community', '']], [newThreadButton(c)], c ? GROUP_COLOURS[c.group] : undefined),
       h('div', previewNote(), controls, listBox),
       [sideAccount(render), sideBoards(c?.id ?? ''), sideRules()]));
