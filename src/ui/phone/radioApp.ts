@@ -1,5 +1,5 @@
 /**
- * CaliLabs FM, the phone app: Live (the station), Library (every song), Favourites and Now Playing. It plays on
+ * Spliffify, the phone's music app: Radio (CaliLabs FM, the station), Library (every song), Favourites and Now Playing. It plays on
  * your CaliPods only (wear them in the Earbuds slot); without them it says so here, in the app, and plays nothing.
  * Live can't be skipped or scrubbed (it's a broadcast); your own music can.
  */
@@ -26,14 +26,14 @@ export function radioApp(radio: RadioController, state: RadioAppState, rerender:
     rerender();
   };
   const tabs = h('div', { class: 'rd-tabs', role: 'tablist' },
-    ...([['live', 'Live'], ['library', 'Library'], ['favourites', 'Favourites'], ['now', 'Now Playing']] as [RadioTab, string][]).map(([id, name]) =>
+    ...([['live', 'Radio'], ['library', 'Library'], ['favourites', 'Favourites'], ['now', 'Now Playing']] as [RadioTab, string][]).map(([id, name]) =>
       h('button', { class: `rd-tab${state.tab === id ? ' on' : ''}`, role: 'tab', 'aria-selected': state.tab === id ? 'true' : 'false', 'data-nav': true, onclick: go(id) }, name)),
   );
   const body: HTMLElement[] = [];
   // Why it won't play (no earbuds): said here, never a browser alert.
   const refusal = radio.personalRefusal();
   const notice = radio.notice || '';
-  if (notice) body.push(h('div', { class: 'rd-notice', role: 'status' }, h('img', { src: '/icons/hg/calilabs_fm.webp', alt: '' }), h('span', { text: notice })));
+  if (notice) body.push(h('div', { class: 'rd-notice', role: 'status' }, h('img', { src: '/icons/hg/spliffify.webp', alt: '' }), h('span', { text: notice })));
 
   const mine = radio.personalNow();
   const playingId = mine?.track?.id ?? null;
@@ -155,7 +155,7 @@ export function radioApp(radio: RadioController, state: RadioAppState, rerender:
           ));
       }
       body.push(volume(radio.personalVolume(), (v) => (radio.setPersonalVolume(v), saved()), 'Earbuds volume'));
-      body.push(h('p', { class: 'rd-device' }, h('img', { src: '/icons/hg/calilabs_fm.webp', alt: '' }), h('span', { text: 'Playing on your CaliPods' })));
+      body.push(h('p', { class: 'rd-device' }, h('img', { src: '/icons/hg/spliffify.webp', alt: '' }), h('span', { text: 'Playing on your CaliPods' })));
     }
   }
   return h('div', { class: 'rd-app' }, tabs, h('div', { class: `rd-pane tab-${state.tab}` }, ...body));

@@ -456,7 +456,7 @@ export class Phone {
     this.appDefs().find((a) => a.id === id)?.open();
   }
 
-  /** CaliLabs FM: its own tabs under the phone's bar, live lines that tick while it's open. */
+  /** Spliffify (the music app, with CaliLabs FM inside it): its own tabs under the phone's bar, live lines that tick while it's open. */
   private radioState: RadioAppState = { tab: 'live' };
   private renderRadio(): void {
     const body = this.screen.querySelector('.rd-pane') as HTMLElement | null;
@@ -466,7 +466,7 @@ export class Phone {
       { class: 'ph-appview view-radio' },
       h('div', { class: 'ph-bar' },
         h('button', { class: 'ph-back', 'aria-label': 'Back', onclick: () => this.go('home') }, h('img', { src: ICON('arrow_left'), alt: '' })),
-        h('b', { text: 'CaliLabs FM' }),
+        h('b', { text: 'Spliffify' }),
       ),
       h('div', { class: 'ph-body rd-body' }, radioApp(this.d.radio(), this.radioState, () => {
         this.d.sound('tap');
@@ -696,7 +696,7 @@ export class Phone {
   // ---- apps --------------------------------------------------------------------------------------
 
   private appScreen(app: AppId): HTMLElement {
-    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', browser: 'Surf', settings: 'Settings', shop: 'CaliLabs', photos: 'Photos', firms: 'Business', radio: 'CaliLabs FM' };
+    const titles: Record<AppId, string> = { home: '', messages: 'Messages', cabs: 'Duber', bank: myBank(this.d.progress()!)?.name ?? 'Bank', store: 'CaliStore', jobs: 'Jobs', heat: 'Heat', house: 'Home', embed: '', map: 'Maps', browser: 'Surf', settings: 'Settings', shop: 'CaliLabs', photos: 'Photos', firms: 'Business', radio: 'Spliffify' };
     const body = app === 'messages' ? this.messages() : app === 'cabs' ? this.cabs() : app === 'bank' ? this.bank() : app === 'store' ? this.store() : app === 'jobs' ? this.jobs() : app === 'heat' ? this.heat() : app === 'firms' ? this.firms() : this.house();
     return h(
       'div',

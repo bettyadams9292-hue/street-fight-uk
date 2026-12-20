@@ -40,9 +40,9 @@ export function gamePage(): Page {
     h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
       h('div',
         h('h2.h-sec', { id: 'phone-title' }, 'The CaliPhone'),
-        h('p.lede', { style: { marginTop: '24px' } }, 'Everything you do in Brack runs through your phone. Tap an app to see what it does.'),
-        h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn', { href: '/town' }, 'Explore the map'), h('a.btn', { href: '/wiki' }, 'Read GraftWiki'))),
-      phoneShowcase())),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Most of what you do between fights runs through your phone: the map, cabs, your jobs, your bank, your crew and your music.'),
+        h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn.red', { href: '/phone' }, 'See every app'))),
+      h('a.cp-link', { href: '/phone', 'aria-label': 'See every app on the CaliPhone' }, phoneShowcase()))),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
   );
   return { el, meta: { title: 'The Game', description: 'Hard Graft is an open-world street fighter set in a modern British town, with twenty districts, eight bosses, a Metro, a fight club and a crew of your own.', image: '/img/street-1-1672.webp' } };

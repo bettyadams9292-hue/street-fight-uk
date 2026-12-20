@@ -146,7 +146,7 @@ export function radioScreen(p: Progress, radio: RadioController, uid: string, cl
       saved();
     }));
     if (radio.earbudsIn() && radio.output() === 'earbuds')
-      rows.push(h('p', { class: 'rd-note', text: 'Your CaliPods are playing, so you won’t hear the radio over them. Stop them in the phone’s CaliLabs FM app.' }));
+      rows.push(h('p', { class: 'rd-note', text: 'Your CaliPods are playing, so you won’t hear the radio over them. Stop them in the phone’s Spliffify app.' }));
     // Pick a song: your own music only. CaliLabs FM is a live broadcast, so there's nothing to choose there.
     if (d.on && d.mode === 'tracks') {
       rows.push(h('div', { class: 'job-sec', text: 'My music' }));

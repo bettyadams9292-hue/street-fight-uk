@@ -58,7 +58,7 @@ Nothing about the phone's look, sizes, icons, wallpaper, animations or sounds ch
 | CaliStore | `Phone.store` | own screen | the two bank apps, Get / Switch / Open (money/banking.ts) | none | new |
 | Jobs | `Phone.jobs` | own screen | objective, Mo's hint, the route's Map button opens Maps | none | passes |
 | Heat | `Phone.heat` | own screen | districts' bars, "How heat works" opens GraftWiki's article | none | passes |
-| CaliLabs FM | `radioApp.ts` | own screen | Live, Library, Favourites, Now Playing; without CaliPods it says so in the app; seek only on your own music | none | new |
+| Spliffify | `radioApp.ts` | own screen | Radio (CaliLabs FM live), Library, Favourites, Now Playing; without CaliPods it says so in the app; seek only on your own music | none | new |
 | Crew | `profileUI.ts` (hosted) | game screen | one column, nothing past the phone's sides | big-screen layout | **fixed** |
 | Me | `profileUI.ts` (hosted) | game screen | one column, portrait, stats | big-screen layout | **fixed** |
 | Home | `Phone.house` | own screen | Edit home in your house | none | passes |
@@ -102,7 +102,7 @@ if used), and a desktop browser (Chrome, Safari, Firefox):
 
 ## Apps, CaliStore and Surf (Dec 2026)
 
-- What's on the phone is `save.phone` (`progress/phoneApps.ts`): system apps (Messages, Maps, Surf, CaliStore, Settings, Me) always; a new phone also has Duber, Jobs and Crew; the rest (Heat, CaliLabs FM, CaliHome, Business) are free in CaliStore. Saves from before the store keep every app. Hold an icon to take apps off (wobble, minus, a sheet); Messages, Maps, Surf and CaliStore sit in the dock.
+- What's on the phone is `save.phone` (`progress/phoneApps.ts`): system apps (Messages, Maps, Surf, CaliStore, Settings, Me) always; a new phone also has Duber, Jobs and Crew; the rest (Heat, Spliffify, CaliHome, Business) are free in CaliStore. Saves from before the store keep every app. Hold an icon to take apps off (wobble, minus, a sheet); Messages, Maps, Surf and CaliStore sit in the dock.
 - CaliStore (`Phone.store`): a pick, Banking (Get opens your account), Apps; it checks the phone has room (`roomFor`). CaliPods, the hi-fi and cases are in the CaliLabs shop app (`shopApp.ts`). Get fills a ring in the store and a pie on the home-screen icon (Loading…, Installing…), then Open. Each app has its own page (ratings, size, what it does, Remove from phone).
 - Surf (`ui/phone/browserApp.ts`): Bong (search over every site, wiki article, home for sale, song and story), GraftWiki, Wrongmove, the Brack Evening Echo (stories from the save), CaliLabs FM, Duber and the Brack Metro. Toolbar at the bottom upright, along the top on the Duo; wide pages use both halves (GraftWiki: contents on the left page, the article on the right). The pause menu's Controls and Moves open GraftWiki in Surf (`Phone.openWiki`, `openUrl`).
 - By hand: get an app and watch it land on the home screen; hold an icon and remove one; in Surf search "heat", open the article, Back; open GraftWiki sideways and check the two halves.
