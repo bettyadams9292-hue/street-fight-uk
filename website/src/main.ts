@@ -1,8 +1,10 @@
 /** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
-import { h, icon } from './lib/dom.js';
+import { h, icon, toast } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
 import { go, onNavigate, route, startRouter } from './lib/router.js';
 import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
+import { accountPage, activatePage, forgotPage, logInPage, resetPage, signUpPage } from './pages/account.js';
+import { arrival, authChanged, currentUser, init as initAuth, signOut } from './lib/auth.js';
 import { gamePage } from './pages/game.js';
 import { homePage } from './pages/home.js';
 import { articlePage, newsPage } from './pages/news.js';
@@ -81,6 +83,21 @@ function featuresMenu(): HTMLElement {
 }
 
 function shell(): HTMLElement {
+  // Log in and Sign up, or the account, kept in step with who's logged in (another tab too).
+  const barActs = h('span.nav-account');
+  const menuActs = h('div.mmenu-acts');
+  const logOut = () => h('button.btn', { type: 'button', on: { click: async () => { await signOut(); toast('Logged out.'); go('/'); } } }, 'Log out');
+  const paintAccount = () => {
+    const me = currentUser();
+    barActs.replaceChildren(...(me
+      ? [h('a.btn.small', { href: '/account', 'data-nav': 'account', 'aria-label': `Your account: ${me.username || me.email}` }, icon('user', 18), h('span.nav-uname', me.username || 'Account'))]
+      : [h('a.btn.small.nav-login', { href: '/login', 'data-nav': 'login' }, 'Log in'), joinButton('.red.small', 'Sign up')]));
+    menuActs.replaceChildren(...(me
+      ? [h('a.btn.red', { href: '/account' }, 'Your account'), h('a.btn', { href: '/activate' }, 'Activate licence'), logOut(), playButton()]
+      : [joinButton('.red', 'Sign up'), h('a.btn', { href: '/login' }, 'Log in'), playButton()]));
+  };
+  paintAccount();
+  authChanged.on(paintAccount);
   const links = [
     h('li', h('a', { href: '/', 'data-nav': 'home' }, 'Home')),
     featuresMenu(),
@@ -90,7 +107,7 @@ function shell(): HTMLElement {
   const nav = h('header.nav', h('div.wrap',
     h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })),
     h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
-    h('div.nav-acts', playButton(true), joinButton('.red.small', 'Join')),
+    h('div.nav-acts', playButton(true), barActs),
     burger,
   ));
 
@@ -99,7 +116,7 @@ function shell(): HTMLElement {
     h('div.mmenu-art', { style: { backgroundImage: streetBg(2) }, 'aria-hidden': 'true' }),
     h('div.mmenu-top', h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })), closeB),
     h('nav', { 'aria-label': 'Main' }, h('ol', NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label, MENU_NOTES[id] ? h('small', MENU_NOTES[id]) : null))))),
-    h('div.mmenu-acts', joinButton(), playButton()),
+    menuActs,
   );
 
   const setMenu = (open: boolean) => {
@@ -155,7 +172,7 @@ function footer(): HTMLElement {
         h('p.muted', 'A street-fighting game set in a British town, made by Cali Labs.')),
       col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The Phone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
-      col('Community', [['Join', '/join'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
+      col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
     h('div.footer-base',
       h('p', `\u00a9 ${new Date().getFullYear()} Cali Labs. Hard Graft is a Cali Labs game. All music original.`),
@@ -195,13 +212,26 @@ function boot(): void {
   route('/radio', 'music', moved('/music'));
   route('/radio/browse/:section', 'music', (p) => moved(p.section === 'favourites' ? '/music/liked' : p.section === 'recent' ? '/music/recent' : p.section === 'yours' ? '/music/library' : '/music')());
   route('/radio/:kind/:id', 'music', (p) => moved(`/music/${p.kind}/${p.id}`)());
-  route('/join', 'community', joinPage);
+  // Accounts. /join was the forum preview's name picker; it lives on under the forum until the forum moves onto
+  // real accounts (docs/PLATFORM_PLAN.md, stage 5), and /join itself now means Sign up.
+  route('/signup', 'account', signUpPage);
+  route('/login', 'account', logInPage);
+  route('/forgot', 'account', forgotPage);
+  route('/reset', 'account', resetPage);
+  route('/account', 'account', accountPage);
+  route('/activate', 'account', activatePage);
+  route('/join', 'account', () => (queueMicrotask(() => go('/signup', true)), signUpPage()));
+  route('/community/join', 'community', joinPage);
   route('/community', 'community', communityPage);
   route('/community/c/:id', 'community', (p) => categoryPage(p.id));
   route('/community/c/:id/new', 'community', (p) => newThreadPage(p.id));
   route('/community/t/:id', 'community', (p) => threadPage(p.id));
   route('/news', 'news', newsPage);
   route('/news/:slug', 'news', (p) => articlePage(p.slug));
+  // An email link brings a session (or an error) in the address; read it, then land on the page that finishes it.
+  initAuth();
+  if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
+  else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
   startRouter(view, notFoundPage);
 }
 

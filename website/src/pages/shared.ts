@@ -1,6 +1,7 @@
-/** Pieces several pages use: PLAY NOW, Join, page headers, the trailer, screenshots, and in-page dialogs. */
+/** Pieces several pages use: PLAY NOW, Sign up, page headers, the trailer, screenshots, and in-page dialogs. */
 import { LAUNCHED, PLAY_URL } from '../config.js';
 import { SCREENSHOTS, TRAILER, type Boss, type Feature } from '../data/content.js';
+import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
 import { fighterImg, streetBg, streetImg } from '../lib/img.js';
 
@@ -16,9 +17,10 @@ export function playButton(compact = false): HTMLElement {
   }, h('span.pn', 'Play now'), h('span.cs', 'Coming soon'));
 }
 
-/** The site's primary action. */
-export function joinButton(cls = '.red', label = 'Join the community'): HTMLElement {
-  return h(`a.btn${cls}`, { href: '/join' }, label);
+/** The site's primary action: Sign up for a free account, or, once you're logged in, your account. */
+export function joinButton(cls = '.red', label = 'Sign up'): HTMLElement {
+  const me = currentUser();
+  return me ? h(`a.btn${cls}`, { href: '/account' }, 'Your account') : h(`a.btn${cls}`, { href: '/signup' }, label);
 }
 
 export function pageHead(title: string, lede: string, street: number, crumbs?: [string, string][]): HTMLElement {

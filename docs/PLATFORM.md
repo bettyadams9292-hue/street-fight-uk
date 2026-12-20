@@ -10,7 +10,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 |---|---|
 | Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
 | Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
-| Sign up, log in, account page, licence activation page | Stage 2 |
+| Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | Stage 3 (the database side is built: the `admin_*` functions) |
 | Store checkout and the Stripe webhook | Stage 4 (the database side is built: orders, events, fulfilment, refunds) |
 | Forum on real accounts | Stage 5 (tables, rules and functions built) |
@@ -27,6 +27,15 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 3. Authentication → Providers → Email: on, with **Confirm email** on (licences and admin rights wait for a verified email).
 4. Authentication → URL configuration: Site URL `https://street-fight-uk.vercel.app` (or the real domain later), plus the redirect URLs stage 2 lists.
 5. Project Settings → API: the project URL and the `anon` key are public and go in the website's config (stage 2). The `service_role` key is secret: it goes only into Vercel's environment variables (Project → Settings → Environment Variables, as `SUPABASE_SERVICE_ROLE_KEY`), never into the repo, the website, the game or a chat.
+
+## Accounts on the website (stage 2)
+
+- **Pages:** `/signup`, `/login`, `/forgot`, `/reset`, `/account`, `/activate` (`website/src/pages/account.ts`). The bar shows Log in and Sign up, or your username once you're logged in; `/join` goes to `/signup`.
+- **Client:** `website/src/lib/auth.ts` calls Supabase Auth (`/auth/v1`) and the database's functions (`/rest/v1/rpc`) with `fetch`. The URL and publishable key are in `website/src/config.ts`: both are public by design. The session is kept in localStorage (`hg.site.auth`) and refreshed before it runs out.
+- **Sign up** checks the username with `check_username`, then signs up with it in the account's metadata (the database checks it again). A licence code typed at sign-up is held for the new account (`claim_licence_at_signup`, migration 8: only an account made in the last 30 minutes whose email isn't verified) and becomes theirs when they verify. A promo code typed at sign-up is kept in the browser and used at their first log-in after verifying.
+- **Email links** come back with the session in the address's fragment; `auth.init` reads it before the router starts and takes it out of the address bar. Verification lands on `/account`, password reset on `/reset`.
+- **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
+- **Not yet:** the forum still uses its browser-only preview identity (stage 5); the game doesn't ask for an account yet (stage 6).
 
 ## Administrators (Decca and leeko)
 

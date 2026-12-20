@@ -24,3 +24,11 @@ export function audioUrl(path: string): string {
 export const SITE_NAME = 'Hard Graft';
 export const STUDIO = 'Cali Labs';
 export const CREATOR = 'Cali Labs';
+
+/**
+ * The Hard Graft accounts backend (Supabase; docs/PLATFORM.md). Both values are public by design: the publishable
+ * key only lets the browser do what the database's Row Level Security and functions allow. The secret service key
+ * never goes in this file or anywhere in the site.
+ */
+export const SUPABASE_URL = 'https://cqctznprjssxkdtbhews.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_Bg7NvAs2VmQa3Fom4EFjCg_gqj-v2RZ';
