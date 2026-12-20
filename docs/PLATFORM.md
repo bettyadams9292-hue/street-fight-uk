@@ -1,0 +1,138 @@
+# The Hard Graft platform: accounts, licences and the backend
+
+The database behind free accounts, paid game licences, the wallet (cash and lives), promo codes, the store and payments, the forum and the admin dashboard. The plan and the audit behind it are in `docs/PLATFORM_PLAN.md`; this file says what's built and how it works.
+
+**Stage 1 (this PR) is the database only.** Nothing on the website or in the game uses it yet. The migrations, their rules and the tests pass on an embedded Postgres, and all seven are applied to the Hard Graft Supabase project (20 Dec 2026), checked there and run past Supabase's security advisor (below).
+
+## What's built, what's waiting, what's to come
+
+| Part | State |
+|---|---|
+| Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
+| Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
+| Sign up, log in, account page, licence activation page | Stage 2 |
+| `/admin` dashboard | Stage 3 (the database side is built: the `admin_*` functions) |
+| Store checkout and the Stripe webhook | Stage 4 (the database side is built: orders, events, fulfilment, refunds) |
+| Forum on real accounts | Stage 5 (tables, rules and functions built) |
+| Game sign-in, `/play` gate, game API | Stage 6 |
+| Cash and lives in gameplay, online saves | Game work, not started: the game still saves in the browser |
+| Real payments | Off. Needs a Stripe account, stage 4, and `payments_enabled` switched on |
+
+## Setting up Supabase (once)
+
+1. Create a project at supabase.com (the free tier is fine to start). Region: London (`eu-west-2`).
+2. Apply the migrations in order. Either:
+   - with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`; or
+   - in the dashboard's SQL editor: paste each file from `supabase/migrations/` in name order and run it.
+3. Authentication → Providers → Email: on, with **Confirm email** on (licences and admin rights wait for a verified email).
+4. Authentication → URL configuration: Site URL `https://street-fight-uk.vercel.app` (or the real domain later), plus the redirect URLs stage 2 lists.
+5. Project Settings → API: the project URL and the `anon` key are public and go in the website's config (stage 2). The `service_role` key is secret: it goes only into Vercel's environment variables (Project → Settings → Environment Variables, as `SUPABASE_SERVICE_ROLE_KEY`), never into the repo, the website, the game or a chat.
+
+## Administrators (Decca and leeko)
+
+No passwords or accounts are made for anyone. Admin rights come from an allow-list of exact email addresses, and only once that email is verified:
+
+1. In the SQL editor, as the project owner:
+   ```sql
+   insert into public.admin_allowlist (email, username) values
+     ('<decca's email, lower case>', 'Decca'),
+     ('<leeko's email, lower case>', 'leeko');
+   ```
+2. Each signs up on the site with that email and that username (`Decca` and `leeko` are reserved names; only the allow-listed email can take them), then clicks the verification link.
+3. The verification makes them admins (`on_email_verified`), and the audit log records `role.bootstrap`.
+
+If an allow-listed person already has a verified account, run `select public.on_email_verified(id, email) from auth.users where email = '<email>';` once.
+
+Nobody can add themselves: the allow-list and `user_roles` can't be read or written through the API, and usernames grant nothing. Admins can appoint moderators and other admins (`admin_set_role`), but can't suspend themselves or remove their own admin role.
+
+## How it's secured
+
+- **Row Level Security on every table.** People read their own rows (profile, wallet, transactions, orders, redemptions); admins read everything through the `admin_*` functions.
+- **Nothing is written directly.** Visitors and members can insert, update or delete in no table, except a member's own `profiles.avatar_url`. Every change goes through a `security definer` function that checks the caller (`auth.uid()`), their role and their account status, does the work in one transaction, and writes the audit log.
+- **Functions are closed by default.** The first migration stops Supabase and Postgres granting new functions to everyone; each function the API may call is granted by name. `tests/platformDb.test.ts` holds the exact list for visitors and for members, so a new one has to be added on purpose.
+- **No asking about other people.** The checks that take an account id (`is_active(uid)`, `has_game_access(uid)` and so on) are internal; the API only has the forms that answer about the caller.
+- **Server-only functions** (`reserve_licence_for_signup`, `create_order`, `fulfil_order`, `fail_order`, `refund_order`, `release_lapsed_reservations`) are granted to `service_role` alone: the server's secret key.
+- **Append-only history.** `audit_logs`, `license_redemptions`, `wallet_transactions`, `promotional_code_redemptions` and `store_transactions` refuse updates and deletes, even from the service role. Licences and orders are never deleted.
+- **Suspended accounts** keep reading but lose game access, can't redeem anything and can't post: every write function checks `is_active`, so the restriction holds however the request is made.
+- **Rate limits.** 10 wrong licence or promo codes an hour per account (`code_attempts`); 10 forum posts per 10 minutes. Supabase Auth has its own limits on sign-up, log-in and password resets (Authentication → Rate Limits).
+
+## Tables
+
+| Table | What's in it |
+|---|---|
+| `profiles` | One per account: username (unique ignoring case, 3–20 letters, digits or `_`), status (`active` or `suspended`), avatar, created and last log-in. No email (that stays in `auth.users`). |
+| `user_roles` | `admin` or `moderator`. No row: an ordinary member. |
+| `admin_allowlist` | The emails allowed to become admins. |
+| `reserved_usernames` | Names nobody can take (admin, staff, hardgraft, calilabs, decca, leeko…). |
+| `audit_logs` | Who did what to whom, before and after, why, when. |
+| `app_settings` | `payments_enabled` (false). |
+| `game_licenses` | Each licence: SHA-256 of its code, its last four characters, status, source, owner, reservation, batch, issuer, order, dates. |
+| `license_redemptions` | Every step of every licence: created, reserved, released, redeemed, revoked. |
+| `code_attempts` | Licence and promo codes typed, right or wrong (no codes kept), for the rate limit. |
+| `wallets` | Cash and lives per account; never below zero. |
+| `wallet_transactions` | Every movement: amount, balance before and after, kind, reason, source, idempotency key, who did it. |
+| `account_rewards` | Unlocks and one-offs that aren't cash or lives. |
+| `promotional_codes`, `promotional_code_redemptions` | Codes and who used them. |
+| `products`, `orders`, `payment_events`, `store_transactions` | The catalogue (all inactive, placeholder prices from `website/src/data/store.ts`; the licence unpriced), orders, every provider event by its id, and what each paid order delivered. |
+| `forum_categories`, `forum_threads`, `forum_posts`, `forum_reactions`, `forum_reports` | The forum's boards (the website's, plus the Owners' Lounge), threads, posts, reactions and reports. |
+
+Views: `profile_cards` (username, avatar, role, joined: what the forum shows) and `forum_post_view` (posts, with deleted and removed text blanked for everyone but staff).
+
+## Licences
+
+- **Codes:** `HG-XXXX-XXXX-XXXX-XXXX`, 16 characters from Crockford's base 32 (no I, L, O or U), 80 bits from `gen_random_bytes`. Typed codes are forgiving: any case, spaces or dashes, and I/L read as 1, O as 0.
+- **Stored:** only `sha256('hardgraft-licence:' || code)` and the last four. The full code is returned once, by `admin_generate_licences` or a guest purchase, and isn't kept anywhere.
+- **States:** available → (reserved) → redeemed → revoked; available or reserved → cancelled; a lapsed reservation → available. A trigger refuses anything else, refuses a change of owner, and refuses deletes, whoever is writing.
+- **One per account:** a unique index on the owner of redeemed licences. A revoked licence no longer counts, so an admin can issue a new one if the revocation was a mistake.
+- **Redeeming** (`redeem_licence(code)`): signed in, active, email verified, no licence already, under the rate limit. One locked row decides it: a second person racing for the same code waits for the first, then finds it gone. Answers say `invalid`, `already_redeemed`, `revoked`, `unavailable`, `already_owned`, `email_not_verified`, `account_restricted` or `rate_limited`, never whose it is.
+- **At sign-up** (`reserve_licence_for_signup`, server only): the account isn't confirmed until its email is, so the code is held for the new account for 24 hours and becomes theirs when they verify. If they never verify, the hold runs out (`release_lapsed_reservations`, or the next person to type it) and the licence was never used up.
+- **Admins** generate 1 to 1,000 complimentary or test licences at a time (`admin_generate_licences`; paid ones come only from verified orders), give an account the game (`admin_issue_licence`, for existing players or prizes), revoke with a reason (`admin_revoke_licence`), search by last four, whole code, owner or status (`admin_find_licences`), and read a licence's history (`admin_licence_history`).
+- **Existing players:** there are no accounts yet, so nobody has been given the game. Anyone who should have it is given it with `admin_issue_licence(user, 'migration', reason)` once they've signed up.
+
+## Wallet
+
+- `wallet_apply` is the only way a balance changes. It locks the wallet, refuses to go below zero, writes the ledger row with the balances before and after, and does nothing the second time it sees the same idempotency key. No API role can call it.
+- Admins adjust with `admin_adjust_wallet(user, 'cash' | 'lives', amount, reason)`: a reason is required, and it's in the ledger and the audit log.
+- Promo codes, purchases and refunds call it with their own keys (`promo:…`, `order:…`, `refund:…`). Game rewards and spending will too, through the stage 6 API, with keys from the game so a retried request can't pay twice.
+- **Not connected to gameplay.** The game's cash is still in the browser save (`save.cash`) and lives don't exist in the game yet.
+
+## Promo codes
+
+- Separate from licences: a promo gives cash, lives, a discount figure or an unlock key, never the game.
+- Admins create and edit with `admin_save_promo` (new codes start switched off), switch on and off with `admin_set_promo_active`, and see redemptions in `promotional_code_redemptions`.
+- `redeem_promo(code)` checks active, start and expiry, the total limit and the per-person limit, all on one locked row, and pays through the wallet.
+- DECCA100 and LEEKO5 from the brief are only examples: no codes exist until an admin makes them.
+
+## Store and payments
+
+- **Off.** `app_settings.payments_enabled` is false, and `create_order` refuses while it is. Stage 4 adds a second switch, `PAYMENTS_ENABLED` in the server's environment.
+- The flow (stage 4): the server's checkout function calls `create_order` (price from `products`, never from the browser), opens a Stripe Checkout session and records it (`attach_checkout_session`). Stripe's webhook, signature checked, calls `fulfil_order` with Stripe's event id. That function records the event once (a replay does nothing), checks the order is pending and the amount matches, marks it paid and delivers: a licence redeemed to the buyer's account, or (bought before signing up) a code for the server to email; cash or lives through the wallet; an unlock. `fail_order` marks failed or expired checkouts; `refund_order` revokes a refunded licence and takes back cash or lives as far as the balance allows, recording any shortfall.
+- A success page in the browser never grants anything: only the webhook does.
+- Orders only move forward (pending → paid → refunded, or pending → failed or cancelled), and only the service role can change them.
+
+## Forum
+
+- Visitors read the public boards. Members who are active and verified post and reply, edit and delete their own posts, react and report. The Owners' Lounge (`owners_only`) is read and written only by accounts that own the game. The staff-only boards (announcements, development updates, patch notes, events, server news) take new threads from moderators and admins only.
+- Moderators and admins pin, lock and remove (`mod_thread`, `mod_remove_post`), each logged. Removed and deleted posts keep their row; their text is blanked for everyone but staff.
+- The website's `CommunityStore` interface (`website/src/community/store.ts`) maps onto these functions in stage 5. The preview's posts lived in each visitor's own browser and aren't moved across.
+
+## Functions the API can call
+
+Visitors: `check_username`, `payments_enabled`, `has_game_access()`, `is_admin()`, `is_staff()`, `can_read_category(board)`, `has_role` (used by `profile_cards`). `is_admin()` and `is_staff()` only answer about the caller, so for a visitor they are always false; the store's and forum's read rules call them (migration 6).
+
+Members, as well: `my_entitlement`, `redeem_licence`, `redeem_promo`, `is_admin()`, `is_active()`, the `forum_*` functions, and the `mod_*` and `admin_*` functions, which refuse anyone who isn't staff or an admin.
+
+## Testing
+
+`npx tsx tests/platformDb.test.ts` (also in `npm test`) builds the whole database in an embedded Postgres ([PGlite](https://pglite.dev), a dev dependency), with a stand-in for Supabase's `auth` schema and its `anon`, `authenticated` and `service_role` roles and default grants, then tries every rule as the caller who'd use it and as one who shouldn't (`tests/platform/db.ts`). No Supabase project or credentials are needed, so it runs in CI.
+
+What it doesn't cover:
+- **Supabase Auth itself** (passwords, email links, sessions): users are made by inserting into `auth.users`, which fires the same triggers. Stage 2 tests the sign-up flow against a real project.
+- **Two requests at once.** PGlite is a single connection, so the race test checks the loser's answer, not true overlap. The guarantee is Postgres's row lock (`select … for update` before the status check) in `redeem_licence`, `reserve_licence_for_signup`, `redeem_promo`, `wallet_apply` and `fulfil_order`.
+- **Applied to the real project** on 20 Dec 2026 with the Supabase connector. Checked there: every table has RLS, visitors can call exactly the 7 functions above and members 33, the API can write no table but a member's own avatar, payments are off, and a visitor reads the store and the boards without errors. That last check found the bug migration 6 fixes; the test now covers it.
+
+## Supabase's advisor (20 Dec 2026)
+
+- **Security, left as designed:** RLS with no policies on `game_licenses`, `admin_allowlist`, `reserved_usernames` and `code_attempts` (closed to the API on purpose); `security definer` functions callable by visitors and members (each checks its caller; the test holds the list); `profile_cards` and `forum_post_view` as security definer views (they show only safe columns and repeat the read rules themselves).
+- **Security, fixed:** search_path pinned on the eight small helpers (migration 7).
+- **Performance, for later:** policies call `auth.uid()` per row (wrap it as `(select auth.uid())` before real traffic); 14 foreign keys without their own index; indexes unused so far (the database is empty).
