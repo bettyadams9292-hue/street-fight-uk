@@ -920,3 +920,6 @@ div.cp-app { cursor: default; }
 .product[data-kind='game'] { --glow: 214, 9, 18; }
 .store-game-acts { width: 100%; }
 .store-game-acts .product-note { margin: 14px 0 0; }
+/* On a phone the Store's cards are a small grid (art, name, price, then the button across the bottom): the game card's
+   button and its line under it take that bottom row together. */
+@media (max-width: 560px) { .store-game-acts { grid-area: buy; } .store-game-acts .product-note { text-align: center !important; } }
