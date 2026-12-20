@@ -2,14 +2,14 @@
 
 The database behind free accounts, paid game licences, the wallet (cash and lives), promo codes, the store and payments, the forum and the admin dashboard. The plan and the audit behind it are in `docs/PLATFORM_PLAN.md`; this file says what's built and how it works.
 
-**Stage 1 (this PR) is the database only.** Nothing on the website or in the game uses it yet, and no Supabase project exists. The migrations, their rules and the tests are complete and pass on an embedded Postgres; they haven't been run on a real Supabase project.
+**Stage 1 (this PR) is the database only.** Nothing on the website or in the game uses it yet. The migrations, their rules and the tests pass on an embedded Postgres, and all seven are applied to the Hard Graft Supabase project (20 Dec 2026), checked there and run past Supabase's security advisor (below).
 
 ## What's built, what's waiting, what's to come
 
 | Part | State |
 |---|---|
-| Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 48 checks) |
-| Supabase project | **Waiting on Leeko**: create one, then apply the migrations (below) |
+| Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
+| Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
 | Sign up, log in, account page, licence activation page | Stage 2 |
 | `/admin` dashboard | Stage 3 (the database side is built: the `admin_*` functions) |
 | Store checkout and the Stripe webhook | Stage 4 (the database side is built: orders, events, fulfilment, refunds) |
@@ -118,7 +118,7 @@ Views: `profile_cards` (username, avatar, role, joined: what the forum shows) an
 
 ## Functions the API can call
 
-Visitors: `check_username`, `payments_enabled`, `has_game_access()`, `is_staff()`, `can_read_category(board)`, `has_role` (used by `profile_cards`).
+Visitors: `check_username`, `payments_enabled`, `has_game_access()`, `is_admin()`, `is_staff()`, `can_read_category(board)`, `has_role` (used by `profile_cards`). `is_admin()` and `is_staff()` only answer about the caller, so for a visitor they are always false; the store's and forum's read rules call them (migration 6).
 
 Members, as well: `my_entitlement`, `redeem_licence`, `redeem_promo`, `is_admin()`, `is_active()`, the `forum_*` functions, and the `mod_*` and `admin_*` functions, which refuse anyone who isn't staff or an admin.
 
@@ -129,4 +129,10 @@ Members, as well: `my_entitlement`, `redeem_licence`, `redeem_promo`, `is_admin(
 What it doesn't cover:
 - **Supabase Auth itself** (passwords, email links, sessions): users are made by inserting into `auth.users`, which fires the same triggers. Stage 2 tests the sign-up flow against a real project.
 - **Two requests at once.** PGlite is a single connection, so the race test checks the loser's answer, not true overlap. The guarantee is Postgres's row lock (`select … for update` before the status check) in `redeem_licence`, `reserve_licence_for_signup`, `redeem_promo`, `wallet_apply` and `fulfil_order`.
-- **The migrations on a real Supabase project**: not run yet, since there isn't one.
+- **Applied to the real project** on 20 Dec 2026 with the Supabase connector. Checked there: every table has RLS, visitors can call exactly the 7 functions above and members 33, the API can write no table but a member's own avatar, payments are off, and a visitor reads the store and the boards without errors. That last check found the bug migration 6 fixes; the test now covers it.
+
+## Supabase's advisor (20 Dec 2026)
+
+- **Security, left as designed:** RLS with no policies on `game_licenses`, `admin_allowlist`, `reserved_usernames` and `code_attempts` (closed to the API on purpose); `security definer` functions callable by visitors and members (each checks its caller; the test holds the list); `profile_cards` and `forum_post_view` as security definer views (they show only safe columns and repeat the read rules themselves).
+- **Security, fixed:** search_path pinned on the eight small helpers (migration 7).
+- **Performance, for later:** policies call `auth.uid()` per row (wrap it as `(select auth.uid())` before real traffic); 14 foreign keys without their own index; indexes unused so far (the database is empty).
