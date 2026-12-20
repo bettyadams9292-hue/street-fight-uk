@@ -205,6 +205,22 @@ await ok('a sign-up that never verifies loses the hold, and the licence was neve
   assert.equal(await db.one(user(ghost), 'select has_game_access()'), false);
 });
 
+await ok('the sign-up page can hold a code for a new, unverified account with the public key only', async () => {
+  const [a, b] = await db.as<{ code: string; license_id: string }>(admin, `select * from admin_generate_licences(2, 'test')`);
+  const nia = await db.signUp('nia@example.test', 'nia', false);
+  const r = await db.one<{ ok: boolean; redeemed: boolean }>(anon, `select claim_licence_at_signup($1, $2)`, [nia, a.code]);
+  assert.deepEqual([r.ok, r.redeemed], [true, false]);
+  assert.equal(await db.one(user(nia), 'select has_game_access()'), false);
+  await db.verify(nia);
+  assert.equal(await db.one(user(nia), 'select has_game_access()'), true);
+  // Verified, or made more than 30 minutes ago: too late for this route (a signed-in user uses redeem_licence).
+  assert.equal((await db.one<{ error: string }>(anon, `select claim_licence_at_signup($1, $2)`, [bob, b.code])).error, 'too_late');
+  const old = await db.signUp('old@example.test', 'oldtimer', false);
+  await db.sql(`update profiles set created_at = now() - interval '31 minutes' where id = $1`, [old]);
+  assert.equal((await db.one<{ error: string }>(anon, `select claim_licence_at_signup($1, $2)`, [old, b.code])).error, 'too_late');
+  assert.equal((await db.as(anon, `select 1 from license_redemptions`).catch(() => [])).length, 0);
+});
+
 await ok('an admin can give an existing player the game, once, with a reason, and it is logged', async () => {
   const hal = await db.signUp('hal@example.test', 'hal');
   assert.ok(await db.fails(admin, `select admin_issue_licence($1, 'complimentary', '')`, [hal]));
@@ -460,7 +476,7 @@ console.log('what the API can reach');
 
 // Every function visitors and members may call, by name. A new one has to be added here on purpose: anything
 // that takes another account's id, moves a balance or settles an order must never appear.
-const ANON_FNS = ['can_read_category(text)', 'check_username(text)', 'has_game_access()', 'has_role(uuid, text)',
+const ANON_FNS = ['can_read_category(text)', 'claim_licence_at_signup(uuid, text)', 'check_username(text)', 'has_game_access()', 'has_role(uuid, text)',
   'is_admin()', 'is_staff()', 'payments_enabled()'];
 const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
   'forum_create_thread(text, text, text)', 'forum_delete_post(uuid)', 'forum_edit_post(uuid, text)', 'forum_react(uuid, text)',

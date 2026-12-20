@@ -14,6 +14,7 @@ The official site: the game, Hard Graft Online, Spliffify (the music), Cartoons,
 | Cartoons (`/cartoons`) | **Working** | DopeTV, an old-telly programme guide: eight channels with Leeko's DopeTV logos (`static/img/brand/dopetv-*`). 1 DopeTV (Series 1 in order), 2 Cartoons (mixed), 3 Music (every Spliffify song, played through the site's player with the cover on the telly), 4 Crime 24/7, 5 Sport (off air), 6 Movie Channel, 7 Gaming, 8 Reality. A CRT telly plays what you tune to, joining it where the "broadcast" has got to; Box Sets plays any episode from the start. All ten Series 1 episodes play from YouTube (`website/src/data/cartoons.ts`: ids, titles; each is down as 1 minute until the real lengths are put in). |
 | Music library (Liked Songs, follows, recently played, your playlists) | **Working, this browser only** | Kept in localStorage. Syncing across devices needs accounts (below). |
 | Music catalogue | **Working, built from the game** | `scripts/build.mjs` reads `src/radio/library.ts` and `audio.generated.ts`, so a song added to the game is on the site at the next build. |
+| Accounts | **Working** | Sign up (`/signup`), Log in, forgotten and new password, Your account (`/account`) and Activate licence (`/activate`), on the Supabase backend (`docs/PLATFORM.md`). `src/lib/auth.ts` talks to Supabase's REST endpoints directly, so the site still has no runtime packages. Free accounts get the site and the community; a licence unlocks the game. |
 | Community forum | **Preview** | Every screen works (feed with unread markers, boards sidebar, threads, replies, quote, edit and delete your own posts, formatting with preview, drafts kept while you write, reactions, sorting, search, reporting), but posts stay in the visitor's own browser. The official posts are real. Moderation tools are built but only show for moderator and admin roles, and a preview account is always an ordinary member. |
 | Store | **Laid out, closed** | Packs and placeholder prices in `website/src/data/store.ts`. `SALES_OPEN` is false: no payment details are taken and nothing is charged. |
 | Trailer, screenshots | **Placeholders** | Marked slots in `content.ts` (`TRAILER`, `SCREENSHOTS`). Add a file path and the page shows it. |
@@ -46,7 +47,7 @@ Nothing to set up: the game's Vercel project picks up the root `vercel.json` whe
 
 - `static/img/` holds responsive copies of Leeko's art (streets at 640, 1024 and 1672 px, fighters at 700 and 1200 px high, the Cali Labs logo, and 128 px cover thumbnails). They're made by `node scripts/make-images.mjs` (needs `sharp`) and committed, so the build never needs it. Rerun it when the art changes.
 - `website/DESIGN.md` records the design system (palette rules, type, layout, components, do's and don'ts), and `website/PRODUCT.md` the product facts it serves. Read both before changing the look.
-- Joining the Community is the site's primary action: the red Join button in the navigation, the hero, the red community band and `/join`.
+- Signing up is the site's primary action: the red Sign up button in the navigation, the hero and the community band (`joinButton` in `pages/shared.ts`, which shows Your account once you're logged in). `/join` goes to `/signup`; the forum preview's own name picker is at `/community/join` until the forum moves onto real accounts.
 
 ## Everyday changes
 
