@@ -6,23 +6,23 @@ import type { Page } from '../lib/router.js';
 import { joinButton, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
 
 const SYSTEMS: { title: string; body: string }[] = [
-  { title: 'Fighting styles', body: 'Cousin Mo teaches you the basics. After that it\u2019s pads with a coach at the gyms, and the heavy bag and speed ball at home. Good timing scores. Mashing doesn\u2019t.' },
-  { title: 'A crew', body: 'Hire fighters from the Firm at the pub. They walk with you, fight beside you and will pay your bail if it comes to it, at a price.' },
-  { title: 'Money', body: 'Cash in your pocket can be taken off you. The tin at home is safe. The bank account moves only at a branch counter or a cash machine.' },
-  { title: 'Home', body: 'A house to furnish, a basement for the grow, a garage for the car and a radio tuned to CaliLabs FM.' },
-  { title: 'Getting about', body: 'Walk, run, drive your own car, book a Duber or take the Brack Metro. Cross a street on foot and you might get jumped.' },
-  { title: 'The Arches', body: 'The fight club under Kane\u2019s Boxing. Six on the ladder, one fight a night, and Iron Mick Doherty holding the belt.' },
+  { title: 'Learn to fight properly', body: 'Mo teaches you the basics, then it\u2019s up to you. Work the pads with a coach at the gyms, or put the hours in on the heavy bag and speed ball at home. Get your timing right and you\u2019ll feel the difference.' },
+  { title: 'Bring a crew', body: 'Hire fighters from the Firm down at the pub. They\u2019ll walk the streets with you, fight at your side and even pay your bail if you get into trouble. They\u2019ll want it back, mind.' },
+  { title: 'Look after your money', body: 'Cash in your pocket can be stolen, so don\u2019t carry more than you need. The tin at home is safe, and your bank account is there for the rest, at any branch or cash machine in town.' },
+  { title: 'A place to call home', body: 'Start with a house to furnish your way, with a garage for your car and a radio tuned to CaliLabs FM. Earn enough and there are bigger places to buy, all the way up to a mansion.' },
+  { title: 'Getting about', body: 'Walk it, run it, drive your own car, book a Duber or ride the Brack Metro under the town. Just watch yourself on foot: you never know who\u2019s waiting round the next corner.' },
+  { title: 'The Arches', body: 'Under Kane\u2019s Boxing there\u2019s a fight club with six fighters on the ladder and one fight a night. Make it to the top and the champion, Iron Mick Doherty, will be waiting for you with the belt.' },
 ];
 
 export function gamePage(): Page {
   const shots = screenshots();
   const el = h('div',
-    pageHead('The Game', 'A street-fighting game set in a modern British town, made by Cali Labs.', 1),
+    pageHead('The Game', 'An open-world street fighter set in a modern British town, from Cali Labs.', 1),
     h('section.sec', h('div.wrap.split',
       h('div',
         h('h2.h-sec', 'Start with nothing'),
-        h('p.lede', { style: { marginTop: '24px' } }, 'Make your fighter, wake up on Tanner Road Estate and learn to fight from your cousin. The rest of the town opens a district at a time.'),
-        h('p.muted', 'Twenty districts run along the main road from the estate to Hale House, with ten side streets off it and more towns out east. Each has its own fights, shops, stashes and somebody in charge.'),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Build your fighter, wake up on Tanner Road Estate and learn to throw a punch from your cousin Mo. From there the town opens up one district at a time, and each one is tougher than the last.'),
+        h('p.muted', 'Twenty districts run along the main road from the estate to Hale House, with ten side streets branching off and more towns further out. Each one has its own fights, shops, hidden stashes and a boss who isn\u2019t going to step aside for you.'),
         h('div.controls-row', { style: { marginTop: '28px' } }, joinButton(), playButton())),
       h('div.lineup', { 'aria-hidden': 'true', style: { height: 'clamp(340px, 40vw, 560px)' } }, [1, 3, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 16vw'))),
     )),
@@ -33,10 +33,10 @@ export function gamePage(): Page {
       h('ul.plays', FEATURES.concat(SYSTEMS).map((f) => h('li', h('h3', f.title), h('p', f.body)))),
     )),
     h('section.sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap.bosses',
-      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who runs the town'), h('p.muted', { style: { marginTop: '18px' } }, 'The story goes through them. Each one you beat opens more of the map, another Metro station and better stock in the shops.')),
+      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who runs the town'), h('p.muted', { style: { marginTop: '18px' } }, 'The story runs straight through them. Beat each boss to open up more of the town, another Metro station and better gear in every shop.')),
       h('ul.boss-list', BOSSES.map((b) => h('li', h('b', b.name), h('span', b.where)))),
     )),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
   );
-  return { el, meta: { title: 'The Game', description: 'Hard Graft is a street-fighting game set in a modern British town: twenty districts, eight bosses, a Metro, a fight club and a crew of your own.', image: '/img/street-1-1672.webp' } };
+  return { el, meta: { title: 'The Game', description: 'Hard Graft is an open-world street fighter set in a modern British town, with twenty districts, eight bosses, a Metro, a fight club and a crew of your own.', image: '/img/street-1-1672.webp' } };
 }

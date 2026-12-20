@@ -17,7 +17,7 @@ export function homePage(): Page {
   const el = h('div.home', hero(disposers), intro(), town(), fighters(), plays(), online(), radio(), cartoons(), join(), news(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Hard Graft is a street-fighting game set in a British town, by Cali Labs. Start on Tanner Road Estate with nothing and work your way up. Play it in your browser.' },
+    meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play it in your browser.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -46,7 +46,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Earn every street.'),
-      h('p.hero-text', 'A street-fighting game set in a British town. You start on Tanner Road Estate with no money and no name, and work your way up a district at a time.'),
+      h('p.hero-text', 'Welcome to Tanner Road. You\u2019ve got no money, no name and a cousin who\u2019s promised to teach you how to throw a punch. Everything else in this town, you\u2019ll have to earn.'),
       h('div.hero-ctas', joinButton(), playButton()),
       h('div.hero-links',
         h('a', { href: '#town' }, icon('arrowDown', 18), 'See the town'),
@@ -58,15 +58,15 @@ function hero(disposers: (() => void)[]): HTMLElement {
 
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
-    h('p', 'Twenty districts along one main road, ten side streets off it, a Metro underneath and a radio station on every phone. You start at the bottom of all of it.'),
-    h('p.muted', 'How you get up is your business. Fight, pull pints, run jobs for the wrong people or buy into a launderette. Each district keeps track of what you did there.'),
+    h('p', 'One main road. Twenty districts. Somebody in charge of every one of them.'),
+    h('p.muted', 'Hard Graft is an open-world street fighter set in a British town that never sits still. Fight your way up, make your money however you like, and watch the town change its mind about you as you go. It all runs in your browser, on your phone or your computer.'),
   ));
 }
 
 /** The town: each district a full-width picture with its name. */
 function town(): HTMLElement {
   return h('section.town', { id: 'town', 'aria-labelledby': 'town-title' },
-    h('div.town-intro', h('div.wrap', h('h2.h-sec', { id: 'town-title' }, 'The town'))),
+    h('div.town-intro', h('div.wrap', h('h2.h-sec', { id: 'town-title' }, 'Welcome to the town'))),
     PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } },
       streetImg(p.art, ''),
       h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
@@ -77,8 +77,8 @@ function fighters(): HTMLElement {
   return h('section.sec.crew-sec', { 'aria-labelledby': 'crew-title' }, h('div.wrap.crew-grid',
     h('div',
       h('h2.h-sec', { id: 'crew-title' }, 'Build your fighter'),
-      h('p.lede', { style: { marginTop: '24px' } }, 'Pick the face, the build, the hair and the clothes, add ink and jewellery, then let Cousin Mo teach you to throw a punch.'),
-      h('p.muted', 'After that it\u2019s training: pads at the gyms and the heavy bag at home. Hire a crew from the pub, and dress properly, because kit and jewellery change your stats.'),
+      h('p.lede', { style: { marginTop: '24px' } }, 'Choose your face, your build, your hair and your clothes, then finish the look with tattoos and a bit of jewellery. Your cousin Mo will teach you the basics. The rest is down to you.'),
+      h('p.muted', 'Train at the town\u2019s gyms and on the heavy bag at home to get faster and stronger. Hire a crew from the pub to watch your back. And dress well, because the right clothes and jewellery give you a real edge in a fight.'),
       h('a.textbtn', { href: '/game' }, 'More about the game')),
     h('div.lineup', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 14vw'))),
   ));
@@ -89,7 +89,7 @@ function plays(): HTMLElement {
     h('h2.h-sec', { id: 'plays-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
     h('ul.plays', FEATURES.map((f) => h('li', h('h3', f.title), h('p', f.body)))),
     h('div.bosses', { style: { marginTop: 'var(--sec)' } },
-      h('div', h('h2.h-sub', 'Who runs the town'), h('p.muted', { style: { marginTop: '16px' } }, 'Each district answers to somebody. Beat them and the next part of town opens, along with its Metro station and better stock in the shops.')),
+      h('div', h('h2.h-sub', 'Who runs the town'), h('p.muted', { style: { marginTop: '16px' } }, 'Every district has a boss, and every boss is standing in your way. Take one down and that part of town is yours to explore, with a new Metro station and better gear in the shops.')),
       h('ul.boss-list', BOSSES.map((b) => h('li', h('b', b.name), h('span', b.where))))),
   ));
 }
@@ -101,9 +101,9 @@ function online(): HTMLElement {
     fighterImg(3, '40vw', { class: 'fig', 'aria-hidden': 'true' }),
     h('div.wrap',
       h('span.stamp', 'Coming soon'),
-      h('h2', { id: 'online-title' }, 'Online is next'),
-      h('p.lede', 'We\u2019re working on an online mode, where the fighter you made in the story walks into a shared town with other players. It isn\u2019t playable yet.'),
-      h('div.online-actions', h('a.btn', { href: '/online' }, 'Read the plans')),
+      h('h2', { id: 'online-title' }, 'Online is coming'),
+      h('p.lede', 'We\u2019re building an online mode where the fighter from your story walks into a shared town full of real players. It isn\u2019t ready yet, but you can follow along as it comes together.'),
+      h('div.online-actions', h('a.btn', { href: '/online' }, 'See what\u2019s planned')),
     ),
   );
 }
@@ -119,7 +119,7 @@ function radio(): HTMLElement {
           h('img', { src: lead.art, alt: '', width: 512, height: 512, loading: 'lazy' }), h('span.go', icon('play', 30))),
         h('p.cover-cap', h('b', lead.title), `${lead.artist}. Out ${lead.released ? fmtDate(lead.released) : 'now'} on CaliLabs FM.`)) : null,
       h('div',
-        h('p.lede', { style: { marginBottom: '28px' } }, 'Every song from the game, free to stream on Spliffify. No adverts and no sign-up.'),
+        h('p.lede', { style: { marginBottom: '28px' } }, 'Every song from Hard Graft, free to stream on Spliffify. Grime, UK rap and plenty more, with no adverts and no sign-up.'),
         trackList(fresh.slice(1, 7), 'Latest releases'),
       ),
     ),
@@ -131,7 +131,7 @@ function cartoons(): HTMLElement {
     h('div.sec-head', h('h2.h-sec', { id: 'cartoons-title' }, 'Cartoons'), h('a.textbtn', { href: '/cartoons' }, 'Open the guide')),
     h('a.cartoon-teaser', { href: '/cartoons' },
       h('span.ct-tv', { 'aria-hidden': 'true' }, h('span.ct-screen', h('img', { src: '/img/brand/dopetv-2-480.webp', alt: '', loading: 'lazy' }), h('b', '2'))),
-      h('span.ct-text', h('b', 'Series 1 is out'), h('span', 'All ten episodes, from Di Fish to Di Scotland, on eight DopeTV channels that run all day. Tune in, or start from episode one.')))));
+      h('span.ct-text', h('b', 'Series 1 is out now'), h('span', 'Ten short episodes from the world of Hard Graft, from Di Fish to Di Scotland, playing all day across eight DopeTV channels. Tune in to whatever\u2019s on, or start from episode one.')))));
 }
 
 function join(): HTMLElement {
@@ -139,7 +139,7 @@ function join(): HTMLElement {
   return h('section.sec.join-band', { 'aria-labelledby': 'join-title' }, h('div.wrap.join-grid',
     h('div',
       h('h2', { id: 'join-title' }, 'Join the community'),
-      h('p.lede', 'Tell us what works, what\u2019s broken and what the game is missing. Players, listeners and the people making it, on one forum.'),
+      h('p.lede', 'This is where players, listeners and the team behind the game get together. Tell us what you love, what\u2019s broken and what you\u2019d like to see next. We\u2019re reading.'),
       h('div.controls-row', joinButton('.light'), h('a.btn', { href: '/community' }, 'Have a look first'))),
     h('ul.join-boards', GROUPS.slice(0, 4).map((g) => {
       const n = threads.filter((t) => g.categories.some((c) => c.id === t.category)).length;
@@ -170,7 +170,7 @@ function final(): HTMLElement {
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
       h('span.stamp', 'Playable now'),
-      h('p.lede', 'It runs in your browser, on a phone or a computer. We\u2019re still building it, so it changes most weeks.'),
+      h('p.lede', 'No download and nothing to install. Hard Graft runs right in your browser on your phone or computer, and there\u2019s something new in it most weeks.'),
       h('div.acts', playButton(), joinButton('', 'Join the community')),
     ),
   );
