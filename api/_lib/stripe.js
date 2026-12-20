@@ -4,6 +4,28 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
+ * Stripe's tax code for what we sell. The account uses Managed Payments (Stripe is the seller of record and handles
+ * VAT), which refuses a line item without an eligible code. Chosen by the owner (20 Dec 2026): Video Games, streamed,
+ * non-subscription, limited rights, for the licence and the cash and lives packs alike.
+ */
+export const TAX_CODE = 'txcd_10201003';
+
+const TITLES = {
+  'game-licence': 'Hard Graft: the full game',
+  'cash-10k': 'Hard Graft: Pocket money (in-game cash)',
+  'cash-50k': 'Hard Graft: A good week (in-game cash)',
+  'cash-150k': 'Hard Graft: Cash in hand (in-game cash)',
+  'cash-500k': 'Hard Graft: The big earner (in-game cash)',
+  'lives-1': 'Hard Graft: One more go (1 life)',
+  'lives-5': 'Hard Graft: Five lives',
+  'lives-12': 'Hard Graft: Twelve lives',
+};
+/** What the buyer sees on Stripe's page and their receipt. */
+export const productTitle = (id) => TITLES[id] ?? `Hard Graft: ${id}`;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
  * Is this webhook really from Stripe? Stripe signs `${timestamp}.${raw body}` with the endpoint's secret
  * (HMAC-SHA256) and sends `Stripe-Signature: t=…,v1=…[,v1=…]`. Rejects anything older than `tolerance` seconds,
  * so a captured request can't be replayed later.
@@ -34,11 +56,11 @@ export function planEvent(event) {
       if (o.payment_status !== 'paid') return { action: 'wait', reason: 'payment not complete yet' };
     // falls through: paid at once
     case 'checkout.session.async_payment_succeeded':
-      if (!o.metadata?.order_id) return { action: 'ignore', reason: 'no order on the session' };
+      if (!UUID.test(o.metadata?.order_id ?? '')) return { action: 'ignore', reason: 'no order on the session' };
       return { action: 'fulfil', orderId: o.metadata.order_id, amount: o.amount_total, paymentRef: o.payment_intent ?? o.id };
     case 'checkout.session.expired':
     case 'checkout.session.async_payment_failed':
-      if (!o.metadata?.order_id) return { action: 'ignore', reason: 'no order on the session' };
+      if (!UUID.test(o.metadata?.order_id ?? '')) return { action: 'ignore', reason: 'no order on the session' };
       return { action: 'fail', orderId: o.metadata.order_id, reason: event.type };
     case 'charge.refunded':
       if (!o.refunded) return { action: 'ignore', reason: 'partial refund: handle by hand' };
