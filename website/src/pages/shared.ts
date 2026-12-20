@@ -37,7 +37,13 @@ export function pageHead(title: string, lede: string, street: number, crumbs?: [
 /** The trailer: plays when there's a file, otherwise says plainly it isn't out yet. */
 export function trailerBlock(): HTMLElement {
   if (TRAILER.src) {
-    return h('div.trailer', h('video', { src: TRAILER.src, controls: true, preload: 'none', playsinline: true, style: { width: '100%', height: '100%' } }));
+    // Plays once on its own when the page opens. Browsers only start video by itself with the sound off, so it
+    // starts muted; the controls are there to turn it up. No loop.
+    const v = h('video', { src: TRAILER.src, poster: TRAILER.still, controls: true, autoplay: true, muted: true, playsinline: true, preload: 'auto', 'aria-label': 'Hard Graft trailer', style: { width: '100%', height: '100%' } }) as HTMLVideoElement;
+    v.muted = true;
+    v.loop = false;
+    void v.play().catch(() => {});
+    return h('div.trailer', v);
   }
   return h('div.trailer',
     streetImg(TRAILER.poster, '', '(max-width: 1100px) 100vw, 1100px'),

@@ -21,7 +21,7 @@ export interface MediaSlot {
   alt: string;
 }
 
-export const TRAILER: { src: string | null; poster: number } = { src: null, poster: 1 };
+export const TRAILER: { src: string | null; poster: number; still?: string } = { src: '/video/hard-graft-trailer.mp4', poster: 1, still: '/video/hard-graft-trailer.jpg' };
 
 export const SCREENSHOTS: MediaSlot[] = [
   { id: 'shot-high-street', label: 'The High Street at night', src: null, alt: 'Gameplay on the High Street at night' },
