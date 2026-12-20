@@ -12,6 +12,7 @@ import { cartoonsPage } from './pages/cartoons.js';
 import { musicPage } from './pages/music.js';
 import { storePage } from './pages/store.js';
 import { townPage } from './pages/town.js';
+import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
 import { joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
@@ -21,6 +22,7 @@ const NAV: [string, string, string][] = [
   ['home', 'Home', '/'],
   ['game', 'The Game', '/game'],
   ['town', 'The Town', '/town'],
+  ['phone', 'The Phone', '/phone'],
   ['wiki', 'GraftWiki', '/wiki'],
   ['music', 'Spliffify', '/music'],
   ['cartoons', 'Cartoons', '/cartoons'],
@@ -30,7 +32,7 @@ const NAV: [string, string, string][] = [
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'What it is', town: 'The map', wiki: 'How to play', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
+  game: 'What it is', town: 'The map', phone: 'Every app', wiki: 'How to play', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
 };
 
 function shell(): HTMLElement {
@@ -102,7 +104,7 @@ function footer(): HTMLElement {
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
         h('p.muted', 'A street-fighting game set in a British town, made by Cali Labs.')),
-      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The Phone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Join', '/join'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
@@ -128,6 +130,7 @@ function boot(): void {
   route('/online', 'game', onlinePage);
   route('/town', 'town', townPage);
   route('/map', 'town', () => (queueMicrotask(() => go('/town', true)), townPage()));
+  route('/phone', 'phone', phonePage);
   route('/wiki', 'wiki', wikiPage);
   route('/wiki/:id', 'wiki', (p) => wikiArticlePage(p.id));
   route('/store', 'store', storePage);

@@ -133,10 +133,9 @@ function phone(): HTMLElement {
   return h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
     h('div',
       h('h2.h-sec', { id: 'phone-title' }, 'Your life is on your phone'),
-      h('p.lede', { style: { marginTop: '24px' } }, 'Your fighter carries a CaliPhone, and it runs everything: maps and taxis, your bank, your jobs, your crew, the radio and a browser full of the town\u2019s own websites.'),
-      h('p.muted', 'Go on, have a play with it. Every app here is in the game.'),
-      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn', { href: '/wiki' }, 'Read GraftWiki'))),
-    phoneShowcase(),
+      h('p.lede', { style: { marginTop: '24px' } }, 'Your fighter carries a CaliPhone, and it runs everything: maps and cabs, your bank, your jobs, your crew, Spliffify for your music and a browser full of the town\u2019s own websites.'),
+      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn.red', { href: '/phone' }, 'See every app'))),
+    h('a.cp-link', { href: '/phone', 'aria-label': 'See every app on the CaliPhone' }, phoneShowcase()),
   ));
 }
 

@@ -807,3 +807,32 @@ kbd { display: inline-block; padding: 5px 10px; background: #222; border: 1px so
 @media (prefers-reduced-motion: reduce) { .cp-page { animation: none; } }
 @media (max-width: 860px) { .phone-grid { grid-template-columns: 1fr; } }
 @media (max-width: 400px) { .cp-phone { width: 300px; height: 600px; } .cp-grid { gap: 14px 4px; } .cp-icon { width: 50px; height: 50px; } .cp-icon img { width: 38px; height: 38px; } }
+
+/* ---- The CaliPhone: dock, still version, its own page ---- */
+.cp-grid { flex: 1 1 auto; min-height: 0; align-content: start; }
+.cp-dock { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 10px 12px; padding: 12px 8px; border-radius: 26px; background: rgba(40,40,44,.55); backdrop-filter: blur(12px); }
+.cp-dock .cp-app > span:last-child { display: none; }
+div.cp-app { cursor: default; }
+.cp-link { display: block; text-decoration: none; justify-self: center; }
+.cp-link:hover .cp-phone { box-shadow: 0 0 0 2px #4a4a4f, 0 40px 80px rgba(0,0,0,.6), 0 0 70px rgba(214,9,18,.3); }
+.cp-link:focus-visible { outline: 3px solid var(--red, #d60912); outline-offset: 8px; border-radius: 50px; }
+.pa-uses { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 20px; }
+.pa-uses li { display: flex; gap: 16px; align-items: flex-start; }
+.pa-uses b { display: block; font: 800 20px/1.1 var(--display); text-transform: uppercase; color: #fff; }
+.pa-uses p { margin: 6px 0 0; color: var(--bone-2); line-height: 1.5; }
+.pa-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(214,9,18,.14); color: #ff5a5f; }
+.pa-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 48px; margin-top: 48px; align-items: start; }
+.pa-group h3 { margin: 0; font: 800 26px/1 var(--display); text-transform: uppercase; color: #fff; }
+.pa-group > p { margin: 10px 0 18px; line-height: 1.5; }
+.pa-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pa-row { display: flex; gap: 14px; align-items: center; width: 100%; padding: 10px; border: 0; border-radius: 14px; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.pa-row:hover { background: rgba(255,255,255,.05); }
+.pa-row:focus-visible { outline: 2px solid #ff5a5f; outline-offset: 0; }
+.pa-row .cp-icon { width: 48px; height: 48px; border-radius: 13px; flex: none; }
+.pa-row .cp-icon img { width: 34px; height: 34px; }
+.pa-text b { display: flex; gap: 10px; align-items: baseline; font: 700 17px/1.2 var(--body); color: #fff; }
+.pa-text b small { font: 600 11px/1 var(--body); color: #30d96a; }
+.pa-text > span { display: block; margin-top: 3px; font-size: 14px; color: var(--bone-2); line-height: 1.4; }
+.pa-spliff-in { display: grid; grid-template-columns: auto minmax(0, 62ch); gap: 40px; align-items: center; }
+.pa-spliff-in img { width: 96px; height: 96px; border-radius: 22px; }
+@media (max-width: 600px) { .pa-spliff-in { grid-template-columns: 1fr; gap: 20px; } .pa-groups { grid-template-columns: 1fr; } }

@@ -66,10 +66,10 @@ export const APPS: readonly AppInfo[] = [
     does: ['Police, locals and gang heat in every district', 'Your name, district by district', 'Favours from a friendly copper'],
   },
   {
-    id: 'radio', name: 'CaliLabs FM', icon: 'calilabs_fm', dev: 'CaliLabs', category: 'Music', sizeMb: 312, rating: 4.8, ratings: '930K',
-    tagline: 'The station live, and your own music.',
-    about: 'CaliLabs FM live with Kilowatt on the mic, and every track on demand. Wear CaliPods to listen anywhere.',
-    does: ['The station live, wherever it’s got to', 'Every song on demand', 'Favourites, shuffle and repeat'],
+    id: 'radio', name: 'Spliffify', icon: 'spliffify', dev: 'Spliffify', category: 'Music', sizeMb: 312, rating: 4.8, ratings: '930K',
+    tagline: 'Your music, and CaliLabs FM live.',
+    about: 'Every track on demand, and the CaliLabs FM radio station live inside it with Kilowatt on the mic. Wear CaliPods to listen anywhere.',
+    does: ['CaliLabs FM live, wherever it’s got to', 'Every song on demand', 'Favourites, shuffle and repeat'],
   },
   {
     id: 'house', name: 'CaliHome', icon: 'house', dev: 'CaliLabs', category: 'Lifestyle', sizeMb: 141, rating: 4.2, ratings: '77K',
