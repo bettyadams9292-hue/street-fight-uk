@@ -22,7 +22,7 @@ const NAV: [string, string, string][] = [
   ['home', 'Home', '/'],
   ['game', 'The Game', '/game'],
   ['town', 'The Town', '/town'],
-  ['phone', 'The Phone', '/phone'],
+  ['phone', 'The CaliPhone', '/phone'],
   ['wiki', 'GraftWiki', '/wiki'],
   ['music', 'Spliffify', '/music'],
   ['cartoons', 'Cartoons', '/cartoons'],
@@ -35,8 +35,57 @@ const MENU_NOTES: Record<string, string> = {
   game: 'What it is', town: 'The map', phone: 'Every app', wiki: 'How to play', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
 };
 
+/** The bar's Features menu: everything about the game itself, under one button. */
+const FEATURES: [string, string, string, string][] = [
+  ['game', 'The Game', '/game', 'What Hard Graft is and how it plays'],
+  ['town', 'The Town', '/town', 'The map of Brack, district by district'],
+  ['phone', 'The CaliPhone', '/phone', 'Your phone and every app on it'],
+  ['wiki', 'GraftWiki', '/wiki', 'How to play, from the first punch'],
+];
+const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
+
+function featuresMenu(): HTMLElement {
+  const btn = h('button.nav-feat', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'feat-menu' }, 'Features', icon('chevronDown', 16));
+  const panel = h('div.feat-menu', { id: 'feat-menu', hidden: true },
+    h('ul', FEATURES.map(([id, label, href, note]) => h('li', h('a', { href, 'data-nav': id }, h('b', label), h('span', note))))));
+  const li = h('li.nav-drop', btn, panel);
+  const set = (open: boolean) => {
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    li.classList.toggle('open', open);
+  };
+  // A mouse can open it by hovering; touch and keys use the button. A click just after the hover opened it keeps it
+  // open rather than shutting it again.
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  let t = 0, hoverOpenedAt = -1e9;
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    set(!open || performance.now() - hoverOpenedAt < 600);
+  });
+  li.addEventListener('mouseenter', () => {
+    if (!hover.matches) return;
+    clearTimeout(t);
+    if (btn.getAttribute('aria-expanded') !== 'true') hoverOpenedAt = performance.now();
+    set(true);
+  });
+  li.addEventListener('mouseleave', () => hover.matches && (t = window.setTimeout(() => set(false), 160)));
+  panel.addEventListener('click', (e) => (e.target as Element).closest('a') && set(false));
+  li.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) { set(false); btn.focus(); }
+    if (e.key === 'ArrowDown' && document.activeElement === btn) { e.preventDefault(); set(true); panel.querySelector('a')?.focus(); }
+  });
+  li.addEventListener('focusout', (e) => !li.contains(e.relatedTarget as Node) && set(false));
+  document.addEventListener('click', (e) => !li.contains(e.target as Node) && set(false));
+  onNavigate((_, current) => btn.classList.toggle('current', IN_FEATURES.has(current)));
+  return li;
+}
+
 function shell(): HTMLElement {
-  const links = NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label)));
+  const links = [
+    h('li', h('a', { href: '/', 'data-nav': 'home' }, 'Home')),
+    featuresMenu(),
+    ...NAV.filter(([id]) => id !== 'home' && !IN_FEATURES.has(id)).map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label))),
+  ];
   const burger = h('button.icon-btn.nav-burger', { type: 'button', 'aria-label': 'Open the menu', 'aria-expanded': 'false', 'aria-controls': 'mmenu' }, icon('menu', 28));
   const nav = h('header.nav', h('div.wrap',
     h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })),
@@ -75,7 +124,7 @@ function shell(): HTMLElement {
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) (e.preventDefault(), f[0].focus());
     }
   });
-  matchMedia('(min-width: 1241px)').addEventListener('change', (m) => m.matches && setMenu(false));
+  matchMedia('(min-width: 1100px)').addEventListener('change', (m) => m.matches && setMenu(false));
 
   // Over the home hero the bar is clear; once you scroll it goes solid.
   const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
