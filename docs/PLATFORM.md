@@ -13,7 +13,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
-| Forum on real accounts | Stage 5 (tables, rules and functions built) |
+| Forum on real accounts | **Built** (stage 5): `website/src/community/live.ts`, switched on by `FORUM_LIVE` in `website/src/config.ts` |
 | Game sign-in, `/play` gate, game API | Stage 6 |
 | Cash and lives in gameplay, online saves | Game work, not started: the game still saves in the browser |
 | Real payments | **Off.** Needs a Stripe account, Vercel environment variables and both switches on (Turning payments on, below) |
@@ -35,7 +35,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 - **Sign up** checks the username with `check_username`, then signs up with it in the account's metadata (the database checks it again). A licence code typed at sign-up is held for the new account (`claim_licence_at_signup`, migration 8: only an account made in the last 30 minutes whose email isn't verified) and becomes theirs when they verify. A promo code typed at sign-up is kept in the browser and used at their first log-in after verifying.
 - **Email links** come back with the session in the address's fragment; `auth.init` reads it before the router starts and takes it out of the address bar. Verification lands on `/account`, password reset on `/reset`.
 - **Needed in Supabase** (Authentication → URL Configuration): Site URL `https://street-fight-uk.vercel.app`, and Redirect URLs `https://street-fight-uk.vercel.app/**` plus `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments. Without these, email links go to the Site URL's home page and the session is lost.
-- **Not yet:** the forum still uses its browser-only preview identity (stage 5); the game doesn't ask for an account yet (stage 6).
+- **Not yet:** the game doesn't ask for an account yet (stage 6).
 
 ## The admin dashboard (stage 3)
 
@@ -147,7 +147,10 @@ Views: `profile_cards` (username, avatar, role, joined: what the forum shows) an
 
 - Visitors read the public boards. Members who are active and verified post and reply, edit and delete their own posts, react and report. The Owners' Lounge (`owners_only`) is read and written only by accounts that own the game. The staff-only boards (announcements, development updates, patch notes, events, server news) take new threads from moderators and admins only.
 - Moderators and admins pin, lock and remove (`mod_thread`, `mod_remove_post`), each logged. Removed and deleted posts keep their row; their text is blanked for everyone but staff.
-- The website's `CommunityStore` interface (`website/src/community/store.ts`) maps onto these functions in stage 5. The preview's posts lived in each visitor's own browser and aren't moved across.
+- **On the website (stage 5).** `LiveStore` (`website/src/community/live.ts`) is the forum on these tables. It reads `forum_threads`, `forum_post_view`, `forum_reactions` and `profile_cards` with the visitor's own session, so Row Level Security decides what they see, and every write is one of the functions above; it decides nothing itself. Lists come from what's been fetched so far and refresh in the background (`changed` redraws the page); a board fetches its latest 60 threads with their posts. The database's refusals are said in plain words (`forumMessage`): verify your email, suspended, too many posts, staff-only board, locked thread.
+- Signing in is the account log-in (`/login?next=` back to the page); `/join` goes to `/signup`. Unverified and suspended accounts read and are told why they can't post. The Owners' Lounge shows only to owners and staff. The welcome, rules and news threads are written in the site (`seed(true)`) and locked.
+- `FORUM_LIVE = false` puts back the in-browser preview (nothing leaves the device). The preview's old posts aren't moved across.
+- **Later:** once boards run to thousands of posts, a summary view (first and last post, counts) should replace the posts in the list fetch.
 
 ## Functions the API can call
 
