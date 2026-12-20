@@ -1,12 +1,16 @@
 /**
- * The Community's data layer. The pages only talk to the `CommunityStore` interface; today it's backed by
- * `PreviewStore`, which keeps everything in this browser so the forum can be tried before accounts exist.
- * Swapping in a real backend (docs/WEBSITE.md, Community) means writing one class with the same methods.
+ * The Community's data layer. The pages only talk to the `CommunityStore` interface. Two stores sit behind it:
+ * `LiveStore` (community/live.ts), the forum on the Hard Graft accounts in Supabase (docs/PLATFORM.md, Forum), and
+ * `PreviewStore` below, which keeps everything in this browser and is used only when the site has no accounts
+ * backend (FORUM_LIVE off in config.ts).
  *
+ * Reads are instant from what's been fetched so far, and `changed` fires when more arrives; writes return promises.
  * Roles are enforced by the backend, never by hiding buttons: the UI only hides what a role can't do.
  */
+import { FORUM_LIVE } from '../config.js';
 import { ARTICLES } from '../data/content.js';
 import { Emitter, load, save } from '../lib/store.js';
+import { LiveStore } from './live.js';
 
 export type Role = 'member' | 'moderator' | 'admin' | 'official';
 
@@ -17,6 +21,9 @@ export interface User {
   joined: number;
   /** One of the avatar swatches, picked from the name. */
   avatar: number;
+  /** Your own account only (live forum): whether you own the game, and why you can't post if you can't. */
+  ownsGame?: boolean;
+  blocked?: string;
 }
 
 export interface Post {
@@ -42,6 +49,8 @@ export interface Thread {
   locked: boolean;
   posts: Post[];
   views: number;
+  /** Taken down by a moderator (only staff see these). */
+  removed?: boolean;
 }
 
 export type Reaction = 'respect' | 'laugh' | 'fire';
@@ -58,6 +67,8 @@ export interface Category {
   group: string;
   /** Only staff can start threads here. */
   staffOnly?: boolean;
+  /** Read and written only by accounts that own the game (the live forum only). */
+  ownersOnly?: boolean;
 }
 
 export const GROUPS: { name: string; categories: Category[] }[] = [
@@ -65,6 +76,7 @@ export const GROUPS: { name: string; categories: Category[] }[] = [
     { id: 'general', name: 'General Discussion', about: 'Anything Hard Graft that doesn\u2019t fit anywhere else.', group: 'General' },
     { id: 'introductions', name: 'Introductions', about: 'New here? Say who you are and what you play.', group: 'General' },
     { id: 'chat', name: 'Community Chat', about: 'Off-topic, music, football, whatever.', group: 'General' },
+    ...(FORUM_LIVE ? [{ id: 'owners', name: 'Owners\u2019 Lounge', about: 'For players who own the game.', group: 'General', ownersOnly: true }] : []),
   ] },
   { name: 'Game Discussion', categories: [
     { id: 'gameplay', name: 'Gameplay Discussion', about: 'Fights, styles, bosses and the way you play.', group: 'Game Discussion' },
@@ -106,26 +118,35 @@ export interface CommunityStore {
   readonly live: boolean;
   readonly changed: Emitter<void>;
   me(): User | null;
+  /** Preview only: pick a name. The live forum signs in with a Hard Graft account (/login). */
   signIn(name: string): User;
   signOut(): void;
+  /** What's known so far; the live store fetches more in the background and fires `changed`. */
   threads(categoryId: string | null, sort: Sort, query?: string): Thread[];
   thread(id: string): Thread | undefined;
-  createThread(categoryId: string, title: string, body: string): Thread;
-  reply(threadId: string, body: string): Post;
-  react(threadId: string, postId: string, r: Reaction): void;
-  report(threadId: string, postId: string, reason: string): void;
+  /** Still fetching this thread (live), so a page can wait rather than say it doesn't exist. */
+  loading(id: string): boolean;
+  /** Why the last fetch failed, if it did. */
+  readonly problem: string | null;
+  createThread(categoryId: string, title: string, body: string): Promise<Thread>;
+  reply(threadId: string, body: string): Promise<Post>;
+  react(threadId: string, postId: string, r: Reaction): Promise<void>;
+  report(threadId: string, postId: string, reason: string): Promise<void>;
   /** Your own posts only. */
-  editPost(threadId: string, postId: string, body: string): void;
-  deletePost(threadId: string, postId: string): void;
+  editPost(threadId: string, postId: string, body: string): Promise<void>;
+  deletePost(threadId: string, postId: string): Promise<void>;
   /** Staff only. */
-  setPinned(threadId: string, on: boolean): void;
-  setLocked(threadId: string, on: boolean): void;
-  removePost(threadId: string, postId: string): void;
+  setPinned(threadId: string, on: boolean): Promise<void>;
+  setLocked(threadId: string, on: boolean): Promise<void>;
+  removePost(threadId: string, postId: string): Promise<void>;
   reports(): { threadId: string; postId: string; reason: string; at: number }[];
 }
 
 export const canModerate = (u: User | null): boolean => !!u && (u.role === 'moderator' || u.role === 'admin');
-export const canPostIn = (u: User | null, c: Category): boolean => !!u && (!c.staffOnly || u.role !== 'member');
+export const canPostIn = (u: User | null, c: Category): boolean =>
+  !!u && !u.blocked && (!c.staffOnly || u.role !== 'member') && (!c.ownersOnly || !!u.ownsGame || canModerate(u));
+/** Boards you can see: the Owners' Lounge only if you own the game (or are staff). */
+export const canRead = (u: User | null, c: Category): boolean => !c.ownersOnly || !!u?.ownsGame || canModerate(u);
 
 export function validName(name: string): string | null {
   const n = name.trim();
@@ -135,25 +156,40 @@ export function validName(name: string): string | null {
   return null;
 }
 
-const avatarFor = (name: string) => [...name].reduce((s, c) => s + c.charCodeAt(0), 0) % 6;
-const empty = (): Record<Reaction, string[]> => ({ respect: [], laugh: [], fire: [] });
+export const avatarFor = (name: string) => [...name].reduce((s, c) => s + c.charCodeAt(0), 0) % 6;
+export const empty = (): Record<Reaction, string[]> => ({ respect: [], laugh: [], fire: [] });
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const TEAM: User = { id: 'team', name: 'Hard Graft', role: 'official', joined: Date.parse('2026-11-12'), avatar: 0 };
 
-/** The official posts every visitor sees: real announcements, never made-up members. */
-function seed(): Thread[] {
+const PREVIEW_RULES = 'The forum is in preview: accounts aren\u2019t live yet, so anything you post stays in your own browser and nobody else can see it. When accounts go live, posting will need a sign-in and threads will be shared.';
+const LIVE_RULES = 'Posting needs a free Hard Graft account with a verified email. The Owners\u2019 Lounge is for players who own the game. Moderators can pin, lock and remove posts, and anyone can report a post with the flag under it.';
+
+/** Sorts a list of threads the way every board does: pinned first, then by the chosen order. */
+export function sortThreads(list: Thread[], sort: Sort, query = ''): Thread[] {
+  const q = query.trim().toLowerCase();
+  if (q) list = list.filter((t) => t.title.toLowerCase().includes(q) || t.posts.some((p) => !p.removed && !p.deleted && p.body.toLowerCase().includes(q)));
+  const score = (t: Thread) => t.posts.reduce((s, p) => s + Object.values(p.reactions).reduce((a, r) => a + r.length, 0), 0) + t.posts.length;
+  const by = sort === 'new' ? (t: Thread) => t.created : sort === 'top' ? score : (t: Thread) => t.lastActive;
+  return [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || by(b) - by(a));
+}
+
+/**
+ * The official posts every visitor sees: real announcements, never made-up members. On the live forum they're
+ * read-only (locked): replies go in the forum's own threads.
+ */
+export function seed(live = false): Thread[] {
   const at = (d: string) => Date.parse(d + 'T12:00:00');
   const welcome: Thread = {
     id: 'welcome', category: 'general', title: 'Read this first: how the Community works', author: TEAM,
     created: at('2026-12-19'), lastActive: at('2026-12-19'), pinned: true, locked: true, views: 0,
     posts: [{ id: 'welcome-1', author: TEAM, created: at('2026-12-19'), reactions: empty(), body:
-      'Welcome to the Hard Graft Community.\n\nThe rules are short. Talk about the game and each other\u2019s ideas, not each other. No hate, no threats, no doxxing, no spam. Keep spoilers out of thread titles. Bug reports go in Bug Reports with your device and browser.\n\nThe forum is in preview: accounts aren\u2019t live yet, so anything you post stays in your own browser and nobody else can see it. When accounts go live, posting will need a sign-in and threads will be shared.' }],
+      'Welcome to the Hard Graft Community.\n\nThe rules are short. Talk about the game and each other\u2019s ideas, not each other. No hate, no threats, no doxxing, no spam. Keep spoilers out of thread titles. Bug reports go in Bug Reports with your device and browser.\n\n' + (live ? LIVE_RULES : PREVIEW_RULES) }],
   };
   const fromNews = ARTICLES.filter((a) => a.slug !== 'the-website-is-here').map<Thread>((a) => ({
     id: 'news-' + a.slug,
     category: a.category === 'Development diary' ? 'dev-updates' : a.category === 'Patch notes' ? 'patch-notes' : 'announcements',
-    title: a.title, author: TEAM, created: at(a.date), lastActive: at(a.date), pinned: false, locked: false, views: 0,
+    title: a.title, author: TEAM, created: at(a.date), lastActive: at(a.date), pinned: false, locked: live, views: 0,
     posts: [{ id: a.slug + '-1', author: TEAM, created: at(a.date), reactions: empty(), body: a.body.join('\n\n') + `\n\nFull post: /news/${a.slug}` }],
   }));
   return [welcome, ...fromNews];
@@ -198,20 +234,21 @@ class PreviewStore implements CommunityStore {
     return [...merged, ...this.mine];
   }
 
+  readonly problem = null;
+
   threads(categoryId: string | null, sort: Sort, query = ''): Thread[] {
-    const q = query.trim().toLowerCase();
-    let list = this.all().filter((t) => !categoryId || t.category === categoryId);
-    if (q) list = list.filter((t) => t.title.toLowerCase().includes(q) || t.posts.some((p) => !p.removed && !p.deleted && p.body.toLowerCase().includes(q)));
-    const score = (t: Thread) => t.posts.reduce((s, p) => s + Object.values(p.reactions).reduce((a, r) => a + r.length, 0), 0) + t.posts.length;
-    const by = sort === 'new' ? (t: Thread) => t.created : sort === 'top' ? score : (t: Thread) => t.lastActive;
-    return list.sort((a, b) => Number(b.pinned) - Number(a.pinned) || by(b) - by(a));
+    return sortThreads(this.all().filter((t) => !categoryId || t.category === categoryId), sort, query);
   }
 
   thread(id: string) {
     return this.all().find((t) => t.id === id);
   }
 
-  createThread(categoryId: string, title: string, body: string): Thread {
+  loading(): boolean {
+    return false;
+  }
+
+  async createThread(categoryId: string, title: string, body: string): Promise<Thread> {
     const u = this.need();
     const c = category(categoryId);
     if (!c || !canPostIn(u, c)) throw new Error('You can\u2019t start a thread here.');
@@ -223,7 +260,7 @@ class PreviewStore implements CommunityStore {
     return t;
   }
 
-  reply(threadId: string, body: string): Post {
+  async reply(threadId: string, body: string): Promise<Post> {
     const u = this.need();
     const t = this.thread(threadId);
     if (!t) throw new Error('That thread has gone.');
@@ -240,7 +277,7 @@ class PreviewStore implements CommunityStore {
     return p;
   }
 
-  react(threadId: string, postId: string, r: Reaction): void {
+  async react(threadId: string, postId: string, r: Reaction): Promise<void> {
     const u = this.need();
     const t = this.thread(threadId);
     const p = t?.posts.find((x) => x.id === postId);
@@ -259,7 +296,7 @@ class PreviewStore implements CommunityStore {
     this.persist();
   }
 
-  report(threadId: string, postId: string, reason: string): void {
+  async report(threadId: string, postId: string, reason: string): Promise<void> {
     this.need();
     this.flagged.push({ threadId, postId, reason: reason.slice(0, 500), at: Date.now() });
     save('forum.reports', this.flagged);
@@ -274,7 +311,7 @@ class PreviewStore implements CommunityStore {
     return p;
   }
 
-  editPost(threadId: string, postId: string, body: string): void {
+  async editPost(threadId: string, postId: string, body: string): Promise<void> {
     const p = this.ownPost(threadId, postId);
     if (body.trim().length < 2) throw new Error('Write something first.');
     p.body = body.trim().slice(0, 10000);
@@ -282,7 +319,7 @@ class PreviewStore implements CommunityStore {
     this.persist();
   }
 
-  deletePost(threadId: string, postId: string): void {
+  async deletePost(threadId: string, postId: string): Promise<void> {
     const p = this.ownPost(threadId, postId);
     const own = this.mine.find((m) => m.id === threadId);
     // Deleting the opening post of your own thread with no replies takes the whole thread.
@@ -291,21 +328,21 @@ class PreviewStore implements CommunityStore {
     this.persist();
   }
 
-  setPinned(threadId: string, on: boolean) {
+  async setPinned(threadId: string, on: boolean): Promise<void> {
     this.staff();
     const t = this.mine.find((m) => m.id === threadId);
     if (t) t.pinned = on;
     this.persist();
   }
 
-  setLocked(threadId: string, on: boolean) {
+  async setLocked(threadId: string, on: boolean): Promise<void> {
     this.staff();
     const t = this.mine.find((m) => m.id === threadId);
     if (t) t.locked = on;
     this.persist();
   }
 
-  removePost(threadId: string, postId: string) {
+  async removePost(threadId: string, postId: string): Promise<void> {
     this.staff();
     const p = this.mine.find((m) => m.id === threadId)?.posts.find((x) => x.id === postId);
     if (p) p.removed = true;
@@ -333,4 +370,4 @@ class PreviewStore implements CommunityStore {
   }
 }
 
-export const community: CommunityStore = new PreviewStore();
+export const community: CommunityStore = FORUM_LIVE ? new LiveStore() : new PreviewStore();
