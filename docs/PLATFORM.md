@@ -9,7 +9,7 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 | Part | State |
 |---|---|
 | Database schema, Row Level Security, all the functions below | **Built and tested** (`supabase/migrations`, `tests/platformDb.test.ts`, 49 checks) |
-| Supabase project | **Created; migrations 1–7 applied** (20 Dec 2026). Still to do in the dashboard: Confirm email on, and the admin allow-list |
+| Supabase project | **Created; migrations 1–8 applied** (20 Dec 2026). **Migration 10 (`20261220001000_admin_access.sql`) is merged but not applied yet**: apply it in the SQL editor (CLAUDE.md, Supabase: database changes waiting). Still to do in the dashboard: Confirm email on, and the admin allow-list |
 | Sign up, log in, forgotten password, account page, licence activation | **Built** (stage 2): `website/src/pages/account.ts`, `website/src/lib/auth.ts`. Needs Confirm email on and the redirect URLs set in Supabase (below) |
 | `/admin` dashboard | **Built** (stage 3): `website/src/pages/admin.ts` |
 | Store checkout and the Stripe webhook | **Built** (stage 4): `api/checkout.js`, `api/stripe-webhook.js`, the Store page. Off until payments are switched on |
