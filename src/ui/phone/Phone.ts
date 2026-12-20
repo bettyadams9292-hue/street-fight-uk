@@ -323,19 +323,19 @@ export class Phone {
   nav(a: 'up' | 'down' | 'left' | 'right' | 'confirm'): boolean {
     if (!this.openNow || this.app === 'embed') return false;
     const all = Array.from(this.screen.querySelectorAll<HTMLElement>('button, a[href], input, [tabindex="0"]')).filter((e) => {
-      if ((e as HTMLButtonElement).disabled) return false;
+      if ((e as HTMLButtonElement).disabled || e.closest('[inert]')) return false;
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     });
     if (!all.length) return false;
     const cur = this.picked && this.picked.isConnected && all.includes(this.picked) ? this.picked : null;
     if (a === 'confirm') {
-      if (!cur) return this.pick(all.find((e) => e.classList.contains('ph-app')) ?? all[0]), true;
+      if (!cur) return this.pick((all.find((e) => e.classList.contains('rd-nohp-close')) ?? all.find((e) => e.classList.contains('ph-app')) ?? all[0])), true;
       if (cur instanceof HTMLInputElement) cur.focus();
       else cur.click();
       return true;
     }
-    if (!cur) return this.pick(all.find((e) => e.classList.contains('ph-app')) ?? all[0]), true;
+    if (!cur) return this.pick((all.find((e) => e.classList.contains('rd-nohp-close')) ?? all.find((e) => e.classList.contains('ph-app')) ?? all[0])), true;
     this.pick(nearest(all, cur, a) ?? cur);
     return true;
   }
@@ -463,15 +463,15 @@ export class Phone {
     const y = body?.scrollTop ?? 0;
     const view = h(
       'div',
-      { class: 'ph-appview view-radio' },
+      { class: 'ph-appview view-radio view-spliffify' },
       h('div', { class: 'ph-bar' },
         h('button', { class: 'ph-back', 'aria-label': 'Back', onclick: () => this.go('home') }, h('img', { src: ICON('arrow_left'), alt: '' })),
-        h('b', { text: 'Spliffify' }),
+        h('b', { class: 'sp-title' }, h('img', { src: ICON('spliffify'), alt: '' }), 'Spliffify'),
       ),
       h('div', { class: 'ph-body rd-body' }, radioApp(this.d.radio(), this.radioState, () => {
         this.d.sound('tap');
         this.renderRadio();
-      }, () => this.d.saved())),
+      }, () => this.d.saved(), () => this.go('home'))),
     );
     this.screen.replaceChildren(view);
     this.screen.dataset.app = 'radio';
