@@ -58,7 +58,7 @@ Nothing to set up: the game's Vercel project picks up the root `vercel.json` whe
 
 ## The backend (needs Leeko's approval before anything is set up)
 
-Nothing below exists yet, and nothing has been signed up for. Each part plugs in behind an interface that's already there. Prices quoted are approximate: check them before deciding.
+Stage 1 of this is now built: the database (accounts, licences, wallet, promo codes, orders, forum, admin), in `supabase/migrations/`, described in `docs/PLATFORM.md`. No Supabase project exists yet and the site doesn't use it. The rest of this section is the original outline; prices quoted are approximate.
 
 **Accounts and profiles.** Sign-in (email link, Google, Apple, Discord), usernames, avatars and roles (member, moderator, admin, official), set on the server only. A suggested fit is Supabase (Postgres, auth, storage and row-level security in one). The free tier covers early traffic; the paid tier is about $25 a month. Firebase or Clerk would also work.
 
