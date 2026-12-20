@@ -10,11 +10,11 @@ import type { Page } from '../lib/router.js';
 import { latest } from '../radio/catalogue.js';
 import { player } from '../radio/player.js';
 import { spliffLogo, trackList } from '../radio/ui.js';
-import { joinButton, playButton } from './shared.js';
+import { bossGrid, featureGrid, joinButton, playButton } from './shared.js';
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), town(), fighters(), plays(), online(), radio(), cartoons(), join(), news(), final());
+  const el = h('div.home', hero(disposers), intro(), town(), bosses(), fighters(), plays(), online(), radio(), cartoons(), join(), news(), final());
   return {
     el,
     meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play it in your browser.' },
@@ -84,13 +84,22 @@ function fighters(): HTMLElement {
   ));
 }
 
+function bosses(): HTMLElement {
+  return h('section.sec.boss-sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
+    h('div.sec-head',
+      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Meet the people who run it'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Every district answers to somebody, and every one of them is standing in your way. Beat a boss and their part of town opens up, with a new Metro station and better gear in the shops.'))),
+    bossGrid(BOSSES),
+  ));
+}
+
 function plays(): HTMLElement {
   return h('section.sec', { 'aria-labelledby': 'plays-title' }, h('div.wrap',
-    h('h2.h-sec', { id: 'plays-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
-    h('ul.plays', FEATURES.map((f) => h('li', h('h3', f.title), h('p', f.body)))),
-    h('div.bosses', { style: { marginTop: 'var(--sec)' } },
-      h('div', h('h2.h-sub', 'Who runs the town'), h('p.muted', { style: { marginTop: '16px' } }, 'Every district has a boss, and every boss is standing in your way. Take one down and that part of town is yours to explore, with a new Metro station and better gear in the shops.')),
-      h('ul.boss-list', BOSSES.map((b) => h('li', h('b', b.name), h('span', b.where))))),
+    h('div.sec-head', h('div',
+      h('h2.h-sec', { id: 'plays-title' }, 'How it plays'),
+      h('p.lede', { style: { marginTop: '20px' } }, 'Fight, earn, explore and build a name for yourself. Here\u2019s what a day in town looks like.')),
+      h('a.textbtn', { href: '/game' }, 'More about the game')),
+    featureGrid(FEATURES),
   ));
 }
 
@@ -109,7 +118,7 @@ function online(): HTMLElement {
 }
 
 function radio(): HTMLElement {
-  const fresh = latest().filter((t) => t.playable);
+  const fresh = latest().filter((t) => t.playable && !t.explicit);
   const lead = fresh[0];
   return h('section.sec', { 'aria-labelledby': 'radio-title' }, h('div.wrap',
     h('div.sec-head', h('h2', { id: 'radio-title' }, h('a.sp-home-logo', { href: '/music' }, spliffLogo(300))), h('a.textbtn', { href: '/music' }, 'Open Spliffify')),

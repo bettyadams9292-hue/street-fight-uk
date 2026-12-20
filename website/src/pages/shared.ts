@@ -1,8 +1,8 @@
 /** Pieces several pages use: PLAY NOW, Join, page headers, the trailer, screenshots, and in-page dialogs. */
 import { LAUNCHED, PLAY_URL } from '../config.js';
-import { SCREENSHOTS, TRAILER } from '../data/content.js';
+import { SCREENSHOTS, TRAILER, type Boss, type Feature } from '../data/content.js';
 import { h, icon, toast } from '../lib/dom.js';
-import { streetBg, streetImg } from '../lib/img.js';
+import { fighterImg, streetBg, streetImg } from '../lib/img.js';
 
 /**
  * PLAY NOW. Until launch it's a button that says COMING SOON and does nothing but say so; it can't reach the
@@ -114,4 +114,24 @@ export function confirmBox(title: string, text: string, action: string): Promise
     document.body.append(dlg);
     dlg.showModal();
   });
+}
+
+/** The bosses as cards: each one's district painted behind them, the boss a silhouette lit red, one line about them. */
+export function bossGrid(list: Boss[]): HTMLElement {
+  return h('div.boss-wrap', h('ul.boss-cards', list.map((b, i) => h('li.boss-card',
+    h('div.bc-art', { 'aria-hidden': 'true' }, streetImg(b.art, '', '(max-width: 760px) 80vw, 25vw')),
+    fighterImg((i % 5) + 1, '(max-width: 760px) 50vw, 14vw', { class: 'bc-fig', 'aria-hidden': 'true' }),
+    h('div.bc-text',
+      h('p.bc-where', icon('mapPin', 16), b.where),
+      h('h3', b.name),
+      h('p.bc-line', b.line))))),
+    h('p.rail-hint', { 'aria-hidden': 'true' }, icon('back', 16), `Swipe to meet all ${list.length}`));
+}
+
+/** Features as cards, each with its icon in a lit ring. */
+export function featureGrid(list: Feature[]): HTMLElement {
+  return h('ul.feature-cards', list.map((f) => h('li.feature-card',
+    h('span.fc-icon', { 'aria-hidden': 'true' }, icon(f.icon ?? 'check', 26)),
+    h('h3', f.title),
+    h('p', f.body))));
 }

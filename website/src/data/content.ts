@@ -49,31 +49,38 @@ export const PLACES: Place[] = [
 export interface Feature {
   title: string;
   body: string;
+  /** An icon name from lib/dom.ts. */
+  icon?: string;
 }
 
 export const FEATURES: Feature[] = [
-  { title: "Every hit lands", body: "The fighting is built from real motion capture, so every punch, kick, grab and finisher has proper weight behind it. Time your attacks and they flow into combos. Mash the buttons and you\u2019ll flail about and leave yourself wide open. And when things get desperate, there are 36 weapons to pick up and swing or throw." },
-  { title: "A town that keeps its own time", body: "The clock starts at eight on Monday morning and never stops. Shops open and close, the street lamps come on at dusk, the streets go quiet late at night and fill right back up on payday Friday. There\u2019s always something going on." },
-  { title: "Make your money your way", body: "Pull pints behind the bar, take on jobs from five local contacts, run your own chippy or car wash, or climb the ladder at the Arches fight club for a \u00a33,000 title belt. How you get rich is up to you." },
-  { title: "People remember you", body: "Every district makes up its own mind about you. Win them over and doors start opening and prices come down. Get on their wrong side and you\u2019ll feel it every time you walk into a shop." },
-  { title: "Trouble follows you", body: "The police, the locals and the gangs are all watching what you get up to. Push your luck and you could be arrested and spending a night in the cells. Push it too far and the whole town comes looking for you." },
-  { title: "Your phone does it all", body: "Maps, taxis, your bank, the radio and a browser full of the town\u2019s own websites, all in your pocket. Download more apps as you go and set it up the way you like." },
+  { title: "Every hit lands", icon: "fist", body: "The fighting is built from real motion capture, so every punch, kick, grab and finisher has proper weight behind it. Time your attacks and they flow into combos. Mash the buttons and you\u2019ll flail about and leave yourself wide open. And when things get desperate, there are 36 weapons to pick up and swing or throw." },
+  { title: "A town that keeps its own time", icon: "clock", body: "The clock starts at eight on Monday morning and never stops. Shops open and close, the street lamps come on at dusk, the streets go quiet late at night and fill right back up on payday Friday. There\u2019s always something going on." },
+  { title: "Make your money your way", icon: "coins", body: "Pull pints behind the bar, take on jobs from five local contacts, run your own chippy or car wash, or climb the ladder at the Arches fight club for a \u00a33,000 title belt. How you get rich is up to you." },
+  { title: "People remember you", icon: "people", body: "Every district makes up its own mind about you. Win them over and doors start opening and prices come down. Get on their wrong side and you\u2019ll feel it every time you walk into a shop." },
+  { title: "Trouble follows you", icon: "siren", body: "The police, the locals and the gangs are all watching what you get up to. Push your luck and you could be arrested and spending a night in the cells. Push it too far and the whole town comes looking for you." },
+  { title: "Your phone does it all", icon: "phone", body: "Maps, taxis, your bank, the radio and a browser full of the town\u2019s own websites, all in your pocket. Download more apps as you go and set it up the way you like." },
 ];
 
 export interface Boss {
   name: string;
+  /** The district they hold. */
   where: string;
+  /** One line about them. */
+  line: string;
+  /** Which street painting sits behind their card (1–4). */
+  art: number;
 }
 
 export const BOSSES: Boss[] = [
-  { name: "Sully", where: "Runs the fights at the Arches" },
-  { name: "The Gaffer", where: "Holds Tanner Road and the High Street" },
-  { name: "The Ratcatcher", where: "Owns Market Square" },
-  { name: "Big Lenny", where: "Controls the Canal Docks" },
-  { name: "Dean Pryce", where: "Runs the Riverside Centre" },
-  { name: "Simone", where: "Rules the Neon Mile" },
-  { name: "Big Dunc", where: "Waits for you at Hale House" },
-  { name: "The Underground King", where: "Lives down on the Deep Line" },
+  { name: "Sully", where: "The Arches", art: 2, line: "Sully runs the fight card in the cellar under Kane\u2019s Boxing. Put him down and the pit is yours to fight in." },
+  { name: "The Gaffer", where: "Tanner Road and the High Street", art: 1, line: "He\u2019s held the estate and the High Street for years, and he isn\u2019t about to share them with a new face." },
+  { name: "The Ratcatcher", where: "Market Square", art: 2, line: "Nothing moves through the market without the Ratcatcher hearing about it first." },
+  { name: "Big Lenny", where: "Canal Docks", art: 4, line: "Everything that comes in on the water goes past Big Lenny. He\u2019ll want to know who you are, and he won\u2019t like the answer." },
+  { name: "Dean Pryce", where: "The Riverside Centre", art: 3, line: "The shopping centre looks respectable from the outside. Dean Pryce makes sure it stays that way, whatever it takes." },
+  { name: "Simone", where: "The Neon Mile", art: 3, line: "The clubs, the casino and the bright lights all belong to Simone. On the Neon Mile, her word is final." },
+  { name: "Big Dunc", where: "Hale House", art: 1, line: "Behind the gates of Hale House, Big Dunc waits for anyone who\u2019s made it this far. Not many have." },
+  { name: "The Underground King", where: "The Deep Line", art: 4, line: "Somebody has been running things from the dark at the end of the Metro line. You\u2019ll have to go down there to find out who." },
 ];
 
 export const ONLINE_FEATURES: Feature[] = [

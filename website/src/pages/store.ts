@@ -1,8 +1,9 @@
 /** The Store: in-game £ and lives. Laid out and priced, but nothing is sold until checkout is built. */
 import { gbp, inGame, PRODUCTS, SALES_OPEN, type Product } from '../data/store.js';
-import { h, toast } from '../lib/dom.js';
+import { h, icon, toast } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
 import { pageHead } from './shared.js';
+import { bundleArt } from './storeArt.js';
 
 export function storePage(): Page {
   const cash = PRODUCTS.filter((p) => p.kind === 'cash');
@@ -22,13 +23,13 @@ export function storePage(): Page {
       h('ul.store-grid.lives', lives.map(card)),
     )),
     h('section.sec', { 'aria-labelledby': 'terms-title' }, h('div.wrap',
-      h('h2.h-sub', { id: 'terms-title', style: { marginBottom: '24px' } }, 'Before you buy'),
+      h('h2.h-sub', { id: 'terms-title', style: { marginBottom: '28px' } }, 'Good to know'),
       h('ul.terms',
-        h('li', h('b', 'Prices are in pounds sterling and include VAT.')),
-        h('li', h('b', 'In-game cash and lives only work in Hard Graft.'), ' They aren\u2019t real money and can\u2019t be swapped back, sold or moved to another account.'),
-        h('li', h('b', 'Under 18?'), ' Ask a parent or guardian before you buy anything.'),
-        h('li', h('b', 'Something gone wrong with an order?'), ' Once the Store is open, post in Bug Reports and we\u2019ll sort it out.'),
-        h('li', h('b', 'You don\u2019t have to buy anything.'), ' Everything in the story can be earned by playing.'),
+        h('li', icon('tag', 22), h('div', h('b', 'Prices include VAT'), h('span', 'Everything is in pounds sterling, with VAT already added.'))),
+        h('li', icon('lock', 22), h('div', h('b', 'Only for Hard Graft'), h('span', 'In-game cash and lives aren\u2019t real money. They can\u2019t be swapped back, sold or moved to another account.'))),
+        h('li', icon('user', 22), h('div', h('b', 'Under 18?'), h('span', 'Ask a parent or guardian before you buy anything.'))),
+        h('li', icon('fist', 22), h('div', h('b', 'Always optional'), h('span', 'Everything in the story can be earned by playing. You never have to buy a thing.'))),
+        h('li', icon('chat', 22), h('div', h('b', 'Need a hand?'), h('span', 'Once the Store is open, post in Bug Reports and we\u2019ll sort it out.'))),
       ),
     )),
   );
@@ -43,6 +44,7 @@ function card(p: Product): HTMLElement {
     : h('button.btn.store-buy', { type: 'button', 'aria-disabled': 'true', 'aria-label': `${p.name}, ${gbp(p.pricePence)}: coming soon`, on: { click: () => toast('The Store opens with player accounts. Nothing has been charged.') } }, 'Coming soon');
   return h(`li.product${p.highlight ? '.is-pick' : ''}`, { 'data-kind': p.kind },
     p.highlight ? h('span.product-pick', 'Our pick') : null,
+    bundleArt(p.id),
     h('h3', p.name),
     h('p.product-amount', h('b', big), h('span', unit)),
     p.bonus ? h('p.product-bonus', `+ ${inGame(p.bonus)} extra`) : null,
