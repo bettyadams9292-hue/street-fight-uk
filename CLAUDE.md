@@ -1,6 +1,6 @@
 # Street Fight UK: notes for Claude
 
-Read this first. Two people work on this repo, each with their own Claude: Leeko (the owner) and his friend. Keep this file up to date: add a line to the work log whenever a PR is merged.
+Read this first, then do the **FIRST PRIORITY** checklist below before anything else. Two people work on this repo, each with their own Claude: Leeko (the owner) and his friend. Keep this file up to date: add a line to the work log whenever a PR is merged.
 
 ## How we work
 
@@ -11,19 +11,24 @@ Read this first. Two people work on this repo, each with their own Claude: Leeko
 - **Credits.** Third-party CC BY assets must be credited in the folder's CREDITS/SOURCES file. Art the owner made or supplied needs no licence. The owner has chosen to keep the hydroponics pack in the public repo even though its licence says not to redistribute it.
 - **Credit the creator.** Hard Graft, the website and everything public are credited to Cali Labs, not to a person (Leeko, 20 Dec 2026). Leeko appears by name only as a musician on his own songs.
 
-## Supabase: database changes waiting to be applied (read this first)
+## FIRST PRIORITY for the friend (and your Claude): Supabase and Vercel set-up
 
-Merging a PR deploys the website and the game, but **not the database**. Migrations in `supabase/migrations/` are applied by hand to the Supabase project (the SQL editor, or `supabase db push`), and only the friend has access to it. Before other platform work, check this list, apply what's waiting, then move it to Applied.
+Leeko asked (20 Dec 2026) for this to be done before any other work. Merging deploys the website and the game, but **not the database or the dashboard settings**: only the friend has access to the Supabase project and Vercel's settings. Work down the list in order. Tick each one off here when it's done (move it under Done, with the date) and open a PR with the change, so Leeko can see it's sorted.
 
-**Waiting:**
-- `20261220001000_admin_access.sql` (merged in #229, 20 Dec 2026). Until it's applied, Decca's and leeko's accounts may still get "Nothing here" on `/admin`: an account verified before its email was put on the allow-list was never made an admin. Applying it makes any such allow-listed account an admin straight away, makes future allow-list rows work whichever comes first, and adds `mod_resolve_report` (the control centre's Forum page, "Leave it up", calls it and fails without it). After applying, check in the SQL editor: `select u.email, r.role from auth.users u join public.user_roles r on r.user_id = u.id;` should list both admins.
+1. **Fix the confirm-email link (urgent: sign-ups are hitting it now).** The "Confirm email address" link in Supabase's sign-up email lands on `localhost` ("Safari can't connect to the server"). The site asks Supabase to send people back to `https://hardgraftuk.co.uk/account`, but that address isn't on the allowed list, so Supabase falls back to its Site URL, still the default `http://localhost:3000`. In Supabase: Authentication → URL Configuration.
+   - Site URL: `https://hardgraftuk.co.uk`
+   - Redirect URLs: `https://hardgraftuk.co.uk/**`, `https://www.hardgraftuk.co.uk/**`, `https://street-fight-uk.vercel.app/**` (and `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments).
+   - Check: sign up with a spare email, press the link, and it should open hardgraftuk.co.uk/account. Anyone who already pressed the broken link is confirmed anyway and can log in with their email address (not their username).
+2. **Apply `supabase/migrations/20261220001000_admin_access.sql`** (merged in #229). Until it's applied, Leeko's and Decca's accounts get "Nothing here" on `/admin` and no Control centre button: an account verified before its email was put on the allow-list was never made an admin. It makes any allow-listed account an admin straight away, makes future allow-list rows work whichever comes first, and adds `mod_resolve_report` (the control centre's Forum page, "Leave it up", fails without it).
+3. **Put Leeko's and Decca's emails on the admin allow-list** (if they aren't already), role `admin`, in the SQL editor: `insert into public.admin_allowlist (email, role) values ('<email>', 'admin') on conflict do nothing;`. Ask Leeko for the addresses; never commit them to the repo (it's public). Then check: `select u.email, r.role from auth.users u join public.user_roles r on r.user_id = u.id;` should list both as admin, and both see the Control centre button in the site's header after logging in again.
+4. **Apply `supabase/migrations/20261220000900_game_spend.sql`** (merged in #231): the database side of the game spending cash and lives (`POST /api/game/transaction` fails without it). Its number is lower than the admin migration's, so apply it by hand in the SQL editor; `supabase db push` may refuse it as out of order. Check: `select has_function_privilege('service_role', 'public.game_spend(uuid,text,bigint,text,text)', 'execute');` is true.
+5. **Confirm email on** (Authentication → Providers → Email → Confirm email), if it isn't already (docs/PLATFORM.md, Setting up Supabase).
+6. **Vercel environment variables** (Project → Settings → Environment Variables, Production), then redeploy:
+   - `SUPABASE_ANON_KEY`: the project's publishable key (the same one in `website/src/config.ts`). The `/play` gate needs it.
+   - Check `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are there (the game API and the admin tools need them). The service role key goes only here: never into chat or the repo.
+   - **Only when Leeko says so:** `GAME_GATE_ENABLED=true` turns on the `/play` lock (only signed-in players who own the game can play). Leave it off until then. Payments stay off (`PAYMENTS_ENABLED`) until Leeko sets up Stripe.
 
-- `20261220000900_game_spend.sql` (merged in #231, 20 Dec 2026): the database side of the game spending cash and lives (`POST /api/game/transaction` fails without it). Its number is lower than migration 10's, so apply it by hand in the SQL editor; `supabase db push` may refuse it as out of order. Check: `select has_function_privilege('service_role', 'public.game_spend(uuid,text,bigint,text,text)', 'execute');` is true.
-
-**Applied:** migrations 1 to 8 (20 Dec 2026).
-
-**Also still to do in the Supabase dashboard** (docs/PLATFORM.md, Setting up Supabase): Confirm email on, the site's redirect URLs, and the admin allow-list rows.
-- **Urgent (seen 20 Dec):** sign-up emails' "Confirm email address" link lands on `localhost` ("Safari can't connect to the server"). The site asks Supabase to send people back to `https://hardgraftuk.co.uk/account`, but that address isn't on the allowed list, so Supabase falls back to its Site URL, still the default `http://localhost:3000`. Fix in Authentication → URL Configuration: Site URL `https://hardgraftuk.co.uk`; Redirect URLs `https://hardgraftuk.co.uk/**`, `https://www.hardgraftuk.co.uk/**` and `https://street-fight-uk.vercel.app/**` (and `https://*-bettyadams9292-hue.vercel.app/**` for previews, if wanted). The account is confirmed the moment the link is pressed, even though the page after fails, so whoever hit it can log in with their email address.
+**Done:** migrations 1 to 8 applied (20 Dec 2026).
 
 ## Where things live
 
