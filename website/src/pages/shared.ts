@@ -170,8 +170,8 @@ export function nowAndNext(): HTMLElement {
         h('div.nn-acts', playButton(), currentUser() ? null : joinButton('', 'Sign up free'))),
       h('div.nn-card.next',
         h('span.stamp', 'In the works'),
-        h('h3', 'Next, the town in 3D'),
-        h('p', 'We\u2019re rebuilding Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. Everything you can do in the side-scroller is coming with it, in streets you can cross, walk down and turn off, and it looks a great deal better. Online play comes with the 3D game. We haven\u2019t set a date yet.'),
+        h('h3', 'Next, Hard Graft in 3D'),
+        h('p', 'We\u2019ve started building Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. It\u2019s an early prototype for now, but the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Everything you love in the side-scroller comes with it, and online play arrives alongside. We haven\u2019t set a date yet.'),
         h('div.nn-acts', h('a.btn', { href: '/news/hard-graft-is-going-3d' }, 'See the first look'), h('a.btn', { href: '/news/hard-graft-is-going-3d#suggest' }, 'Suggest something'))),
     )));
 }
