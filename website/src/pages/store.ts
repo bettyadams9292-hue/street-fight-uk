@@ -94,7 +94,7 @@ export function storePage(): Page {
   if (new URLSearchParams(location.search).get('checkout') === 'cancelled') notice.append(h('div.note', { role: 'note' },
     h('p', h('b', 'Checkout closed. '), 'Nothing has been charged. You can buy whenever you\u2019re ready.')));
   if (new URLSearchParams(location.search).get('need') === 'game') notice.append(h('div.note', { role: 'note' },
-    h('p', h('b', 'The 2D game is free. '), 'Press Play now at the top of any page. The licence below is for the 3D game and online play when they launch.')));
+    h('p', h('b', 'The 2D game is free. '), 'Log in with your free account and press Play now. The licence below is for the 3D game and online play when they launch.')));
   void storeOpen().then((open) => {
     if (!open) notice.append(h('div.note', { role: 'note' },
       h('p', h('b', 'The Store isn\u2019t open yet. '), 'You can look round, but you can\u2019t buy anything yet and we won\u2019t ask for your payment details. Packs and prices may still change. When it opens, what you buy goes on your account and follows you to every device you play on.')));
@@ -104,7 +104,7 @@ export function storePage(): Page {
     notice,
     h('section.sec', { 'aria-labelledby': 'game-title' }, h('div.wrap',
       h('div.sec-head',
-        h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, 'Anyone can play the 2D game free, with or without an account. Try it first. A licence puts the 3D game and online play on your account, ready for the day they launch.'))),
+        h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, 'The 2D game is free with a Hard Graft account, and accounts are free. Try it first. A licence puts the 3D game and online play on your account, ready for the day they launch.'))),
       h('ul.store-grid.lives', gameCard()),
     )),
     h('section.sec', { 'aria-labelledby': 'cash-title' }, h('div.wrap',

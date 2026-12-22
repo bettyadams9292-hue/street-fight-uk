@@ -3,7 +3,7 @@
  *
  * The website and the game share one address (the site at /, the game at /play), so the site's login is already in
  * this browser's storage. At start-up the game asks /api/game/session whether that account may play. The answer
- * only matters while the owner has the gate switched on (GAME_PAYWALL in Vercel; off while the 2D game is free); with it off, or with no
+ * only matters while the gate is on (by default it asks for a signed-in account; GAME_PAYWALL in Vercel adds a licence); with it off, or with no
  * server at all (`npm run dev`, a copy of the repo), the game starts as it always has. The real lock is the
  * server's /play gate (middleware.js); this check is the friendly half, saying why and where to go.
  *
@@ -52,7 +52,7 @@ export function bootVerdict(answer: unknown): Verdict {
 export function gateMessage(v: Exclude<Verdict, 'play'>): { title: string; text: string; actions: [string, string][] } {
   switch (v) {
     case 'sign_in':
-      return { title: 'Log in to play', text: 'Hard Graft plays on your Hard Graft account. Log in, or make one free.', actions: [['Log in', '/login?next=%2Fplay'], ['Sign up', '/signup']] };
+      return { title: 'Log in to play', text: 'The 2D game is free, and you play it on your Hard Graft account. Log in, or make one free.', actions: [['Log in', '/login?next=%2Fplay'], ['Sign up', '/signup']] };
     case 'buy':
       return { title: 'Get the game to play', text: 'This account doesn\u2019t have Hard Graft yet. Get it from the store, or activate a licence code if you have one.', actions: [['Go to the store', '/store?need=game'], ['Activate a licence', '/activate']] };
     case 'restricted':

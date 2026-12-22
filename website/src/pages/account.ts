@@ -207,7 +207,7 @@ export function signUpPage(): Page {
     h('details.acct-more',
       h('summary', 'Got a promo or licence code?'), promo.wrap, licence.wrap),
     formErr, submit,
-    h('p.muted.acct-small', 'An account is free. It lets you post on the forum, send us suggestions and keep a profile. The 2D game is free to play with or without one. By signing up you agree to play fair and follow the community rules.'),
+    h('p.muted.acct-small', 'An account is free. It lets you play the 2D game, post on the forum, send us suggestions and keep a profile. By signing up you agree to play fair and follow the community rules.'),
     h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: '/login' }, 'Log in')));
 
   root.append(shell('Sign up', 'A free Hard Graft account: the community, your profile, and your game once you own it.', 3, h('div.acct', form)));
@@ -400,14 +400,14 @@ export function accountPage(): Page {
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
         h('h2', 'You own Hard Graft 3D and Online'),
-        h('p', ent.game_access ? 'Your licence is on this account, on every device you log in on. The 3D game and online play will be ready on it the day they launch. Until then, the 2D game is free for everyone.' : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        h('p', ent.game_access ? 'Your licence is on this account, on every device you log in on. The 3D game and online play will be ready on it the day they launch. Until then, play the 2D game on it free.' : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
         h('p.muted', `Activated ${ent.activated_at ? fmtDate(ent.activated_at.slice(0, 10)) : ''}${ent.licence_hint ? ` \u00b7 licence ending ${ent.licence_hint}` : ''}`),
         ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null)
       : h('div.fm-card.acct-card',
         h('h2', 'Play the 2D game free'),
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
-          : 'Anyone can play the 2D game, free. A licence puts the 3D game and online play on this account, ready for the day they launch.'),
+          : 'This account can play the 2D game, free. A licence puts the 3D game and online play on this account, ready for the day they launch.'),
         h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });

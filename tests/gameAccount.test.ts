@@ -7,17 +7,19 @@ import { bootVerdict, gateMessage, siteToken, SITE_SESSION_KEY } from '../src/pl
 // @ts-ignore plain JavaScript, run by Vercel as it is
 import gate, { cookie, makePass, passValid, PASS_SECONDS, config as gateConfig } from '../middleware.js';
 // @ts-ignore plain JavaScript, run by Vercel as it is
-import { checkSpend, gateOn, MAX_SPEND, verdict } from '../api/_lib/game.js';
+import { checkSpend, gateMode, gateOn, MAX_SPEND, verdict } from '../api/_lib/game.js';
 
 let passed = 0;
 const ok = (name: string, fn: () => void) => { fn(); passed++; console.log(`  ok   ${name}`); };
 
-ok('the gate is off unless GAME_PAYWALL is exactly "true"', () => {
-  assert.equal(gateOn({}), false);
-  assert.equal(gateOn({ GAME_PAYWALL: '1' }), false);
-  assert.equal(gateOn({ GAME_PAYWALL: 'true' }), true);
-  // The old switch, still set in Vercel, no longer locks the free 2D game.
-  assert.equal(gateOn({ GAME_GATE_ENABLED: 'true' }), false);
+ok('the gate asks for an account by default, a licence only with GAME_PAYWALL, nothing with GAME_OPEN', () => {
+  assert.equal(gateMode({}), 'account');
+  assert.equal(gateMode({ GAME_GATE_ENABLED: 'true' }), 'account', 'the old switch changes nothing');
+  assert.equal(gateMode({ GAME_PAYWALL: '1' }), 'account');
+  assert.equal(gateMode({ GAME_PAYWALL: 'true' }), 'paid');
+  assert.equal(gateMode({ GAME_OPEN: 'true', GAME_PAYWALL: 'true' }), 'open');
+  assert.equal(gateOn({}), true);
+  assert.equal(gateOn({ GAME_OPEN: 'true' }), false);
 });
 
 ok('the server says who may play', () => {
@@ -26,6 +28,10 @@ ok('the server says who may play', () => {
   assert.equal(verdict({ gate: true, signedIn: true, access: false, status: 'active' }), 'buy');
   assert.equal(verdict({ gate: true, signedIn: true, access: true, status: 'suspended' }), 'restricted');
   assert.equal(verdict({ gate: true, signedIn: true, access: true, status: 'active' }), 'play');
+  // The free 2D game: signed in is enough, without a licence; signed out or suspended still isn't.
+  assert.equal(verdict({ gate: true, paid: false, signedIn: true, access: false, status: 'active' }), 'play');
+  assert.equal(verdict({ gate: true, paid: false, signedIn: false }), 'sign_in');
+  assert.equal(verdict({ gate: true, paid: false, signedIn: true, access: false, status: 'suspended' }), 'restricted');
 });
 
 ok('the game can only spend: never add, never zero, never fractions, never past the cap', () => {
@@ -80,7 +86,7 @@ const JWT_FOR = (sub: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ s
 const ON = { GAME_PAYWALL: 'true', SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'pk', GAME_GATE_SECRET: 'test-secret' };
 const ENTRY = '/assets/index-DGrMjbXA.js';
 /** A database that answers has_game_access as given (or with a status), and counts calls. */
-const db = (answer: boolean | number) => {
+const db = (answer: boolean | number | object) => {
   const f = async (_url: string, init: { headers: Record<string, string> }) => {
     f.calls++;
     new Headers(init.headers); // the real fetch refuses a header it can't send
@@ -94,11 +100,41 @@ const ask = async (path: string, cookies: string, env: Record<string, string>, f
 const served = (r: Response | undefined) => r === undefined || r.headers.get('x-middleware-next') === '1';
 const passFrom = (r: Response | undefined) => /hg_play=([^;]*)/.exec(r?.headers.get('set-cookie') ?? '')?.[1] ?? '';
 
-await aok('gate off: the middleware changes nothing, page or code', async () => {
-  for (const p of ['/play', '/play/index.html', ENTRY]) assert.equal(await ask(p, '', {}), undefined);
-  assert.equal(await ask('/play', 'hg_session=%E2%82%AC', { ...ON, GAME_PAYWALL: 'false' }), undefined);
-  // Production as it is: the old switch on, the paywall not set. Anyone plays, signed in or not.
-  for (const p of ['/play', ENTRY]) assert.equal(await ask(p, '', { GAME_GATE_ENABLED: 'true', SUPABASE_URL: 'https://db.example', GAME_GATE_SECRET: 's' }), undefined);
+await aok('GAME_OPEN: the middleware changes nothing, page or code', async () => {
+  for (const p of ['/play', '/play/index.html', ENTRY]) assert.equal(await ask(p, '', { GAME_OPEN: 'true' }), undefined);
+  assert.equal(await ask('/play', 'hg_session=%E2%82%AC', { ...ON, GAME_OPEN: 'true' }), undefined);
+});
+
+// Production as it is: the old switch on, no paywall. The 2D game is free, played on an account.
+const FREE = { GAME_GATE_ENABLED: 'true', SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'pk', GAME_GATE_SECRET: 'test-secret' };
+const member = (status: string) => db({ user_id: USER, status, owns_game: false, game_access: false });
+
+await aok('free 2D: no account, a broken session or a forged one goes to log in, and the code stays locked', async () => {
+  for (const c of ['', 'hg_session=junk', 'hg_session=%E2%82%AC']) {
+    const r = await ask('/play', c, FREE, member('active'));
+    assert.equal(r!.status, 307);
+    assert.match(r!.headers.get('location')!, /\/login\?next=%2Fplay$/);
+  }
+  assert.match((await ask('/play', `hg_session=${JWT_FOR(USER)}`, FREE, db(401)))!.headers.get('location')!, /\/login/);
+  assert.match((await ask('/play', `hg_session=${JWT_FOR(USER)}`, FREE, db({ user_id: null, status: null })))!.headers.get('location')!, /\/login/);
+  assert.equal((await ask(ENTRY, '', FREE))?.status, 403);
+});
+
+await aok('free 2D: any signed-in account in good standing plays, with no licence, and gets a pass for the code', async () => {
+  const fetcher = member('active');
+  const r = await ask('/play', `hg_session=${JWT_FOR(USER)}`, FREE, fetcher);
+  assert.ok(served(r));
+  assert.equal(fetcher.calls, 1);
+  const pass = passFrom(r);
+  assert.ok(await passValid(pass, 'test-secret'));
+  assert.equal(await ask(ENTRY, `hg_play=${pass}`, FREE), undefined);
+});
+
+await aok('free 2D: a suspended account goes to its account page', async () => {
+  const r = await ask('/play', `hg_session=${JWT_FOR(USER)}`, FREE, member('suspended'));
+  assert.equal(r!.status, 307);
+  assert.match(r!.headers.get('location')!, /\/account$/);
+  assert.equal(passFrom(r), '');
 });
 
 await aok('gate on: it covers the page and the game\u2019s code', () => {
