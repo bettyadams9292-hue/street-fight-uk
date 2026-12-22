@@ -3,7 +3,8 @@
  *
  * On each page: nothing wider than the screen (no sideways scroll, nothing sticking out that isn't inside its own
  * scrolling row), no text spilling out of its box, exactly one h1, every form field labelled, every picture with
- * alt text, nothing the site asked for failing to load and nothing in the console; on the two touch screens every
+ * alt text, nothing the site asked for failing to load or blocked by the Content-Security-Policy, and nothing in
+ * the console; on the two touch screens every
  * control at least 44 px each way. Then a few things a customer does: the menu at phone size, the sign-up form's
  * errors, and a wrong link landing somewhere useful.
  */
@@ -85,6 +86,11 @@ async function open(page: Page, path: string, signedIn = false): Promise<string[
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
   page.on('response', (r) => r.status() >= 400 && !r.url().includes('/api/') && errors.push(`${r.status()} ${r.url()}`));
   await fakeBackend(page, { signedIn });
+  // The local server sends the deployment's Content-Security-Policy (website/scripts/serve.mjs reads vercel.json):
+  // anything it blocks is a failure here, as it would be live.
+  await page.exposeFunction('__cspBlocked', (what: string) => errors.push(`blocked by the CSP: ${what}`));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) =>
+    (window as unknown as { __cspBlocked: (s: string) => void }).__cspBlocked(`${e.violatedDirective} ${e.blockedURI}`)));
   await page.goto(path, { waitUntil: 'load' });
   // Not 'networkidle': the trailer streams for as long as it plays. The page is drawn once the view has content
   // and the fonts are in; a short wait lets the forum's and account's answers land.
