@@ -23,6 +23,22 @@ const TITLES = {
 /** What the buyer sees on Stripe's page and their receipt. */
 export const productTitle = (id) => TITLES[id] ?? `Hard Graft: ${id}`;
 
+/**
+ * What Stripe took for the goods, in pence of our own currency, before any tax added on top: the figure the order's
+ * price is checked against. Managed Payments always has Adaptive Pricing on, so a buyer abroad may pay in their own
+ * currency: then `currency_conversion` holds the amounts in ours. Tax is inclusive (we send `tax_behavior`), so the
+ * subtotal and the total agree; the subtotal also holds if the account's default ever adds tax on top. null if
+ * the session isn't in pounds at all, which fails the check.
+ */
+export function paidPence(o) {
+  const conv = o?.currency_conversion;
+  const currency = String(conv?.source_currency ?? o?.currency ?? 'gbp').toLowerCase();
+  if (currency !== 'gbp') return null;
+  const src = conv ?? o ?? {};
+  const v = src.amount_subtotal ?? src.amount_total;
+  return Number.isInteger(v) ? v : null;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -48,6 +64,7 @@ export function verifyStripeSignature(rawBody, header, secret, tolerance = 300, 
  *   fulfil: a Checkout session that has been paid (straight away, or later for slower methods)
  *   fail:   a session that expired or whose payment failed
  *   refund: a charge refunded in full, or a dispute lost
+ *   flag:   a partial refund: noted for an admin, nothing changed
  */
 export function planEvent(event) {
   const o = event?.data?.object ?? {};
@@ -57,13 +74,15 @@ export function planEvent(event) {
     // falls through: paid at once
     case 'checkout.session.async_payment_succeeded':
       if (!UUID.test(o.metadata?.order_id ?? '')) return { action: 'ignore', reason: 'no order on the session' };
-      return { action: 'fulfil', orderId: o.metadata.order_id, amount: o.amount_total, paymentRef: o.payment_intent ?? o.id };
+      return { action: 'fulfil', orderId: o.metadata.order_id, amount: paidPence(o), paymentRef: o.payment_intent ?? o.id };
     case 'checkout.session.expired':
     case 'checkout.session.async_payment_failed':
       if (!UUID.test(o.metadata?.order_id ?? '')) return { action: 'ignore', reason: 'no order on the session' };
       return { action: 'fail', orderId: o.metadata.order_id, reason: event.type };
     case 'charge.refunded':
-      if (!o.refunded) return { action: 'ignore', reason: 'partial refund: handle by hand' };
+      // A partial refund keeps the purchase: it's noted for an admin to decide (the control centre's Store page,
+      // Messages from Stripe), never acted on by itself.
+      if (!o.refunded) return { action: 'flag', paymentRef: o.payment_intent, note: `partial refund (${o.amount_refunded ?? '?'} of ${o.amount ?? '?'}p): check by hand` };
       return { action: 'refund', paymentRef: o.payment_intent };
     case 'charge.dispute.closed':
       if (o.status !== 'lost') return { action: 'ignore', reason: `dispute ${o.status}` };
@@ -85,13 +104,36 @@ export function stripeForm(obj, prefix = '') {
   return out.filter(Boolean).join('&');
 }
 
-export async function createCheckoutSession(secretKey, params) {
-  const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${secretKey}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `order-${params.metadata.order_id}` },
-    body: stripeForm(params),
-  });
-  const body = await res.json();
-  if (!res.ok) throw new Error(body?.error?.message ?? `Stripe ${res.status}`);
+async function stripe(secretKey, method, path, params, idempotencyKey) {
+  const headers = { Authorization: `Bearer ${secretKey}` };
+  if (params) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  const res = await fetch(`https://api.stripe.com/v1/${path}`, { method, headers, body: params ? stripeForm(params) : undefined });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(body?.error?.message ?? `Stripe ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
   return body;
 }
+
+export const createCheckoutSession = (secretKey, params) =>
+  stripe(secretKey, 'POST', 'checkout/sessions', params, `order-${params.metadata.order_id}`);
+
+/** A Checkout session as Stripe has it now (status open, complete or expired; its url while open). */
+export const getCheckoutSession = (secretKey, id) => stripe(secretKey, 'GET', `checkout/sessions/${encodeURIComponent(id)}`);
+
+/** Close an open Checkout session so it can't be paid any more. Stripe refuses if it has already been paid. */
+export const expireCheckoutSession = (secretKey, id) => stripe(secretKey, 'POST', `checkout/sessions/${encodeURIComponent(id)}/expire`, {});
+
+/** Give a payment back in full, once per order however often it's asked (Stripe's idempotency key). */
+export const refundPayment = (secretKey, paymentIntent, orderId) =>
+  stripe(secretKey, 'POST', 'refunds', { payment_intent: paymentIntent, reason: 'duplicate', metadata: { order_id: orderId } }, `refund-${orderId}`);
+
+/**
+ * May someone who clicked Buy again be sent back to the checkout they already opened, instead of a new one?
+ * Only if Stripe still has it open, unpaid, for the price the product costs now.
+ */
+export const reusable = (session, pricePence) =>
+  !!session && session.status === 'open' && session.payment_status === 'unpaid' && !!session.url && paidPence(session) === pricePence;

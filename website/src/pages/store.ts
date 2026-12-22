@@ -90,6 +90,9 @@ export function storePage(): Page {
   const lives = PRODUCTS.filter((p) => p.kind === 'lives');
   const notice = h('div.wrap');
   // Sent here by the /play gate: signed in, but this account doesn't have the game.
+  // Back from Stripe's page without paying.
+  if (new URLSearchParams(location.search).get('checkout') === 'cancelled') notice.append(h('div.note', { role: 'note' },
+    h('p', h('b', 'Checkout closed. '), 'Nothing has been charged. You can buy whenever you\u2019re ready.')));
   if (new URLSearchParams(location.search).get('need') === 'game') notice.append(h('div.note', { role: 'note' },
     h('p', h('b', 'You need the game to play. '), 'Get it below, or ', h('a', { href: '/activate' }, 'activate a licence'), ' if you have one.')));
   void storeOpen().then((open) => {
@@ -118,9 +121,9 @@ export function storePage(): Page {
       h('h2.h-sub', { id: 'terms-title', style: { marginBottom: '28px' } }, 'Good to know'),
       h('ul.terms',
         h('li', icon('tag', 22), h('div', h('b', 'Prices include VAT'), h('span', 'Everything is in pounds sterling, with VAT already added.'))),
-        h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account. A game licence can\u2019t be moved to another account.'))),
+        h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account straight away: no code to type in. One game licence per account; it can\u2019t be moved to another account. If you somehow pay for the game twice, the second payment is given back automatically.'))),
         h('li', icon('lock', 22), h('div', h('b', 'Only for Hard Graft'), h('span', 'In-game cash and lives aren\u2019t real money. They can\u2019t be swapped back, sold or moved to another account.'))),
-        h('li', icon('shield', 22), h('div', h('b', 'Paid means paid'), h('span', 'Payments are taken by Stripe. Nothing is added to your account until the payment is confirmed.'))),
+        h('li', icon('shield', 22), h('div', h('b', 'Paid means paid'), h('span', 'Payments are taken by Stripe, who email your receipt. Nothing is added to your account until the payment is confirmed, and your purchases are listed on your account page. A refunded game licence or pack is taken back off the account.'))),
         h('li', icon('user', 22), h('div', h('b', 'Under 18?'), h('span', 'Ask a parent or guardian before you buy anything.'))),
         h('li', icon('fist', 22), h('div', h('b', 'Always optional'), h('span', 'Everything in the story can be earned by playing. You never have to buy cash or lives.'))),
         h('li', icon('chat', 22), h('div', h('b', 'Need a hand?'), h('span', 'Post in Bug Reports and we\u2019ll sort it out.'))),
@@ -162,7 +165,7 @@ export function thanksPage(): Page {
     if (!/^[0-9a-f-]{36}$/.test(id)) return say('We couldn\u2019t find that order. Your purchases are on your account page.');
     for (let i = 0; i < 30 && !stop; i++) {
       const [o] = await select<{ status: string }>('orders', `select=status&id=eq.${id}`).catch(() => []);
-      if (o?.status === 'paid') return say(h('b', 'Payment confirmed. '), 'It\u2019s on your account now.');
+      if (o?.status === 'paid') return say(h('b', 'Payment confirmed. '), 'It\u2019s on your account now, and Stripe has emailed your receipt. If it was the game, log in on any device and press Play.');
       if (o?.status === 'failed' || o?.status === 'cancelled') return say(h('b', 'That payment didn\u2019t go through. '), 'Nothing has been added and you haven\u2019t been charged for it.');
       if (o?.status === 'refunded') return say('That order has been refunded.');
       say(h('b', 'Confirming your payment\u2026 '), 'This usually takes a few seconds. Please don\u2019t pay again.');

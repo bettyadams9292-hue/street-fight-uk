@@ -393,6 +393,37 @@ await ok('a refunded licence is revoked, its history kept, and access ends', asy
   assert.ok(await db.fails(service, `update orders set status = 'paid' where id = $1`, [o.id]));
 });
 
+await ok('one Stripe payment settles one order; a cancelled order Stripe says was paid is still settled', async () => {
+  const lou = await db.signUp('lou@example.test', 'lou');
+  const a = await db.one<{ id: string }>(service, `select to_jsonb(create_order($1, null, 'cash-10k'))`, [lou]);
+  const b = await db.one<{ id: string }>(service, `select to_jsonb(create_order($1, null, 'cash-10k'))`, [lou]);
+  assert.equal((await db.one<{ id: string }[]>(service, `select coalesce(jsonb_agg(to_jsonb(t)), '[]') from pending_orders_for($1, 'cash-10k') t`, [lou])).length, 2);
+  assert.equal(await db.one(service, `select cancel_order($1, 'superseded')`, [a.id]), true);
+  assert.equal(await db.one(service, `select cancel_order($1, 'superseded')`, [a.id]), false);
+  // The buyer paid the old tab anyway: Stripe's word wins.
+  assert.equal((await db.one<{ ok: boolean }>(service, `select fulfil_order('evt_m1', 'checkout.session.completed', $1, 99, 'pi_m1')`, [a.id])).ok, true);
+  // The same payment can't settle a second order.
+  assert.equal((await db.one<{ error: string }>(service, `select fulfil_order('evt_m2', 'checkout.session.completed', $1, 99, 'pi_m1')`, [b.id])).error, 'payment_already_used');
+  await assert.rejects(db.sql(`insert into orders (user_id, product_id, amount_pence, status, paid_at, provider_payment_ref) values ($1, 'cash-10k', 99, 'paid', now(), 'pi_m1')`, [lou]), /orders_payment_ref_once|duplicate key/);
+  denied(await db.fails(user(lou), `select cancel_order($1, 'x')`, [b.id]));
+  denied(await db.fails(user(lou), `select * from pending_orders_for($1, 'cash-10k')`, [lou]));
+  assert.deepEqual((await db.as<{ status: string }>(user(lou), `select status from orders order by created_at`)).map((r) => r.status), ['paid', 'pending']);
+});
+
+await ok('a second game licence for an owner is never made: the order is marked refund due', async () => {
+  const mo = await db.signUp('mo@example.test', 'mo_twice');
+  const a = await db.one<{ id: string }>(service, `select to_jsonb(create_order($1, null, 'game-licence'))`, [mo]);
+  const b = await db.one<{ id: string }>(service, `select to_jsonb(create_order($1, null, 'game-licence'))`, [mo]);
+  await db.as(service, `select fulfil_order('evt_t1', 'checkout.session.completed', $1, 1499, 'pi_t1')`, [a.id]);
+  const r = await db.one<{ refund_due: boolean; payment_ref: string }>(service, `select fulfil_order('evt_t2', 'checkout.session.completed', $1, 1499, 'pi_t2')`, [b.id]);
+  assert.deepEqual([r.refund_due, r.payment_ref], [true, 'pi_t2']);
+  // A retry still asks for the refund, so a refund that failed is tried again.
+  assert.equal((await db.one<{ refund_due: boolean }>(service, `select fulfil_order('evt_t2', 'checkout.session.completed', $1, 1499, 'pi_t2')`, [b.id])).refund_due, true);
+  assert.equal((await db.sql(`select count(*)::int n from game_licenses where owner_id = $1`, [mo]))[0].n, 1);
+  await db.as(service, `select refund_order('evt_t3', 'charge.refunded', $1)`, [b.id]);
+  assert.equal(await db.one(user(mo), 'select has_game_access()'), true);
+});
+
 await db.sql(`update app_settings set value = 'false' where key = 'payments_enabled'`);
 
 console.log('forum');
