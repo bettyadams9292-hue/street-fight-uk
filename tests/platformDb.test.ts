@@ -407,7 +407,7 @@ await ok('one Stripe payment settles one order; a cancelled order Stripe says wa
   await assert.rejects(db.sql(`insert into orders (user_id, product_id, amount_pence, status, paid_at, provider_payment_ref) values ($1, 'cash-10k', 99, 'paid', now(), 'pi_m1')`, [lou]), /orders_payment_ref_once|duplicate key/);
   denied(await db.fails(user(lou), `select cancel_order($1, 'x')`, [b.id]));
   denied(await db.fails(user(lou), `select * from pending_orders_for($1, 'cash-10k')`, [lou]));
-  assert.deepEqual((await db.as<{ status: string }>(user(lou), `select status from orders order by created_at`)).map((r) => r.status), ['paid', 'pending']);
+  assert.deepEqual((await db.as<{ status: string }>(user(lou), `select status from orders order by status`)).map((r) => r.status), ['paid', 'pending']);
 });
 
 await ok('a second game licence for an owner is never made: the order is marked refund due', async () => {
