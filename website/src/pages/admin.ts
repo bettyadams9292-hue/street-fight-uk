@@ -357,7 +357,8 @@ async function homeView(): Promise<HTMLElement> {
     ...o.recent_redemptions.map((r) => ({ at: r.created_at, icon: 'licence', tone: 'ok' as Tone, title: `${r.username ?? 'Someone'} activated the game` })),
     ...o.recent_wallet.map((t) => ({ at: t.created_at, icon: t.currency === 'cash' ? 'cash' : 'lives', tone: (t.amount > 0 ? 'ok' : 'warn') as Tone,
       title: `${t.username}: ${t.amount > 0 ? '+' : '\u2212'}${money(t.currency, Math.abs(t.amount))}`, text: t.reason })),
-    ...o.recent_orders.map((r) => ({ at: r.created_at, icon: 'store', tone: (r.status === 'paid' ? 'ok' : 'dim') as Tone, title: `Order: ${r.product_id}, ${pence(r.amount_pence)}`, text: r.status })),
+    // Only checkouts that were paid: every press of Buy makes an order, and the unpaid ones aren't purchases.
+    ...o.recent_orders.filter((r) => r.status === 'paid' || r.status === 'refunded').map((r) => ({ at: r.created_at, icon: 'store', tone: (r.status === 'paid' ? 'ok' : 'dim') as Tone, title: `Order: ${r.product_id}, ${pence(r.amount_pence)}`, text: r.status })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 14);
 
   return h('div.cc-deck',
@@ -497,7 +498,7 @@ async function playerView(id: string, refresh: () => void): Promise<[Node, strin
   const all: (FeedItem & { kind: string })[] = [
     ...d.transactions.map((t) => ({ kind: 'money', at: t.created_at, icon: t.currency === 'cash' ? 'cash' : 'lives', tone: (t.amount > 0 ? 'ok' : 'warn') as Tone,
       title: `${t.amount > 0 ? '+' : '\u2212'}${money(t.currency, Math.abs(t.amount))} (now ${money(t.currency, t.balance_after)})`, text: `${t.reason} \u00b7 ${t.kind.replace(/_/g, ' ')}` })),
-    ...d.orders.map((o) => ({ kind: 'orders', at: o.created_at, icon: 'store', tone: (o.status === 'paid' ? 'ok' : 'dim') as Tone, title: `Order: ${o.product_id}, ${pence(o.amount_pence)}`, text: o.status })),
+    ...d.orders.filter((o) => o.status === 'paid' || o.status === 'refunded').map((o) => ({ kind: 'orders', at: o.created_at, icon: 'store', tone: (o.status === 'paid' ? 'ok' : 'dim') as Tone, title: `Order: ${o.product_id}, ${pence(o.amount_pence)}`, text: o.status })),
     ...d.promos.map((r) => ({ kind: 'promos', at: r.at, icon: 'promo', tone: 'info' as Tone, title: `Used code ${r.code}`, text: [r.cash ? gbp(r.cash) : '', r.lives ? lives(r.lives) : ''].filter(Boolean).join(' and ') || undefined })),
     ...d.audit.map((a) => ({ kind: 'admin', at: a.created_at, icon: 'audit', tone: 'dim' as Tone, title: `${actionName(a.action)} by ${a.actor_username ?? 'the system'}`, text: a.reason ?? undefined })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -872,6 +873,12 @@ async function storeView(): Promise<HTMLElement> {
   const paid = rows.filter((r) => r.status === 'paid');
   const takings = paid.reduce((n, r) => n + r.amount_pence, 0);
   const tone = (s: string): Tone => (s === 'paid' ? 'ok' : s === 'refunded' ? 'warn' : s === 'failed' || s === 'cancelled' ? 'bad' : 'dim');
+  const done = rows.filter((r) => r.status === 'paid' || r.status === 'refunded');
+  const unpaid = rows.filter((r) => r.status !== 'paid' && r.status !== 'refunded');
+  const orderRows = (list: typeof rows) => h('div.cc-rows', list.map((o) => h('article.cc-lrow', h('div.cc-lrow-main',
+    ico('store', 20), h('b', o.product_id), pill(o.status, tone(o.status)), h('span.cc-amt', pence(o.amount_pence)),
+    o.user_id ? h('a.cc-owner', { href: `/admin/players/${o.user_id}` }, avatar(o.profiles?.username ?? '?', 'sm'), o.profiles?.username ?? 'a player') : h('span.cc-meta', o.email ?? 'guest'),
+    h('small.cc-meta', stamp(o.created_at), o.provider_payment_ref ? ` \u00b7 ${o.provider_payment_ref}` : '')))));
   return h('div',
     h(`div.cc-status.${on ? 'ok' : 'warn'}`,
       h('span.cc-hex', ico('power', 26)),
@@ -881,13 +888,13 @@ async function storeView(): Promise<HTMLElement> {
           : 'Nobody can buy anything, and no order can be marked paid. To open the store, the site owner sets the Stripe keys in Vercel, then switches payments on in both places (docs/PLATFORM.md, Turning payments on).'))),
     h('div.cc-gauges',
       h('div.cc-gauge.ok', h('span', 'Taken'), h('b', pence(takings)), h('small', `${plural(paid.length, 'paid order')}`)),
-      h('div.cc-gauge', h('span', 'All orders'), h('b', String(rows.length)), h('small', 'Most recent 200')),
+      h('div.cc-gauge', h('span', 'Checkouts opened'), h('b', String(rows.length)), h('small', `${plural(unpaid.length, 'not paid', 'not paid')}, of the last 200`)),
       h('div.cc-gauge.warn', h('span', 'Refunded'), h('b', String(rows.filter((r) => r.status === 'refunded').length)), h('small', 'Licences from refunds are taken back'))),
     h('h3.cc-h', 'Orders'),
-    rows.length ? h('div.cc-rows', rows.map((o) => h('article.cc-lrow', h('div.cc-lrow-main',
-      ico('store', 20), h('b', o.product_id), pill(o.status, tone(o.status)), h('span.cc-amt', pence(o.amount_pence)),
-      o.user_id ? h('a.cc-owner', { href: `/admin/players/${o.user_id}` }, avatar(o.profiles?.username ?? '?', 'sm'), o.profiles?.username ?? 'a player') : h('span.cc-meta', o.email ?? 'guest'),
-      h('small.cc-meta', stamp(o.created_at), o.provider_payment_ref ? ` \u00b7 ${o.provider_payment_ref}` : ''))))) : empty('store', 'No orders yet', on ? 'Orders appear here the moment someone checks out.' : 'Orders appear here once payments are switched on.'),
+    done.length ? orderRows(done) : empty('store', 'No orders yet', on ? 'Paid orders appear here the moment Stripe confirms them.' : 'Orders appear here once payments are switched on.'),
+    unpaid.length ? h('details.cc-unpaid', h('summary', `Checkouts that weren\u2019t paid (${unpaid.length})`),
+      h('p.cc-meta', 'Every press of Buy opens a checkout. These were left, closed or replaced, and nobody was charged for them.'),
+      orderRows(unpaid)) : null,
     h('h3.cc-h', 'Messages from Stripe'),
     timeline(events.map((e) => ({ at: e.received_at, icon: 'bolt', tone: (e.result === 'ok' || e.result === 'fulfilled' ? 'ok' : 'dim') as Tone, title: e.event_type, text: e.result ?? undefined })), 'Stripe hasn\u2019t sent anything yet.'));
 }

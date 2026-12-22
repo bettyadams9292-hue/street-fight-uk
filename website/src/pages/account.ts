@@ -10,6 +10,7 @@ import { amAdmin } from '../lib/staff.js';
 import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
 import { fmtDate, h, toast } from '../lib/dom.js';
+import { PURCHASE_QUERY, purchases, type OrderRow, type Purchase } from '../lib/purchases.js';
 import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
 import { pageHead } from './shared.js';
@@ -353,6 +354,19 @@ async function redeemPendingPromo(): Promise<string | null> {
   }
 }
 
+/** Your purchases: one line each, what it was, what it cost, when, and what it gave. Receipts come from Stripe by email. */
+function purchasesCard(list: Purchase[]): HTMLElement {
+  return h('div.fm-card.acct-card',
+    h('h2', 'Purchases'),
+    list.length
+      ? h('ul.acct-purchases', list.map((p) => h('li',
+        h('b', p.title), ' ', h('span', `${p.price} \u00b7 ${p.status} \u00b7 ${fmtDate(p.day)}`),
+        p.gave ? h('br') : null, p.gave ? h('small.muted', p.gave) : null)))
+      : h('p', 'Nothing yet.'),
+    list.length ? h('p.muted.acct-small', 'Your receipts come by email from Stripe, who take the payments.') : null,
+    h('a', { href: '/store' }, 'Visit the Store'));
+}
+
 export function accountPage(): Page {
   const root = h('div');
   const arrived = takeArrival();
@@ -365,13 +379,13 @@ export function accountPage(): Page {
     }
     root.replaceChildren(shell('Your account', me.username || 'Your account', 1, h('div.acct', note('Loading your account\u2026'))));
     let ent: Entitlement, profile: { username: string; created_at: string; status: string } | undefined, wallet: { cash: number; lives: number } | undefined;
-    let orders: { id: string; product_id: string; status: string; amount_pence: number; created_at: string }[] = [];
+    let orders: OrderRow[] = [];
     try {
       [ent, [profile], [wallet], orders] = await Promise.all([
         rpc<Entitlement>('my_entitlement'),
         select<{ username: string; created_at: string; status: string }>('profiles', `select=username,created_at,status&id=eq.${me.id}`),
         select<{ cash: number; lives: number }>('wallets', `select=cash,lives&user_id=eq.${me.id}`),
-        select<{ id: string; product_id: string; status: string; amount_pence: number; created_at: string }>('orders', 'select=id,product_id,status,amount_pence,created_at&order=created_at.desc&limit=20'),
+        select<OrderRow>('orders', PURCHASE_QUERY),
       ]);
     } catch (err) {
       root.replaceChildren(shell('Your account', '', 1, h('div.acct', note(explain(err)), h('div.controls-row', { style: { marginTop: '20px' } }, logOutButton()))));
@@ -441,12 +455,7 @@ export function accountPage(): Page {
             h('p', h('b', 'Cash: '), `\u00a3${Number(wallet?.cash ?? 0).toLocaleString('en-GB')}`, h('br'), h('b', 'Lives: '), String(wallet?.lives ?? 0)),
             h('p.muted', 'These are kept on your account. They\u2019ll reach the game in a future update; your game\u2019s own money still lives in its save for now.'),
             promoForm),
-          h('div.fm-card.acct-card',
-            h('h2', 'Purchases'),
-            orders.length
-              ? h('ul', orders.map((o) => h('li', `${o.product_id} \u00b7 \u00a3${(o.amount_pence / 100).toFixed(2)} \u00b7 ${o.status} \u00b7 ${fmtDate(o.created_at.slice(0, 10))}`)))
-              : h('p', 'Nothing yet. The Store isn\u2019t taking payments yet.'),
-            h('a', { href: '/store' }, 'Visit the Store'))))));
+          purchasesCard(purchases(orders, ent.licence_hint))))));
   };
   void render();
   return { el: root, meta: { title: 'Your account', description: 'Your Hard Graft account: your game licence, your details, cash, lives and purchases.' } };
