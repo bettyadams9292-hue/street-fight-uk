@@ -1,6 +1,9 @@
-// The /play gate (Vercel Routing Middleware, runs before anything it matches is sent). Off unless the owner sets
-// GAME_PAYWALL=true in Vercel: off, it does nothing at all. Since 22 Dec 2026 the 2D game is free to play while the 3D
-// game is built, so the paywall is off (it used to read GAME_GATE_ENABLED, still set in Vercel, now ignored). docs/PLATFORM.md (The game and your account) and
+// The /play gate (Vercel Routing Middleware, runs before anything it matches is sent). Three modes (gateMode):
+//   - account (the default, Leeko 22 Dec 2026): the 2D game is free, but you play on a Hard Graft account. Signed in
+//     with an account in good standing (my_entitlement: status 'active') gets in; a suspended one goes to /account.
+//   - paid (GAME_PAYWALL=true in Vercel): as account, and the account must own the game (has_game_access).
+//   - open (GAME_OPEN=true): no gate at all.
+// GAME_GATE_ENABLED, the old switch, is still set in Vercel and ignored. docs/PLATFORM.md (The game and your account) and
 // docs/SECURITY.md (Can someone play without paying?).
 //
 // On, it guards two things:
@@ -94,13 +97,16 @@ function refuse(status, text, extra = {}) {
   return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
 }
 
-/** Has the account behind this session token got access? 'yes', 'no', 'signed_out', or 'unknown' (our side down). */
-async function access(env, token, fetcher) {
+/**
+ * May the account behind this session token play? 'yes', 'no' (paid: no licence), 'suspended', 'signed_out', or
+ * 'unknown' (our side down).
+ */
+async function access(env, token, fetcher, paid) {
   const base = env.SUPABASE_URL;
   const key = env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) return 'unknown';
   try {
-    const res = await fetcher(`${base}/rest/v1/rpc/has_game_access`, {
+    const res = await fetcher(`${base}/rest/v1/rpc/${paid ? 'has_game_access' : 'my_entitlement'}`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: '{}',
@@ -108,14 +114,24 @@ async function access(env, token, fetcher) {
     });
     if (res.status >= 500) return 'unknown';
     if (!res.ok) return 'signed_out'; // 401 and every other refusal: a token we can't vouch for.
-    return (await res.json()) === true ? 'yes' : 'no';
+    const body = await res.json();
+    if (paid) return body === true ? 'yes' : 'no';
+    if (!body || typeof body !== 'object' || !body.user_id) return 'signed_out';
+    return body.status === 'active' ? 'yes' : 'suspended';
   } catch {
     return 'unknown';
   }
 }
 
+/** 'open' (no gate), 'account' (sign in to play; the default) or 'paid' (sign in and own the game). */
+export function gateMode(env) {
+  if (env.GAME_OPEN === 'true') return 'open';
+  return env.GAME_PAYWALL === 'true' ? 'paid' : 'account';
+}
+
 export default async function middleware(request, { env = process.env, fetcher = fetch, now = Date.now() } = {}) {
-  if (env.GAME_PAYWALL !== 'true') return;
+  const mode = gateMode(env);
+  if (mode === 'open') return;
   const url = new URL(request.url);
   const path = url.pathname;
   const strict = env.GAME_GATE_STRICT === 'true';
@@ -139,9 +155,10 @@ export default async function middleware(request, { env = process.env, fetcher =
   const userId = jwtSubject(token);
   if (!userId) return to('/login?next=%2Fplay');
 
-  const verdict = await access(env, token, fetcher);
+  const verdict = await access(env, token, fetcher, mode === 'paid');
   if (verdict === 'signed_out') return to('/login?next=%2Fplay');
   if (verdict === 'no') return to('/store?need=game');
+  if (verdict === 'suspended') return to('/account');
   if (verdict === 'unknown') {
     if (strict) return refuse(503, 'Hard Graft can\u2019t check your account right now. Try again in a minute.', { 'Retry-After': '60' });
     // Our side is down: let the game load rather than shut everyone out, with a pass so its code loads too.

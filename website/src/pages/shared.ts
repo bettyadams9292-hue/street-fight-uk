@@ -150,7 +150,7 @@ export function featureGrid(list: Feature[]): HTMLElement {
  */
 export function announceBar(): HTMLElement {
   return h('a.announce', { href: PLAY_URL ?? '/news/hard-graft-is-going-3d' },
-    h('span.announce-long', 'Try Hard Graft in 2D, free, before you buy the 3D and online version.'),
+    h('span.announce-long', 'Make a free account and try Hard Graft in 2D before you buy the 3D and online version.'),
     h('span.announce-short', 'Try 2D free before 3D and online.'),
     h('span.announce-go', 'Play free'));
 }
@@ -166,8 +166,8 @@ export function nowAndNext(): HTMLElement {
       h('div.nn-card.now',
         h('span.stamp', 'Free to play'),
         h('h3', 'The game on this site'),
-        h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free, you don\u2019t need an account, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
-        h('div.nn-acts', playButton())),
+        h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free with a Hard Graft account, the account is free too, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
+        h('div.nn-acts', playButton(), currentUser() ? null : joinButton('', 'Sign up free'))),
       h('div.nn-card.next',
         h('span.stamp', 'In the works'),
         h('h3', 'Next, the town in 3D'),

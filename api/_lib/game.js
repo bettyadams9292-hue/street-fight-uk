@@ -1,9 +1,18 @@
 // The rules the game API keeps, as plain functions with no network, so tests/gameApi.test.ts can check them.
 // docs/PLATFORM.md, The game and your account.
 
-/** The `/play` paywall is off until the owner switches it on in Vercel (GAME_PAYWALL=true). The 2D game is free. */
+/**
+ * The `/play` gate's mode, as middleware.js reads it: 'account' by default (the 2D game is free, played on a Hard
+ * Graft account), 'paid' with GAME_PAYWALL=true (the account must own the game), 'open' with GAME_OPEN=true.
+ */
+export function gateMode(env = process.env) {
+  if (env.GAME_OPEN === 'true') return 'open';
+  return env.GAME_PAYWALL === 'true' ? 'paid' : 'account';
+}
+
+/** True when the gate asks for anything at all. */
 export function gateOn(env = process.env) {
-  return env.GAME_PAYWALL === 'true';
+  return gateMode(env) !== 'open';
 }
 
 /** The biggest single spend the game may ask for. */
@@ -27,9 +36,9 @@ export function checkSpend(body) {
 }
 
 /** What the game should do with a session answer. */
-export function verdict({ signedIn, access, status, gate }) {
+export function verdict({ signedIn, access, status, gate, paid = true }) {
   if (!gate) return 'play';
   if (!signedIn) return 'sign_in';
   if (status && status !== 'active') return 'restricted';
-  return access ? 'play' : 'buy';
+  return access || !paid ? 'play' : 'buy';
 }

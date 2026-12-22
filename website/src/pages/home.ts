@@ -146,7 +146,7 @@ function final(): HTMLElement {
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
       h('span.stamp', 'Free in 2D'),
-      h('p.lede', 'No download, nothing to install and nothing to pay. The 2D game runs right in your browser on your phone or computer, and it\u2019s the best way to get to know the town before the 3D version arrives.'),
+      h('p.lede', 'No download, nothing to install and nothing to pay. Make a free account and the 2D game runs right in your browser on your phone or computer, and it\u2019s the best way to get to know the town before the 3D version arrives.'),
       h('div.acts', playButton(), h('a.btn', { href: '/wiki' }, 'How to play')),
     ),
   );
