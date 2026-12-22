@@ -189,8 +189,8 @@ export function seed(live = false): Thread[] {
   const fromNews = ARTICLES.filter((a) => a.slug !== 'the-website-is-here').map<Thread>((a) => ({
     id: 'news-' + a.slug,
     category: a.category === 'Development diary' ? 'dev-updates' : a.category === 'Patch notes' ? 'patch-notes' : 'announcements',
-    title: a.title, author: TEAM, created: at(a.date), lastActive: at(a.date), pinned: false, locked: live, views: 0,
-    posts: [{ id: a.slug + '-1', author: TEAM, created: at(a.date), reactions: empty(), body: a.body.join('\n\n') + `\n\nFull post: /news/${a.slug}` }],
+    title: a.title, author: TEAM, created: at(a.date), lastActive: at(a.date), pinned: !!a.featured, locked: live, views: 0,
+    posts: [{ id: a.slug + '-1', author: TEAM, created: at(a.date), reactions: empty(), body: a.body.join('\n\n') + (a.gallery?.length ? `\n\nScreenshots of the new build are on the news page.` : '') + `\n\nFull post: /news/${a.slug}` }],
   }));
   return [welcome, ...fromNews];
 }

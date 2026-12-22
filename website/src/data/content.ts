@@ -104,6 +104,8 @@ export interface Article {
   summary: string;
   body: string[];
   featured?: boolean;
+  /** Pictures shown under the text, full width, each with a caption. */
+  gallery?: { src: string; alt: string; caption: string }[];
 }
 
 /**
@@ -111,6 +113,26 @@ export interface Article {
  * backend is in (docs/WEBSITE.md, News), this list is what it seeds from.
  */
 export const ARTICLES: Article[] = [
+  {
+    slug: "hard-graft-is-going-3d",
+    title: "Hard Graft is going 3D",
+    date: "2026-12-22",
+    category: "Development diary",
+    image: "/img/news/going-3d-hollins-high-street.webp",
+    summary: "No more side-scrolling. The game is moving to a full 3D view from behind your fighter, and here\u2019s a first look.",
+    featured: true,
+    body: [
+      "Since the start, Hard Graft has been played side-on, walking left and right along one long street. That\u2019s changing. The game is moving to a full 3D, third-person view, with the camera behind your fighter and the whole street around you.",
+      "Instead of a strip you walk along, the town becomes a place you move through. Roads you can cross, pavements on both sides, terraces that run off into the distance, and a camera that follows you down the street rather than across it. Tanner Road, Hollins and the estate are being rebuilt for it, so they look right from every angle, not just from the front.",
+      "The screenshots below are from the new build as it stands today, on a Monday morning on the estate and in Hollins. They\u2019re a work in progress. Next up are the fights, the rest of the town and everything you already know from the side-on game, and we\u2019ll show more as it comes together.",
+      "Got thoughts on the new view? Tell us in Suggestions on the Community.",
+    ],
+    gallery: [
+      { src: "/img/news/going-3d-estate-pavement.webp", alt: "The fighter walking along a pavement past bay-windowed terraces, skips and a shopping trolley, with the subway sign across the road", caption: "The estate pavement, with the subway across the road." },
+      { src: "/img/news/going-3d-terraced-road.webp", alt: "A long straight road of red-brick terraces and corner shops stretching into the distance ahead of the fighter", caption: "Terraces as far as you can see." },
+      { src: "/img/news/going-3d-hollins-terraces.webp", alt: "The fighter on the road beside bay-windowed terraces with parked blue cars and street lamps", caption: "Parked cars and bay windows on Hollins." },
+    ],
+  },
   {
     slug: "series-1-on-dopetv",
     title: "Series 1 is now on DopeTV",
@@ -144,7 +166,6 @@ export const ARTICLES: Article[] = [
     category: "Music release",
     image: "/art/radio/worldwide_squelch.webp",
     summary: "Our biggest music drop yet, with new songs from Leeko, DECCA and VINI x MAD DECCA.",
-    featured: true,
     body: [
       "CaliLabs FM, the radio station inside the game, has just had its biggest update yet. Ten brand-new songs are playing on air and in your phone\u2019s music library, each with its own cover art.",
       "DECCA brings Cash Is King (Yorkshire Mix) and Swing Then, VINI x MAD DECCA team up on Brasil to the Toon, and Leeko delivers the rest, including Different Calibre and Worldwide Squelch.",
