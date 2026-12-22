@@ -1,5 +1,6 @@
 // A small static server for website/dist with the same fallback Vercel uses (any page path → index.html).
-// Locally, /audio/* is served from the game's public/audio so Hard Graft Radio plays without the network.
+// Locally, /audio/* and anything else the site doesn't have (the game's /icons, /art…) come from the game's public
+// folder, as they do on the merged deployment, so the site plays its music and shows the game's icons offline.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
@@ -37,6 +38,9 @@ createServer((req, res) => {
   const root = safe.startsWith('/audio/') ? pub : dist;
   const file = join(root, safe);
   if (file.startsWith(root) && existsSync(file) && statSync(file).isFile()) return send(res, file, req);
+  // On Vercel the site is merged into the game's build, so the game's own files (/icons, /art…) are there too.
+  const game = join(pub, safe);
+  if (game.startsWith(pub) && existsSync(game) && statSync(game).isFile()) return send(res, game, req);
   if (extname(safe)) { res.writeHead(404).end('Not found'); return; }
   send(res, join(dist, 'index.html'), req);
 }).listen(port, () => console.log(`Hard Graft website on http://localhost:${port}`));

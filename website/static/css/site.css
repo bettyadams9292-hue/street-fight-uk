@@ -60,7 +60,14 @@ body {
   font: 400 var(--t-m)/1.6 var(--body);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip;
   caret-color: var(--red);
+  /* Every weight we use is a real file (Inter 400/600/700, Big Shoulders 500-900) and there's no italic, so the
+     browser never fakes one: a slanted or smeared copy of Inter looks cheap next to the real cuts. */
+  font-synthesis: none;
 }
+/* No italic cut: emphasis is the semibold, a shade brighter. */
+em { font-style: normal; font-weight: 600; color: var(--bone); }
+/* Numbers that line up (prices, counts, times) don't jiggle. Big Shoulders has no tabular figures, so this is Inter only. */
+time, td, .num, .tnum { font-variant-numeric: tabular-nums; }
 body.has-player { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
 body.menu-open, body.fp-open { overflow: hidden; }
 
@@ -76,7 +83,7 @@ img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-color: var(--red); text-underline-offset: .22em; text-decoration-thickness: 2px; }
 a:hover { color: #fff; }
 button { font: inherit; color: inherit; }
-p { margin: 0 0 1em; max-width: 65ch; }
+p { margin: 0 0 1em; max-width: 65ch; text-wrap: pretty; }
 h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-height: .95; letter-spacing: 0; text-wrap: balance; }
 ::selection { background: var(--red); color: #fff; }
 :focus-visible { outline: 3px solid var(--bone); outline-offset: 3px; }
@@ -151,7 +158,8 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .nav-links a:hover, .nav-links a[aria-current='page'] { color: var(--bone); }
 .nav-links a[aria-current='page']::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; background: var(--red); }
 .nav-acts { display: flex; gap: 10px; align-items: center; }
-.nav-burger { display: none; margin-left: auto; color: var(--bone); }
+.nav-burger { display: none; margin-left: auto; color: var(--bone); flex: none; }
+.nav-acts { min-width: 0; }
 @media (max-width: 1159px) {
   .nav-links, .nav-acts .play-btn { display: none; }
   .nav-burger { display: inline-grid; margin-left: 0; }
@@ -304,9 +312,10 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .online-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 @media (max-width: 760px) {
   .online-band { align-items: flex-end; padding: 50vh 0 56px; }
-  .online-band .fig { right: -10%; height: 62%; bottom: auto; top: 4%; }
+  .online-band .fig { right: -10%; height: 54%; bottom: auto; top: 4%; }
   .online-band .fig.b { display: none; }
-  .online-band::before { background: linear-gradient(0deg, var(--ink-2) 46%, rgba(11,11,11,.2)); }
+  /* The words sit on solid ground: the fighter stands above them, never behind a line of text. */
+  .online-band::before { background: linear-gradient(0deg, var(--ink-2) 50%, rgba(11,11,11,.55) 62%, rgba(11,11,11,.2)); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .online-band { min-height: 0 !important; padding: calc(var(--nav-h) + 24px) 0 40px; }
@@ -345,7 +354,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .page-head h1 { font-size: clamp(var(--t-4xl), 9vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; line-height: .88; max-width: 14ch; }
 .page-head .lede { margin-top: 22px; }
 .crumbs { display: flex; gap: 10px; margin-bottom: 18px; font-size: var(--t-s); color: var(--bone-2); flex-wrap: wrap; align-items: center; }
-.crumbs a { color: var(--bone-2); display: inline-flex; align-items: center; min-height: 32px; }
+.crumbs a { color: var(--bone-2); display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
 @media (max-height: 500px) and (orientation: landscape) {
   .page-head { padding: calc(var(--nav-h) + 28px) 0 28px; }
   .page-head h1 { font-size: var(--t-3xl); }
@@ -386,7 +395,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .footer-logo { width: 170px; margin-bottom: 20px; }
 .footer h2 { font: 700 var(--t-s)/1 var(--body); color: var(--bone); margin-bottom: 10px; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
-.footer li a { display: inline-flex; align-items: center; min-height: 40px; color: var(--bone-2); text-decoration: none; }
+.footer li a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); color: var(--bone-2); text-decoration: none; }
 .footer li a:hover { color: var(--bone); text-decoration: underline; }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--rule); font-size: var(--t-xs); color: var(--bone-3); }
 .footer-base p { margin: 0; max-width: none; }
@@ -407,6 +416,8 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .field textarea { min-height: 160px; resize: vertical; line-height: 1.55; }
 .field .hint { font-size: var(--t-xs); color: var(--bone-3); }
 .err { font-size: var(--t-s); color: var(--alert); margin: 0; }
+/* An empty error line takes no room (the field's gap would leave a stray 8 px under every box). */
+.field .err:empty { display: none; }
 
 /* ------------------------------------------------------------------------------------------- menu */
 .menu { position: fixed; z-index: 160; min-width: 220px; background: var(--field); border: 1px solid var(--iron); box-shadow: 0 18px 40px rgba(0,0,0,.6); padding: 6px 0; }
@@ -700,11 +711,11 @@ body:not(.has-player) .toasts { bottom: calc(20px + env(safe-area-inset-bottom))
 .tm-svg[data-zoom='3'] .w-place, .tm-pin.on .w-place { opacity: 1; }
 .tm-svg[data-zoom='1'] .tm-pin:not(.on) { display: none; }
 .tm-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.tm-zoom .icon-btn { width: 40px; height: 40px; background: rgba(16,16,16,.85); border: 1px solid var(--rule-2); }
+.tm-zoom .icon-btn { width: var(--tap); height: var(--tap); background: rgba(16,16,16,.85); border: 1px solid var(--rule-2); }
 .tm-stage.used .tm-hint { opacity: 0; }
 .tm-hint { transition: opacity .4s; position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 6px 10px; background: rgba(11,11,11,.75); font-size: var(--t-xs); color: var(--bone-2); pointer-events: none; }
 .tm-chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 6px; scrollbar-width: thin; }
-.tm-chip { flex: none; min-height: 38px; padding: 0 14px; background: #161616; border: 1px solid var(--rule); color: var(--bone-2); font: 700 var(--t-s)/1 var(--body); cursor: pointer; white-space: nowrap; }
+.tm-chip { flex: none; min-height: var(--tap); padding: 0 14px; background: #161616; border: 1px solid var(--rule); color: var(--bone-2); font: 700 var(--t-s)/1 var(--body); cursor: pointer; white-space: nowrap; }
 .tm-chip:hover { color: var(--bone); border-color: var(--rule-2); }
 .tm-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
 .tm-chip.out { display: inline-flex; align-items: center; cursor: default; color: var(--bone-3); font-weight: 500; }
@@ -728,7 +739,7 @@ body:not(.has-player) .toasts { bottom: calc(20px + env(safe-area-inset-bottom))
 .tm-foot { margin: 22px 0 0; color: var(--bone-3); font-size: var(--t-s); }
 @media (max-width: 900px) {
   .tm-layout { grid-template-columns: 1fr; }
-  .tm-zoom .icon-btn { width: 36px; height: 36px; }
+  .tm-zoom .icon-btn { width: var(--tap); height: var(--tap); }
   .tm-hint { font-size: 11px; padding: 4px 8px; }
   .tm-stage { aspect-ratio: 1 / 1; margin: 0 calc(var(--gut) * -1); border-left: 0; border-right: 0; }
   .tm-chips { margin: 0 calc(var(--gut) * -1); padding-left: var(--gut); padding-right: var(--gut); }
@@ -768,7 +779,7 @@ body:not(.has-player) .toasts { bottom: calc(20px + env(safe-area-inset-bottom))
 .wk-info dt { margin-top: 10px; font-size: var(--t-xs); color: var(--bone-3); text-transform: uppercase; letter-spacing: .06em; }
 .wk-info dd { margin: 2px 0 0; font-weight: 600; }
 .wk-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #161616; border: 1px solid var(--rule); margin-bottom: 28px; }
-.wk-tabs button { min-height: 40px; padding: 0 18px; background: none; border: 0; color: var(--bone-2); font: 700 var(--t-m)/1 var(--body); cursor: pointer; }
+.wk-tabs button { min-height: var(--tap); padding: 0 18px; background: none; border: 0; color: var(--bone-2); font: 700 var(--t-m)/1 var(--body); cursor: pointer; }
 .wk-tabs button.on { background: var(--red); color: #fff; }
 .wk-keys { width: 100%; border-collapse: collapse; }
 .wk-keys td { padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: var(--t-m); vertical-align: middle; }
@@ -871,13 +882,17 @@ div.cp-app { cursor: default; }
 .acct-more summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 700; font-size: var(--t-s); color: var(--bone-2); }
 .acct-more summary:hover { color: var(--bone); }
 .acct-more[open] summary { margin-bottom: 10px; }
-.acct-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; font-size: var(--t-s); }
+.acct-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin: 12px 0 0; font-size: var(--t-s); }
+/* Text links under a form are tap targets too. */
+.acct-links a, .acct-small a, .acct-card > a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
 .acct-small { font-size: var(--t-s); margin: 16px 0 0; }
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .acct-card .controls-row { margin-top: 14px; }
 .acct-card p { font-size: var(--t-s); }
-.acct-inline { display: flex; gap: 10px; align-items: flex-end; margin-top: 6px; }
+.acct-inline { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; }
 .acct-inline .field { flex: 1; margin: 0; }
+/* The button lines up with the box beside it, not with the label above it: the same height as an input. */
+.acct-inline .btn { flex: none; min-height: calc(var(--t-m) * 1.6 + 26px); margin-top: calc(var(--t-s) * 1.6 + 8px); }
 .nav-account { display: flex; gap: 10px; align-items: center; }
 .nav-uname { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 520px) { .nav-login { display: none; } .nav-account .btn .ic + .nav-uname { max-width: 9ch; } }
@@ -923,3 +938,18 @@ div.cp-app { cursor: default; }
 /* On a phone the Store's cards are a small grid (art, name, price, then the button across the bottom): the game card's
    button and its line under it take that bottom row together. */
 @media (max-width: 560px) { .store-game-acts { grid-area: buy; } .store-game-acts .product-note { text-align: center !important; } }
+
+/* ------------------------------------------------------------------------------------------- 404 */
+.nf-title { margin: clamp(40px, 6vw, 64px) 0 16px; }
+.nf-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; border-top: 1px solid var(--rule); }
+.nf-list li { border-bottom: 1px solid var(--rule); }
+.nf-list a { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 0; text-decoration: none; }
+.nf-list b { font: 800 var(--t-l)/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.nf-list span { font-size: var(--t-s); color: var(--bone-2); }
+.nf-list a:hover b { color: #fff; text-decoration: underline; text-decoration-color: var(--red); }
+
+/* ------------------------------------------------------------------ online: what's planned (was unstyled) */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: clamp(28px, 4vw, 48px) clamp(24px, 3vw, 40px); }
+.feature { border-top: 3px solid var(--red); padding-top: 18px; }
+.feature h3 { font-size: clamp(var(--t-xl), 2.2vw, var(--t-2xl)); font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
+.feature p { margin: 0; color: var(--bone-2); }

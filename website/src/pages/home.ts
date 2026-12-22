@@ -98,7 +98,7 @@ function plays(): HTMLElement {
     h('div.sec-head', h('div',
       h('h2.h-sec', { id: 'plays-title' }, 'How it plays'),
       h('p.lede', { style: { marginTop: '20px' } }, 'Fight, earn, explore and build a name for yourself. Here\u2019s what a day in town looks like.')),
-      h('a.textbtn', { href: '/game' }, 'More about the game')),
+      h('a.textbtn', { href: '/wiki' }, 'How to play')),
     featureGrid(FEATURES),
   ));
 }

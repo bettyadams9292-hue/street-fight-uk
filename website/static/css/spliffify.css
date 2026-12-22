@@ -298,3 +298,10 @@ body.has-player .sp-side, body.has-player .sp-now { height: calc(100dvh - var(--
   .eq i { animation: none; height: 70%; }
   .sp-card-art .sp-play, .sp-top .sp-play { transition: none; }
 }
+
+/* Touch screens: every control at least a fingertip (44 px), the look unchanged on a mouse. */
+@media (pointer: coarse) {
+  .sp-chip, .sp-more, .sp-pill { min-height: var(--tap); }
+  .sp-play.sm, .row-play, .sp-card-art .sp-play { width: var(--tap); height: var(--tap); }
+  .sp-shelf header h2 a { display: inline-flex; align-items: center; min-height: var(--tap); }
+}
