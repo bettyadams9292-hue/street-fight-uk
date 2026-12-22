@@ -7,7 +7,7 @@
  *
  * Styling: static/css/admin.css (the .cc block).
  */
-import { currentUser, explain, ready, rpc, select } from '../lib/auth.js';
+import { AuthError, currentUser, explain, ready, rpc, select } from '../lib/auth.js';
 import { h, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
 
@@ -83,7 +83,7 @@ function avatar(name: string, size: 'sm' | 'md' | 'lg' = 'md'): HTMLElement {
   return h(`span.cc-av.${size}`, { style: { '--h': String(hue(name)) }, 'aria-hidden': 'true' }, (name[0] ?? '?').toUpperCase());
 }
 
-type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'red' | 'dim';
+type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'staff' | 'dim';
 const pill = (text: string, tone: Tone = 'dim', icon?: string) => h(`span.cc-pill.${tone}`, icon ? ico(icon, 14) : null, text);
 
 function countUp(el: HTMLElement, to: number, fmt: (n: number) => string): void {
@@ -99,7 +99,52 @@ function countUp(el: HTMLElement, to: number, fmt: (n: number) => string): void 
 
 const loading = (text = 'Loading\u2026') => h('div.cc-loading', { role: 'status' }, h('span.cc-spin', { 'aria-hidden': 'true' }), text);
 const empty = (icon: string, title: string, text: string) => h('div.cc-empty', ico(icon, 34), h('b', title), h('p', text));
-const problem = (e: unknown) => h('div.cc-alert', { role: 'alert' }, ico('flag', 18), h('p', explain(e)));
+
+/** What went wrong, in plain words. The database speaks in codes ("insufficient cash", PGRST202); an admin shouldn't
+ * have to. A missing function or table means the site is newer than the database: a migration hasn't been applied
+ * yet, which is the friend's job (CLAUDE.md, First priority), so it says so and amber, not red: nothing is broken. */
+interface Said { title: string; text: string; detail?: string; tone: 'warn' | 'bad' }
+const DB_WORDS: [RegExp, string][] = [
+  [/insufficient (cash|lives)/, 'They don\u2019t have that much.'],
+  [/amount must not be zero/, 'Pick an amount.'],
+  [/amount too large/, 'That amount is too large.'],
+  [/already_owned/, 'They already own the game.'],
+  [/account_restricted/, 'That account is suspended.'],
+  [/no such account/, 'That account doesn\u2019t exist any more.'],
+  [/no such licence/, 'That licence doesn\u2019t exist.'],
+  [/no such code/, 'That promo code doesn\u2019t exist.'],
+  [/licence cannot go from/, 'That licence can\u2019t be changed now: it may already have been taken back.'],
+  [/reason_required|a reason is required/, 'Give a reason: a few words is enough.'],
+  [/you can't change your own status/, 'You can\u2019t suspend yourself.'],
+  [/you can't remove your own admin role/, 'You can\u2019t remove your own admin role. Ask another admin.'],
+  [/quantity must be/, 'Make between 1 and 1,000 codes at a time.'],
+  [/rate_limited/, 'That\u2019s a lot of changes at once. Wait a moment and try again.'],
+  [/no_such_report/, 'That report has already been closed.'],
+  [/no_such_post/, 'That post doesn\u2019t exist any more.'],
+  [/duplicate key.*code|promotional_codes_code_key/, 'There\u2019s already a promo code with that name. Pick another.'],
+  [/promotional_codes_code_check|check constraint/, 'Codes are 3 to 24 letters and numbers.'],
+];
+function say(e: unknown): Said {
+  if (!(e instanceof AuthError)) return { title: 'Something went wrong', text: 'Try again. If it keeps happening, tell whoever looks after the site.', tone: 'bad' };
+  const m = e.message.toLowerCase();
+  const c = e.code.toUpperCase();
+  const fn = /function (?:public\.)?([a-z_]+)/i.exec(e.message)?.[1];
+  if (c === 'PGRST202' || c === '42883' || c === 'PGRST205' || c === '42P01' || m.includes('could not find the function') || m.includes('could not find the table') || m.includes('schema cache'))
+    return { title: 'This part needs a database update', tone: 'warn', detail: fn ? `Missing: ${fn}` : undefined,
+      text: 'The control centre is newer than the database. Whoever looks after Supabase needs to apply the latest migrations (CLAUDE.md, First priority). Nothing has been changed.' };
+  if (c === 'NETWORK') return { title: 'Can\u2019t reach the server', text: 'Check your connection and try again.', tone: 'warn' };
+  for (const [re, words] of DB_WORDS) if (re.test(m)) return { title: words, text: '', tone: 'warn' };
+  if (c === '42501' || c === '401' || c === '403' || m.includes('not allowed') || m.includes('permission denied') || m.includes('jwt'))
+    return { title: 'Your account can\u2019t do this', tone: 'bad', text: 'Only admins can. If you\u2019ve just been made one, log out and back in.' };
+  return { title: 'Something went wrong', text: explain(e) === e.message ? 'Try again. If it keeps happening, the message below helps whoever looks after the site.' : explain(e), detail: e.message, tone: 'bad' };
+}
+/** One line for a sheet's footer. */
+const sayShort = (e: unknown) => { const s = say(e); return [s.title.replace(/([^.!?])$/, '$1.'), s.text].filter(Boolean).join(' '); };
+const problem = (e: unknown) => {
+  const s = say(e);
+  return h(`div.cc-alert${s.tone === 'warn' ? '.warn' : ''}`, { role: 'alert' }, ico(s.tone === 'warn' ? 'clock' : 'flag', 18),
+    h('div', h('b', s.title), s.text ? h('p', s.text) : null, s.detail ? h('small', s.detail) : null));
+};
 
 // ============================================================================================ building blocks
 interface TileOpts { icon: string; title: string; text: string; href?: string; onClick?: () => void; stat?: string | Node; tone?: Tone; badge?: string }
@@ -150,7 +195,7 @@ function stepper(label: string, opts: { quick: number[]; prefix?: string; min?: 
 
 /** Why: quick reasons to tap, or your own words. At least 3 characters, kept in the audit log. */
 function reasonField(suggest: string[], label = 'Why? (kept in the audit log)') {
-  const input = h('input.cc-input', { type: 'text', maxlength: '200', autocomplete: 'off', placeholder: 'Type a reason or pick one' }) as HTMLInputElement;
+  const input = h('input.cc-input', { type: 'text', maxlength: '200', autocomplete: 'off', placeholder: 'Type a reason or pick one', 'aria-label': label }) as HTMLInputElement;
   const el = h('div.cc-field',
     h('span.cc-label', label), input,
     suggest.length ? h('div.cc-quick', suggest.map((s) => h('button.cc-chip', { type: 'button', on: { click: () => { input.value = s; input.dispatchEvent(new Event('input')); } } }, s))) : null);
@@ -173,13 +218,14 @@ interface SheetOpts { icon: string; title: string; sub?: string; danger?: boolea
 /** A side sheet (a bottom sheet on phones) for one action. `body` builds the content and returns what the main
  * button does; the button's words come from `label()` so they can say exactly what will happen. */
 function sheet(o: SheetOpts, build: (ctx: { setLabel: (t: string) => void; setReady: (ok: boolean, why?: string) => void; close: () => void }) => { body: Node[]; run: () => Promise<boolean | void>; label: string }): void {
+  const opener = document.activeElement as HTMLElement | null;
   const dlg = h('dialog.cc-sheet', { 'aria-labelledby': 'cc-sheet-t' }) as HTMLDialogElement;
   const err = h('p.cc-sheet-err', { role: 'alert' });
   const primary = h(`button.cc-btn.${o.danger ? 'danger' : 'primary'}`, { type: 'submit' }) as HTMLButtonElement;
   const close = () => dlg.close();
   const ctx = {
     setLabel: (t: string) => { primary.textContent = t; },
-    setReady: (ok: boolean, why = '') => { primary.disabled = !ok; err.textContent = why; },
+    setReady: (ok: boolean, why = '') => { primary.disabled = !ok; err.textContent = why; err.classList.remove('bad'); },
     close,
   };
   const built = build(ctx);
@@ -202,14 +248,15 @@ function sheet(o: SheetOpts, build: (ctx: { setLabel: (t: string) => void; setRe
       const keep = await built.run();
       if (keep !== true) close();
     } catch (x) {
-      err.textContent = explain(x);
+      err.textContent = sayShort(x);
+      err.classList.toggle('bad', say(x).tone === 'bad');
     } finally {
       primary.disabled = false;
       primary.textContent = label;
     }
   });
   dlg.append(form);
-  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('close', () => { dlg.remove(); if (opener?.isConnected) opener.focus({ preventScroll: true }); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   document.body.append(dlg);
   dlg.showModal();
@@ -296,7 +343,7 @@ export function adminPage(section: Section = 'home', id?: string): Page {
     lights.replaceChildren(
       h('span.cc-light.ok', { title: 'Your admin session is live' }, h('i'), 'Online'),
       h(`span.cc-light.${pay ? 'ok' : 'warn'}`, { title: pay ? 'People can buy things' : 'Nobody can buy anything yet' }, h('i'), pay ? 'Payments on' : 'Payments off'),
-      h('span.cc-me', avatar(me!.username || 'A', 'sm'), h('span', me!.username || 'Admin')));
+      h('span.cc-me', { title: me!.username || 'Admin' }, avatar(me!.username || 'A', 'sm'), h('span.cc-trunc', me!.username || 'Admin')));
     root.replaceChildren(h('div.cc',
       h('aside.cc-rail', { 'aria-label': 'Control centre' },
         h('a.cc-brand', { href: '/admin' }, h('span.cc-brand-mark', ico('spark', 20)), h('span', 'Control', h('br'), 'centre')),
@@ -353,7 +400,7 @@ async function homeView(): Promise<HTMLElement> {
   };
   const n = (x: number) => x.toLocaleString('en-GB');
   const feed: FeedItem[] = [
-    ...o.recent_users.map((u) => ({ at: u.created_at, icon: 'player', tone: 'info' as Tone, title: h('span', h('a', { href: `/admin/players/${u.id}` }, u.username), ' joined') })),
+    ...o.recent_users.map((u) => ({ at: u.created_at, icon: 'player', tone: 'info' as Tone, title: h('span', h('a.cc-link', { href: `/admin/players/${u.id}` }, u.username), ' joined') })),
     ...o.recent_redemptions.map((r) => ({ at: r.created_at, icon: 'licence', tone: 'ok' as Tone, title: `${r.username ?? 'Someone'} activated the game` })),
     ...o.recent_wallet.map((t) => ({ at: t.created_at, icon: t.currency === 'cash' ? 'cash' : 'lives', tone: (t.amount > 0 ? 'ok' : 'warn') as Tone,
       title: `${t.username}: ${t.amount > 0 ? '+' : '\u2212'}${money(t.currency, Math.abs(t.amount))}`, text: t.reason })),
@@ -373,7 +420,7 @@ async function homeView(): Promise<HTMLElement> {
       tile({ icon: 'licence', title: 'Licences', text: 'Give someone the game, make codes to hand out, take one back.', href: '/admin/licences', stat: n(o.licences_available), badge: 'ready' }),
       tile({ icon: 'promo', title: 'Promo codes', text: 'Make codes that give cash, lives, a discount or an unlock.', href: '/admin/promos', stat: n(promos.filter((p) => p.active).length), badge: 'live' }),
       tile({ icon: 'store', title: 'Store', text: o.payments_enabled ? 'Orders, payments and refunds.' : 'Payments are switched off. See what\u2019s needed to open.', href: '/admin/store', tone: o.payments_enabled ? undefined : 'warn' }),
-      tile({ icon: 'forum', title: 'Forum reports', text: 'Posts people have flagged. Remove them or leave them up.', href: '/admin/forum', stat: n(reports.length), tone: reports.length ? 'red' : undefined, badge: reports.length ? 'to check' : 'all clear' }),
+      tile({ icon: 'forum', title: 'Forum reports', text: 'Posts people have flagged. Remove them or leave them up.', href: '/admin/forum', stat: n(reports.length), tone: reports.length ? 'warn' : undefined, badge: reports.length ? 'to check' : 'all clear' }),
       tile({ icon: 'audit', title: 'Audit log', text: 'Every change any admin has made, who did it and why.', href: '/admin/audit' })),
     h('div.cc-split',
       panel('Do it now', 'bolt',
@@ -392,7 +439,7 @@ type PlayerFilter = 'all' | 'owners' | 'free' | 'suspended' | 'staff' | 'unverif
 
 function badges(u: { status: string; roles: string[]; owns_game: boolean; email_verified: boolean }): HTMLElement {
   return h('span.cc-badges',
-    u.roles.includes('admin') ? pill('Admin', 'red', 'crown') : null,
+    u.roles.includes('admin') ? pill('Admin', 'staff', 'crown') : null,
     u.roles.includes('moderator') ? pill('Moderator', 'info', 'badge') : null,
     u.status === 'suspended' ? pill('Suspended', 'bad', 'lock') : null,
     u.owns_game ? pill('Owns the game', 'ok', 'licence') : pill('Free account', 'dim'),
@@ -400,8 +447,10 @@ function badges(u: { status: string; roles: string[]; owns_game: boolean; email_
 }
 
 function playersView(): HTMLElement {
-  const q = h('input.cc-search-in', { type: 'search', placeholder: 'Search by username, email or account ID', autocomplete: 'off', 'aria-label': 'Search players' }) as HTMLInputElement;
-  const list = h('div.cc-cards');
+  const q = h('input.cc-search-in', { type: 'search', placeholder: 'Username, email or licence', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Search players by username, email, account ID or licence code' }) as HTMLInputElement;
+  const list = h('div.cc-cards', { 'aria-live': 'polite', 'aria-busy': 'false' });
+  // A search that looks like a licence (a whole code, or its last four) also finds who holds it.
+  const byLicence = h('div.cc-licfound');
   const more = h('div.cc-more');
   const count = h('span.cc-count');
   let rows: UserRow[] = [];
@@ -414,19 +463,34 @@ function playersView(): HTMLElement {
     : filter === 'suspended' ? u.status === 'suspended' : filter === 'staff' ? u.roles.length > 0 : !u.email_verified;
   const paint = () => {
     const shown = rows.filter(keep);
-    count.textContent = `${shown.length} shown`;
+    count.textContent = shown.length === rows.length ? plural(rows.length, 'player') : `${shown.length} of ${plural(rows.length, 'player')}`;
     list.replaceChildren(...(shown.length ? shown.map((u) => h('a.cc-card', { href: `/admin/players/${u.id}` },
-      h('div.cc-card-top', avatar(u.username), h('div', h('b', u.username), h('small', u.email))),
+      h('div.cc-card-top', avatar(u.username), h('div', h('b', { title: u.username }, u.username), h('small', { title: u.email }, u.email))),
       badges(u),
       h('div.cc-card-stats',
         h('span', ico('cash', 16), gbp(u.cash)),
         h('span', ico('lives', 16), String(u.lives)),
         h('span', ico('clock', 16), u.last_login_at ? `Seen ${ago(u.last_login_at)}` : `Joined ${day(u.created_at)}`)))) : [empty('players', 'No players match', 'Try a shorter search, or another filter.')]));
   };
+  let asked = 0;
+  const findLicence = async (text: string, n: number) => {
+    byLicence.replaceChildren();
+    const code = text.toUpperCase().replace(/\s+/g, '');
+    if (!/^(HG-?)?[A-Z0-9]{4}(-?[A-Z0-9]{4}){0,3}$/.test(code)) return;
+    try {
+      const found = (await rpc<LicenceRow[]>('admin_find_licences', { p_query: code, p_status: null, p_limit: 5, p_offset: 0 })).filter((l) => l.owner_id);
+      if (n !== asked || !found.length) return;
+      byLicence.replaceChildren(h('p.cc-search-hint', 'Licence ', ...found.flatMap((l, i) => [i ? ', ' : '', h('b', `\u2026${l.code_hint}`), ' belongs to ',
+        h('a.cc-link', { href: `/admin/players/${l.owner_id}` }, l.owner_username ?? 'a player')]), '.'));
+    } catch { /* a licence search that fails leaves the player search as it is */ }
+  };
   const load = async (reset: boolean) => {
-    if (reset) { offset = 0; rows = []; list.replaceChildren(loading('Searching\u2026')); }
+    const n = reset ? ++asked : asked;
+    if (reset) { offset = 0; rows = []; list.replaceChildren(loading('Searching\u2026')); list.setAttribute('aria-busy', 'true'); void findLicence(q.value.trim(), n); }
     try {
       const got = await rpc<UserRow[]>('admin_search_users', { p_query: q.value.trim() || null, p_limit: PAGE, p_offset: offset });
+      if (n !== asked) return; // a newer search has started
+      list.setAttribute('aria-busy', 'false');
       rows = rows.concat(got);
       offset += got.length;
       paint();
@@ -437,9 +501,11 @@ function playersView(): HTMLElement {
   };
   q.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => void load(true), 280); });
   void load(true);
-  queueMicrotask(() => q.focus());
+  // Straight into the search with a keyboard and mouse; not on a phone, where it would throw the keyboard up.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) requestAnimationFrame(() => q.isConnected && q.focus({ preventScroll: true }));
   return h('div',
     h('div.cc-search', ico('search', 22), q),
+    byLicence,
     h('div.cc-toolbar',
       pills<PlayerFilter>('Show', [['all', 'Everyone'], ['owners', 'Own the game'], ['free', 'Free accounts'], ['suspended', 'Suspended'], ['staff', 'Admins and mods'], ['unverified', 'Not verified']], 'all', (v) => { filter = v; paint(); }),
       count),
@@ -646,7 +712,7 @@ function rolesSheet(c: PlayerCtx, roles: string[], self: boolean): void {
 // ============================================================================================ licences
 interface LicenceRow { id: string; code_hint: string; status: string; source: string; owner_id: string | null; owner_username: string | null; created_at: string; activated_at: string | null; revoked_at: string | null; note: string | null }
 const STATUS: Record<string, [string, Tone]> = {
-  available: ['Ready to hand out', 'info'], reserved: ['Held at sign-up', 'warn'], redeemed: ['In use', 'ok'], revoked: ['Taken back', 'bad'], cancelled: ['Cancelled', 'dim'],
+  available: ['Ready to hand out', 'info'], reserved: ['Held at sign-up', 'warn'], redeemed: ['In use', 'ok'], revoked: ['Taken back', 'dim'], cancelled: ['Cancelled', 'dim'],
 };
 
 function makeCodesSheet(done: () => void): void {
@@ -710,14 +776,14 @@ function licencesView(): HTMLElement {
         } catch (x) { hist.replaceChildren(problem(x)); }
       } } }, 'History'),
       l.status !== 'revoked' && l.status !== 'cancelled'
-        ? h('button.cc-btn.small.danger', { type: 'button', on: { click: () => revokeSheet(l.id, l.code_hint, l.owner_username, () => void find(true)) } }, l.owner_id ? 'Take it back' : 'Cancel it')
+        ? h('button.cc-btn.small', { type: 'button', on: { click: () => revokeSheet(l.id, l.code_hint, l.owner_username, () => void find(true)) } }, l.owner_id ? 'Take it back' : 'Cancel it')
         : null);
     return h('article.cc-lrow',
       h('div.cc-lrow-main',
         h('span.cc-code', '\u2026', l.code_hint),
         pill(label, tone),
         pill(SOURCE_NAME[l.source] ?? l.source, 'dim'),
-        l.owner_id ? h('a.cc-owner', { href: `/admin/players/${l.owner_id}` }, avatar(l.owner_username ?? '?', 'sm'), l.owner_username ?? 'a player') : null,
+        l.owner_id ? h('a.cc-owner', { href: `/admin/players/${l.owner_id}`, title: l.owner_username ?? undefined }, avatar(l.owner_username ?? '?', 'sm'), h('span', l.owner_username ?? 'a player')) : null,
         h('small.cc-meta', l.activated_at ? `Activated ${day(l.activated_at)}` : `Made ${day(l.created_at)}`, l.note ? ` \u00b7 ${l.note}` : ''),
         actions),
       hist);
@@ -836,7 +902,7 @@ async function promosView(refresh: () => void): Promise<HTMLElement> {
         await rpc('admin_set_promo_active', { p_id: p.id, p_active: sw.checked, reason: null });
         toast(`${p.code} is ${sw.checked ? 'on' : 'off'}.`);
         refresh();
-      } catch (e) { sw.checked = !sw.checked; toast(explain(e)); } finally { sw.disabled = false; }
+      } catch (e) { sw.checked = !sw.checked; toast(sayShort(e)); } finally { sw.disabled = false; }
     });
     const state: [string, Tone] = !p.active ? ['Off', 'dim'] : ended ? ['Ended', 'dim'] : waiting ? ['Starts later', 'warn'] : ['Live', 'ok'];
     return h(`article.cc-promo${p.active && !ended ? '.live' : ''}`,
@@ -872,12 +938,12 @@ async function storeView(): Promise<HTMLElement> {
   ]);
   const paid = rows.filter((r) => r.status === 'paid');
   const takings = paid.reduce((n, r) => n + r.amount_pence, 0);
-  const tone = (s: string): Tone => (s === 'paid' ? 'ok' : s === 'refunded' ? 'warn' : s === 'failed' || s === 'cancelled' ? 'bad' : 'dim');
+  const tone = (s: string): Tone => (s === 'paid' ? 'ok' : s === 'refunded' ? 'warn' : 'dim'); // an unpaid checkout charged nobody: grey, not a problem
   const done = rows.filter((r) => r.status === 'paid' || r.status === 'refunded');
   const unpaid = rows.filter((r) => r.status !== 'paid' && r.status !== 'refunded');
   const orderRows = (list: typeof rows) => h('div.cc-rows', list.map((o) => h('article.cc-lrow', h('div.cc-lrow-main',
     ico('store', 20), h('b', o.product_id), pill(o.status, tone(o.status)), h('span.cc-amt', pence(o.amount_pence)),
-    o.user_id ? h('a.cc-owner', { href: `/admin/players/${o.user_id}` }, avatar(o.profiles?.username ?? '?', 'sm'), o.profiles?.username ?? 'a player') : h('span.cc-meta', o.email ?? 'guest'),
+    o.user_id ? h('a.cc-owner', { href: `/admin/players/${o.user_id}`, title: o.profiles?.username ?? undefined }, avatar(o.profiles?.username ?? '?', 'sm'), h('span', o.profiles?.username ?? 'a player')) : h('span.cc-meta', o.email ?? 'guest'),
     h('small.cc-meta', stamp(o.created_at), o.provider_payment_ref ? ` \u00b7 ${o.provider_payment_ref}` : '')))));
   return h('div',
     h(`div.cc-status.${on ? 'ok' : 'warn'}`,
@@ -919,11 +985,11 @@ async function forumView(refresh: () => void): Promise<HTMLElement> {
       const post = posts.find((p) => p.id === r.post_id);
       const thread = threads.find((t) => t.id === post?.thread_id);
       return h('article.cc-report',
-        h('header', ico('flag', 18), h('b', `Reported by ${name(cards, r.reporter_id)}`), h('time', ago(r.created_at))),
+        h('header', ico('flag', 18), h('b', { title: name(cards, r.reporter_id) }, `Reported by ${name(cards, r.reporter_id)}`), h('time', { datetime: r.created_at, title: stamp(r.created_at) }, ago(r.created_at))),
         h('p.cc-report-why', r.reason),
         h('blockquote', h('small', `${name(authors, post?.author_id ?? '')} wrote${thread ? ` in \u201c${thread.title}\u201d` : ''}:`), h('p', post?.removed ? '(already removed)' : (post?.body ?? '').slice(0, 600) || '(empty)')),
         h('div.cc-row',
-          h('button.cc-btn.danger', { type: 'button', on: { click: () => reasonSheet({ icon: 'trash', danger: true, title: 'Take this post down', what: 'Readers see a note that a moderator removed it. Every report on it is closed.', confirm: 'Take it down', suggest: ['Abuse', 'Spam', 'Hate speech', 'Spoilers', 'Personal information'] },
+          h('button.cc-btn', { type: 'button', on: { click: () => reasonSheet({ icon: 'trash', danger: true, title: 'Take this post down', what: 'Readers see a note that a moderator removed it. Every report on it is closed.', confirm: 'Take it down', suggest: ['Abuse', 'Spam', 'Hate speech', 'Spoilers', 'Personal information'] },
             async (reason) => { await rpc('mod_remove_post', { p_post: r.post_id, p_removed: true, reason }); toast('Post taken down.'); refresh(); }) } }, ico('trash', 16), 'Take it down'),
           h('button.cc-btn', { type: 'button', on: { click: () => reasonSheet({ icon: 'check', title: 'Leave it up', what: 'The post stays as it is and this report is closed.', confirm: 'Leave it up', suggest: ['Within the rules', 'Banter, not abuse', 'Already dealt with'] },
             async (reason) => { await rpc('mod_resolve_report', { p_report: r.id, reason }); toast('Report closed.'); refresh(); }) } }, ico('check', 16), 'Leave it up'),
@@ -963,7 +1029,7 @@ function auditView(): HTMLElement {
       offset += rows.length;
       items = items.concat(rows.map((r) => ({
         at: r.created_at, icon: icon(r.action), tone: (r.action.includes('revoke') || r.action.includes('remove') ? 'warn' : 'dim') as Tone,
-        title: h('span', h('b', r.actor_username ?? 'System'), ': ', actionName(r.action).toLowerCase(), r.target_user_id ? h('span', ' \u00b7 ', h('a', { href: `/admin/players/${r.target_user_id}` }, 'see the player')) : null),
+        title: h('span', h('b', r.actor_username ?? 'System'), ': ', actionName(r.action).toLowerCase(), r.target_user_id ? h('span', ' \u00b7 ', h('a.cc-link', { href: `/admin/players/${r.target_user_id}` }, 'see the player')) : null),
         text: h('span', r.reason ? h('span', `\u201c${r.reason}\u201d `) : null, diff(r.before, r.after)),
       })));
       out.replaceChildren(timeline(items, 'Nothing logged yet.'));
