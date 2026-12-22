@@ -1,9 +1,9 @@
 // The rules the game API keeps, as plain functions with no network, so tests/gameApi.test.ts can check them.
 // docs/PLATFORM.md, The game and your account.
 
-/** The `/play` gate is off until the owner switches it on in Vercel (GAME_GATE_ENABLED=true). */
+/** The `/play` paywall is off until the owner switches it on in Vercel (GAME_PAYWALL=true). The 2D game is free. */
 export function gateOn(env = process.env) {
-  return env.GAME_GATE_ENABLED === 'true';
+  return env.GAME_PAYWALL === 'true';
 }
 
 /** The biggest single spend the game may ask for. */

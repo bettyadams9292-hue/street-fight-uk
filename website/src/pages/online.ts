@@ -15,7 +15,7 @@ export function onlinePage(): Page {
       h('div.wrap', { style: { paddingTop: 'calc(var(--nav-h) + 40px)' } },
         h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'Coming soon'),
         h('h1', { id: 'online-h1', style: { fontSize: 'clamp(var(--t-3xl), 8vw, 7rem)', fontWeight: 900, textTransform: 'uppercase', maxWidth: '10ch', lineHeight: .88 } }, 'Hard Graft Online'),
-        h('p.lede', 'One day soon, the fighter you built in the story will walk into a shared town full of real players. It isn\u2019t playable yet, and this page will be the first to tell you when it is.'),
+        h('p.lede', 'One day soon, the fighter you built in the story will walk into a shared town full of real players. Online arrives with the 3D version of Hard Graft. It isn\u2019t playable yet, and this page will be the first to tell you when it is.'),
         h('div.online-actions', joinButton(), h('a.btn', { href: '/community/c/multiplayer' }, 'Talk about online')),
       ),
     ),

@@ -143,3 +143,35 @@ export function featureGrid(list: Feature[]): HTMLElement {
     h('h3', f.title),
     h('p', f.body))));
 }
+
+/**
+ * The strip across the top of every page while the 2D game is free and the 3D game is being built (Leeko, 22 Dec
+ * 2026). One link, the whole strip, so it's an easy tap. Shorter words on a narrow screen.
+ */
+export function announceBar(): HTMLElement {
+  return h('a.announce', { href: PLAY_URL ?? '/news/hard-graft-is-going-3d' },
+    h('span.announce-long', 'Try Hard Graft in 2D, free, before you buy the 3D and online version.'),
+    h('span.announce-short', 'Try 2D free before 3D and online.'),
+    h('span.announce-go', 'Play free'));
+}
+
+/**
+ * What's on the site now (the 2D game, free) and what's coming (the 3D game, then online). On the homepage and The
+ * Game page, so nobody mistakes the side-scroller for the finished thing.
+ */
+export function nowAndNext(): HTMLElement {
+  return h('section.sec.now-next', { 'aria-labelledby': 'nn-title' }, h('div.wrap',
+    h('h2.h-sec', { id: 'nn-title' }, 'Play it in 2D today'),
+    h('div.nn-grid',
+      h('div.nn-card.now',
+        h('span.stamp', 'Free to play'),
+        h('h3', 'The game on this site'),
+        h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free, you don\u2019t need an account, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
+        h('div.nn-acts', playButton())),
+      h('div.nn-card.next',
+        h('span.stamp', 'In the works'),
+        h('h3', 'Next, the town in 3D'),
+        h('p', 'We\u2019re rebuilding Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. Everything you can do in the side-scroller is coming with it, in streets you can cross, walk down and turn off, and it looks a great deal better. Online play comes with the 3D game. We haven\u2019t set a date yet.'),
+        h('div.nn-acts', h('a.btn', { href: '/news/hard-graft-is-going-3d' }, 'See the first look'), h('a.btn', { href: '/news/hard-graft-is-going-3d#suggest' }, 'Suggest something'))),
+    )));
+}

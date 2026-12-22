@@ -4,7 +4,7 @@ import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
 import { fighterImg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
-import { bossGrid, featureGrid, joinButton, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
+import { bossGrid, featureGrid, joinButton, nowAndNext, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
 
 const SYSTEMS: Feature[] = [
   { title: 'Learn to fight properly', icon: 'fist', body: 'Mo teaches you the basics, then it\u2019s up to you. Work the pads with a coach at the gyms, or put the hours in on the heavy bag and speed ball at home. Get your timing right and you\u2019ll feel the difference.' },
@@ -28,6 +28,7 @@ export function gamePage(): Page {
       h('div.lineup', { 'aria-hidden': 'true', style: { height: 'clamp(340px, 40vw, 560px)' } }, [1, 3, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 16vw'))),
     )),
     h('section.sec', { 'aria-labelledby': 'trailer-title', style: { paddingTop: 0 } }, h('div.wrap', h('h2.sr', { id: 'trailer-title' }, 'Trailer'), trailerBlock())),
+    nowAndNext(),
     PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } }, streetImg(p.art, ''), h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),

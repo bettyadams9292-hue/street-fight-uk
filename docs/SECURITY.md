@@ -18,7 +18,7 @@ docs/PLATFORM.md; the hand steps are in CLAUDE.md's FIRST PRIORITY list.
    full code is shown once, to the admin who made it, and is never stored. Someone who stole the whole database
    still couldn't read the codes. A licence never changes owner and an account holds at most one; the database
    itself refuses anything else, whoever asks.
-4. **Playing.** With the gate on (`GAME_GATE_ENABLED=true`, on in production), `/play` checks your login against the
+4. **Playing.** With the gate on (`GAME_PAYWALL=true`; off since 22 Dec 2026, the 2D game being free), `/play` checks your login against the
    database before sending the game. An owner gets the game and a signed 24-hour pass; the game's code only goes to a
    browser holding that pass. Everyone else is sent to log in or to the Store.
 5. **Cash and lives** live on the server. The game can only ever take them away (never add), once per spend, never

@@ -39,7 +39,15 @@ function rest(table: string, query: string): unknown[] {
   return [];
 }
 
-function rpc(fn: string): { status: number; body: unknown } {
+function rpc(fn: string, args: Record<string, string> = {}): { status: number; body: unknown } {
+  // A member posting (a suggestion from a news article, or a new thread): kept for the rest of the page's life.
+  if (fn === 'forum_create_thread') {
+    const id = `44444444-4444-4444-8444-${String(threads.length).padStart(12, '0')}`;
+    const at = new Date().toISOString();
+    threads.push({ id, category_id: args.p_category, author_id: ME, title: args.p_title, pinned: false, locked: false, removed: false, created_at: at, last_post_at: at, reply_count: 0 });
+    posts.push({ id: `bbbbbbbb-bbbb-4bbb-8bbb-${String(posts.length).padStart(12, '0')}`, thread_id: id, author_id: ME, created_at: at, edited_at: null, deleted: false, removed: false, body: args.p_body });
+    return { status: 200, body: id };
+  }
   if (fn === 'my_entitlement') return { status: 200, body: { owns_game: false, game_access: false, status: 'active' } };
   if (fn === 'payments_enabled') return { status: 200, body: false };
   return { status: 204, body: null };
@@ -59,7 +67,7 @@ export async function fakeBackend(page: Page, { signedIn = false } = {}): Promis
     const url = new URL(route.request().url());
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: body == null ? '' : JSON.stringify(body) });
     if (url.hostname.endsWith('.supabase.co')) {
-      if (url.pathname.startsWith('/rest/v1/rpc/')) { const r = rpc(url.pathname.split('/').pop()!); return json(r.status, r.body); }
+      if (url.pathname.startsWith('/rest/v1/rpc/')) { const r = rpc(url.pathname.split('/').pop()!, (route.request().postDataJSON() ?? {}) as Record<string, string>); return json(r.status, r.body); }
       if (url.pathname.startsWith('/rest/v1/')) return json(200, rest(url.pathname.split('/').pop()!, url.search.slice(1)));
       if (url.pathname === '/auth/v1/user') return signedIn ? json(200, { id: ME, email: 'player@example.com', email_confirmed_at: '2026-12-01', user_metadata: { username: 'TannerTerry' } }) : json(401, {});
       return json(404, {});

@@ -3,7 +3,7 @@
  *
  * The website and the game share one address (the site at /, the game at /play), so the site's login is already in
  * this browser's storage. At start-up the game asks /api/game/session whether that account may play. The answer
- * only matters while the owner has the gate switched on (GAME_GATE_ENABLED in Vercel); with it off, or with no
+ * only matters while the owner has the gate switched on (GAME_PAYWALL in Vercel; off while the 2D game is free); with it off, or with no
  * server at all (`npm run dev`, a copy of the repo), the game starts as it always has. The real lock is the
  * server's /play gate (middleware.js); this check is the friendly half, saying why and where to go.
  *

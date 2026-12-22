@@ -25,7 +25,7 @@ const PAGES: { path: string; signedIn?: boolean }[] = [
   { path: '/music' }, { path: '/music/search' }, { path: '/music/library' }, { path: '/music/artist/leeko' }, { path: '/music/playlist/the-game' },
   { path: '/cartoons' },
   { path: '/community' }, { path: '/community/c/gameplay' }, { path: `/community/t/${THREAD}`, signedIn: true },
-  { path: '/news' }, { path: '/store' }, { path: '/store/thanks' },
+  { path: '/news' }, { path: '/news/hard-graft-is-going-3d' }, { path: '/news/hard-graft-is-going-3d', signedIn: true }, { path: '/store' }, { path: '/store/thanks' },
   { path: '/signup' }, { path: '/login' }, { path: '/forgot' }, { path: '/reset' },
   { path: '/account', signedIn: true }, { path: '/activate', signedIn: true },
   { path: '/no-such-page' },
@@ -104,7 +104,7 @@ for (const size of SIZES) {
   test.describe(size.name, () => {
     test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: false });
     for (const { path, signedIn } of PAGES) {
-      test(`${path}`, async ({ page }) => {
+      test(`${path}${signedIn ? " (signed in)" : ""}`, async ({ page }) => {
         const errors = await open(page, path, signedIn);
         const r = await page.evaluate(measure, size.touch);
         expect.soft(r.scrollWidth, 'no sideways scroll').toBeLessThanOrEqual(size.width);
@@ -121,6 +121,23 @@ for (const size of SIZES) {
 }
 
 test.describe('customer paths', () => {
+  test('a member posts a suggestion under the 3D article and sees it listed', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await open(page, '/news/hard-graft-is-going-3d', true);
+    const box = page.locator('#suggest');
+    await box.getByLabel('Your idea in a few words').fill('Let us go inside every house');
+    await box.getByLabel('More detail (optional)').fill('Even the ones on Tanner Road.');
+    await box.getByRole('button', { name: 'Post suggestion' }).click();
+    await expect(box.getByRole('link', { name: /Let us go inside every house/ })).toBeVisible();
+    await expect(box.getByLabel('Your idea in a few words')).toHaveValue('');
+  });
+
+  test('a visitor is asked to log in before suggesting, and the strip at the top goes to the free game', async ({ page }) => {
+    await open(page, '/news/hard-graft-is-going-3d');
+    await expect(page.locator('#suggest').getByRole('button', { name: 'Log in' })).toBeVisible();
+    await expect(page.locator('a.announce')).toHaveAttribute('href', '/play');
+  });
+
   test('the phone menu opens, lists every page and closes', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await open(page, '/');

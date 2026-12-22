@@ -1,5 +1,6 @@
 // The /play gate (Vercel Routing Middleware, runs before anything it matches is sent). Off unless the owner sets
-// GAME_GATE_ENABLED=true in Vercel: off, it does nothing at all. docs/PLATFORM.md (The game and your account) and
+// GAME_PAYWALL=true in Vercel: off, it does nothing at all. Since 22 Dec 2026 the 2D game is free to play while the 3D
+// game is built, so the paywall is off (it used to read GAME_GATE_ENABLED, still set in Vercel, now ignored). docs/PLATFORM.md (The game and your account) and
 // docs/SECURITY.md (Can someone play without paying?).
 //
 // On, it guards two things:
@@ -114,7 +115,7 @@ async function access(env, token, fetcher) {
 }
 
 export default async function middleware(request, { env = process.env, fetcher = fetch, now = Date.now() } = {}) {
-  if (env.GAME_GATE_ENABLED !== 'true') return;
+  if (env.GAME_PAYWALL !== 'true') return;
   const url = new URL(request.url);
   const path = url.pathname;
   const strict = env.GAME_GATE_STRICT === 'true';

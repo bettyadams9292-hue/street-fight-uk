@@ -44,8 +44,10 @@
   --sec: clamp(64px, 8vw, 128px);
   --wrap: 1320px;
   --nav-row: 72px;
-  /* The bar, plus the strip behind the phone's status bar (the page runs under it: viewport-fit=cover). */
-  --nav-h: calc(var(--nav-row) + env(safe-area-inset-top));
+  /* The announcement strip under the bar (.announce): 44 px on touch screens, so it's a full tap target. */
+  --ann-h: 40px;
+  /* The bar and the strip, plus the strip behind the phone's status bar (the page runs under it: viewport-fit=cover). */
+  --nav-h: calc(var(--nav-row) + var(--ann-h) + env(safe-area-inset-top));
   --bar-h: 76px;
   --tap: 44px;
   --ease: cubic-bezier(.16, 1, .3, 1);
@@ -150,6 +152,15 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .on-home .nav:not(.solid)::before { display: none; }
 .on-home .nav:not(.solid) { background: linear-gradient(rgba(16,16,16,.7), rgba(16,16,16,0)) border-box no-repeat; }
 .nav .wrap { height: var(--nav-row); display: flex; align-items: center; gap: 24px; max-width: none; }
+/* The announcement strip: one link across the top of every page (shared.ts announceBar). Solid red, even over the
+   homepage's see-through header, so it reads the same everywhere. */
+.announce { display: flex; align-items: center; justify-content: center; gap: 14px; height: var(--ann-h); padding: 0 var(--gut); background: var(--red); color: #fff; text-decoration: none; font: 600 var(--t-s)/1.2 var(--body); text-align: center; }
+.announce:hover { background: var(--red-hover); }
+.announce:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.announce-go { flex: none; padding: 5px 12px; border: 1.5px solid rgba(255,255,255,.85); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: var(--t-xs); }
+.announce-short { display: none; }
+@media (max-width: 760px) { .announce-long { display: none; } .announce-short { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .announce { gap: 10px; font-size: var(--t-xs); } }
+@media (pointer: coarse) { :root { --ann-h: 44px; } }
 .nav-logo { display: block; width: 116px; flex: none; transition: opacity .25s; }
 .nav-logo img { width: 100%; }
 .on-home .nav:not(.solid) .nav-logo { opacity: 0; pointer-events: none; }
@@ -957,3 +968,30 @@ div.cp-app { cursor: default; }
 .feature { border-top: 3px solid var(--red); padding-top: 18px; }
 .feature h3 { font-size: clamp(var(--t-xl), 2.2vw, var(--t-2xl)); font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
 .feature p { margin: 0; color: var(--bone-2); }
+
+/* ------------------------------------------------------------------- now in 2D, next in 3D (shared nowAndNext) */
+.now-next .h-sec { margin-bottom: clamp(28px, 4vw, 48px); }
+.nn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 28px); }
+.nn-card { display: flex; flex-direction: column; gap: 16px; padding: clamp(22px, 3vw, 36px); background: #161616; border: 1px solid var(--rule); border-top: 3px solid var(--rule-2); }
+.nn-card.now { border-top-color: var(--red); }
+.nn-card .stamp { align-self: flex-start; }
+.nn-card h3 { font: 800 var(--t-xl)/1.05 var(--display); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+.nn-card p { margin: 0; color: var(--bone-2); max-width: 60ch; }
+.nn-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; padding-top: 8px; }
+@media (max-width: 760px) { .nn-grid { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------------------------------------------ suggestions (suggest.ts) */
+.suggest { max-width: 760px; margin-top: clamp(48px, 7vw, 88px); padding-top: clamp(32px, 4vw, 48px); border-top: 1px solid var(--rule); scroll-margin-top: calc(var(--nav-h) + 16px); }
+.suggest-intro { color: var(--bone-2); margin: 14px 0 24px; max-width: 62ch; }
+.suggest-form, .suggest-signin { display: grid; gap: 16px; padding: clamp(18px, 2.4vw, 26px); background: #161616; border: 1px solid var(--rule); }
+.suggest-signin p { margin: 0; }
+.suggest-form textarea { width: 100%; resize: vertical; min-height: 110px; }
+.suggest-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.suggest-latest { margin-top: 32px; }
+.suggest-latest h3 { font: 800 var(--t-l)/1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 12px; }
+.suggest-list { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--rule); }
+.suggest-list li { border-bottom: 1px solid var(--rule); }
+.suggest-list a { display: grid; gap: 4px; padding: 14px 0; min-height: var(--tap); text-decoration: none; color: var(--bone); }
+.suggest-list a:hover b { text-decoration: underline; }
+.suggest-list .muted { font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+.suggest-empty { margin: 0 0 16px; }

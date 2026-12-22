@@ -106,6 +106,8 @@ export interface Article {
   featured?: boolean;
   /** Pictures shown under the text, full width, each with a caption. */
   gallery?: { src: string; alt: string; caption: string }[];
+  /** A suggestions box under the article: account holders post ideas to the Community's Suggestions & Ideas board. */
+  suggest?: { heading: string; intro: string };
 }
 
 /**
@@ -125,8 +127,10 @@ export const ARTICLES: Article[] = [
       "Since the start, Hard Graft has been played side-on, walking left and right along one long street. That\u2019s changing. The game is moving to a full 3D, third-person view, with the camera behind your fighter and the whole street around you.",
       "Instead of a strip you walk along, the town becomes a place you move through. Roads you can cross, pavements on both sides, terraces that run off into the distance, and a camera that follows you down the street rather than across it. Tanner Road, Hollins and the estate are being rebuilt for it, so they look right from every angle, not just from the front.",
       "The screenshots below are from the new build as it stands today, on a Monday morning on the estate and in Hollins. They\u2019re a work in progress. Next up are the fights, the rest of the town and everything you already know from the side-on game, and we\u2019ll show more as it comes together.",
-      "Got thoughts on the new view? Tell us in Suggestions on the Community.",
+      "Until then, the side-scroller on this site is free for everyone. Press Play now and try it: everything in it is coming to the 3D game. When the 3D version launches it comes with online play, sold together as Hard Graft 3D and Online, and a licence bought now is on your account for the day it arrives.",
+      "What would you like to see in the 3D town? Tell us below. Every suggestion goes on the Community, where we read them all.",
     ],
+    suggest: { heading: "What would you like to see?", intro: "Places you\u2019d like to walk round, things you\u2019d like to do, anything from the side-scroller you want us to get right. You need a free account to post, and your suggestion goes on the Community\u2019s Suggestions & Ideas board, where others can reply." },
     gallery: [
       { src: "/img/news/going-3d-estate-pavement.webp", alt: "The fighter walking along a pavement past bay-windowed terraces, skips and a shopping trolley, with the subway sign across the road", caption: "The estate pavement, with the subway across the road." },
       { src: "/img/news/going-3d-terraced-road.webp", alt: "A long straight road of red-brick terraces and corner shops stretching into the distance ahead of the fighter", caption: "Terraces as far as you can see." },

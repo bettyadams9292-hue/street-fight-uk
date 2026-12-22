@@ -4,6 +4,7 @@ import { fmtDate, h } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
 import { newsCard } from './home.js';
 import { pageHead } from './shared.js';
+import { suggestBox } from './suggest.js';
 
 const img = (src: string, alt: string, o: Record<string, unknown> = {}) => h('img', { src, alt, loading: 'lazy', decoding: 'async', ...o });
 
@@ -47,6 +48,7 @@ export function articlePage(slug: string): Page {
     };
   }
   const more = ARTICLES.filter((x) => x !== a).slice(0, 3);
+  const box = a.suggest ? suggestBox(a.suggest.heading, a.suggest.intro) : null;
   const el = h('div',
     h('header.page-head',
       h('div.bg', { style: { backgroundImage: `url("${a.image}")` }, 'aria-hidden': 'true' }),
@@ -57,8 +59,9 @@ export function articlePage(slug: string): Page {
     h('section.sec', h('div.wrap',
       h('article.article', h('figure.article-hero', img(a.image, '', { width: 1600, height: 685 })), a.body.map((p) => h('p', p)),
         a.gallery?.length ? h('div.article-gallery', a.gallery.map((g) => h('figure', img(g.src, g.alt, { width: 1600, height: 776 }), h('figcaption', g.caption)))) : null),
+      box?.el ?? null,
     )),
     h('section.sec', h('div.wrap', h('h2.h-sub', { style: { marginBottom: '28px' } }, 'More news'), h('ul.news-grid', more.map(newsCard)))),
   );
-  return { el, meta: { title: a.title, description: a.summary, image: a.image } };
+  return { el, meta: { title: a.title, description: a.summary, image: a.image }, dispose: box?.dispose };
 }
