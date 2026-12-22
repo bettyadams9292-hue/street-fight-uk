@@ -9,6 +9,7 @@ let asked: Promise<boolean> | null = null;
 authChanged.on(() => (asked = null));
 
 export function amAdmin(): Promise<boolean> {
-  asked ??= ready.then(() => (currentUser() ? rpc<boolean>('is_admin').catch(() => false) : false));
+  // A failed check (offline, a blip) answers no for now but isn't kept, so the next page asks again.
+  asked ??= ready.then(() => (currentUser() ? rpc<boolean>('is_admin').then((yes) => yes === true).catch(() => { asked = null; return false; }) : false));
   return asked;
 }
