@@ -7,14 +7,14 @@ import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
 import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
-import { bossGrid, featureGrid, joinButton, playButton } from './shared.js';
+import { bossGrid, featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), town(), bosses(), fighters(), plays(), phone(), online(), final());
+  const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), fighters(), plays(), phone(), online(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play it in your browser.' },
+    meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play the 2D game free in your browser while we build it in 3D.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -56,7 +56,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
     h('p', 'One main road. Twenty districts. Somebody in charge of every one of them.'),
-    h('p.muted', 'Hard Graft is an open-world street fighter set in a British town that never sits still. Fight your way up, make your money however you like, and watch the town change its mind about you as you go. It all runs in your browser, on your phone or your computer.'),
+    h('p.muted', 'Hard Graft is an open-world street fighter set in a British town that never sits still. Fight your way up, make your money however you like, and watch the town change its mind about you as you go. The side-scroller on this site is free to play in your browser, on your phone or your computer, and the 3D version is on its way.'),
   ));
 }
 
@@ -111,7 +111,7 @@ function online(): HTMLElement {
     h('div.wrap',
       h('span.stamp', 'Coming soon'),
       h('h2', { id: 'online-title' }, 'Online is coming'),
-      h('p.lede', 'We\u2019re building an online mode where the fighter from your story walks into a shared town full of real players. It isn\u2019t ready yet, but you can follow along as it comes together.'),
+      h('p.lede', 'We\u2019re building an online mode where the fighter from your story walks into a shared town full of real players. It arrives with the 3D game. It isn\u2019t ready yet, but you can follow along as it comes together.'),
       h('div.online-actions', h('a.btn', { href: '/online' }, 'See what\u2019s planned')),
     ),
   );
@@ -145,8 +145,8 @@ function final(): HTMLElement {
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
-      h('span.stamp', 'Playable now'),
-      h('p.lede', 'No download and nothing to install. Hard Graft runs right in your browser on your phone or computer, and there\u2019s something new in it most weeks.'),
+      h('span.stamp', 'Free in 2D'),
+      h('p.lede', 'No download, nothing to install and nothing to pay. The 2D game runs right in your browser on your phone or computer, and it\u2019s the best way to get to know the town before the 3D version arrives.'),
       h('div.acts', playButton(), h('a.btn', { href: '/wiki' }, 'How to play')),
     ),
   );

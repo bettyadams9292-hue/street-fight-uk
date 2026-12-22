@@ -18,7 +18,7 @@ import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
-import { joinButton, playButton } from './pages/shared.js';
+import { announceBar, joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
 
@@ -116,7 +116,7 @@ function shell(): HTMLElement {
     h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
     h('div.nav-acts', playButton(true), barActs),
     burger,
-  ));
+  ), announceBar());
 
   const closeB = h('button.icon-btn', { type: 'button', 'aria-label': 'Close the menu' }, icon('close', 28));
   const mmenu = h('div.mmenu', { id: 'mmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true },

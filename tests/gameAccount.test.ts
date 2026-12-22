@@ -12,10 +12,12 @@ import { checkSpend, gateOn, MAX_SPEND, verdict } from '../api/_lib/game.js';
 let passed = 0;
 const ok = (name: string, fn: () => void) => { fn(); passed++; console.log(`  ok   ${name}`); };
 
-ok('the gate is off unless GAME_GATE_ENABLED is exactly "true"', () => {
+ok('the gate is off unless GAME_PAYWALL is exactly "true"', () => {
   assert.equal(gateOn({}), false);
-  assert.equal(gateOn({ GAME_GATE_ENABLED: '1' }), false);
-  assert.equal(gateOn({ GAME_GATE_ENABLED: 'true' }), true);
+  assert.equal(gateOn({ GAME_PAYWALL: '1' }), false);
+  assert.equal(gateOn({ GAME_PAYWALL: 'true' }), true);
+  // The old switch, still set in Vercel, no longer locks the free 2D game.
+  assert.equal(gateOn({ GAME_GATE_ENABLED: 'true' }), false);
 });
 
 ok('the server says who may play', () => {
@@ -75,7 +77,7 @@ const aok = async (name: string, fn: () => Promise<void>) => { await fn(); passe
 const USER = '0b7e0a6c-1c2d-4e5f-8a9b-0c1d2e3f4a5b';
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const JWT_FOR = (sub: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, role: 'authenticated' })}.c2lnbmF0dXJl`;
-const ON = { GAME_GATE_ENABLED: 'true', SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'pk', GAME_GATE_SECRET: 'test-secret' };
+const ON = { GAME_PAYWALL: 'true', SUPABASE_URL: 'https://db.example', SUPABASE_ANON_KEY: 'pk', GAME_GATE_SECRET: 'test-secret' };
 const ENTRY = '/assets/index-DGrMjbXA.js';
 /** A database that answers has_game_access as given (or with a status), and counts calls. */
 const db = (answer: boolean | number) => {
@@ -94,7 +96,9 @@ const passFrom = (r: Response | undefined) => /hg_play=([^;]*)/.exec(r?.headers.
 
 await aok('gate off: the middleware changes nothing, page or code', async () => {
   for (const p of ['/play', '/play/index.html', ENTRY]) assert.equal(await ask(p, '', {}), undefined);
-  assert.equal(await ask('/play', 'hg_session=%E2%82%AC', { ...ON, GAME_GATE_ENABLED: 'false' }), undefined);
+  assert.equal(await ask('/play', 'hg_session=%E2%82%AC', { ...ON, GAME_PAYWALL: 'false' }), undefined);
+  // Production as it is: the old switch on, the paywall not set. Anyone plays, signed in or not.
+  for (const p of ['/play', ENTRY]) assert.equal(await ask(p, '', { GAME_GATE_ENABLED: 'true', SUPABASE_URL: 'https://db.example', GAME_GATE_SECRET: 's' }), undefined);
 });
 
 await aok('gate on: it covers the page and the game\u2019s code', () => {
@@ -165,7 +169,7 @@ await aok('our own side down: the game still loads (unless GAME_GATE_STRICT), bu
   assert.equal((await ask('/play', token, { ...ON, GAME_GATE_STRICT: 'true' }, db(503)))!.status, 503);
   assert.equal((await ask('/play', 'hg_session=%E2%82%AC', ON, db(503)))!.status, 307);
   // Settings missing: never lock people out over our own mistake.
-  assert.ok(served(await ask('/play', token, { GAME_GATE_ENABLED: 'true', GAME_GATE_SECRET: 's' })));
+  assert.ok(served(await ask('/play', token, { GAME_PAYWALL: 'true', GAME_GATE_SECRET: 's' })));
 });
 
 await aok('cookies are read safely', () => {

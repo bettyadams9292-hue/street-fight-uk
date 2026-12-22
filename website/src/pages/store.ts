@@ -71,16 +71,16 @@ function gameCard(): HTMLElement {
     const owns = me ? await rpc<{ owns_game: boolean }>('my_entitlement').then((e) => e.owns_game).catch(() => false) : false;
     act.replaceChildren(owns
       ? h('a.btn.red', { href: '/account' }, 'You own it')
-      : buyButton(GAME_LICENCE.id, price != null ? `Buy for ${gbp(price)}` : 'Buy the game', 'Buy Hard Graft'));
-    act.append(h('p.product-note', owns ? 'It\u2019s on your account, on every device you log in on.' : h('span', 'Already got a code? ', h('a', { href: '/activate' }, 'Activate it'))));
+      : buyButton(GAME_LICENCE.id, price != null ? `Buy for ${gbp(price)}` : 'Buy 3D and Online', 'Buy Hard Graft 3D and Online'));
+    act.append(h('p.product-note', owns ? 'It\u2019s on your account. The 3D game and online play will be there the day they launch.' : h('span', 'Already got a code? ', h('a', { href: '/activate' }, 'Activate it'))));
   };
   void paint();
   return h('li.product.is-pick', { 'data-kind': 'game' },
-    h('span.product-pick', 'The full game'),
+    h('span.product-pick', '3D and Online'),
     bundleArt(GAME_LICENCE.id),
-    h('h3', 'Hard Graft'),
+    h('h3', 'Hard Graft 3D and Online'),
     h('p.product-amount', h('b', 'Yours'), h('span', 'for good')),
-    h('p.product-note', 'Every street, every boss, your fighter and your progress, on your account. One licence per account.'),
+    h('p.product-note', 'The 3D game and online play, on your account the day they launch. We haven\u2019t set a date yet. One licence per account.'),
     h('p.product-price', price != null ? gbp(price) : 'Price soon'),
     act);
 }
@@ -94,17 +94,17 @@ export function storePage(): Page {
   if (new URLSearchParams(location.search).get('checkout') === 'cancelled') notice.append(h('div.note', { role: 'note' },
     h('p', h('b', 'Checkout closed. '), 'Nothing has been charged. You can buy whenever you\u2019re ready.')));
   if (new URLSearchParams(location.search).get('need') === 'game') notice.append(h('div.note', { role: 'note' },
-    h('p', h('b', 'You need the game to play. '), 'Get it below, or ', h('a', { href: '/activate' }, 'activate a licence'), ' if you have one.')));
+    h('p', h('b', 'The 2D game is free. '), 'Press Play now at the top of any page. The licence below is for the 3D game and online play when they launch.')));
   void storeOpen().then((open) => {
     if (!open) notice.append(h('div.note', { role: 'note' },
       h('p', h('b', 'The Store isn\u2019t open yet. '), 'You can look round, but you can\u2019t buy anything yet and we won\u2019t ask for your payment details. Packs and prices may still change. When it opens, what you buy goes on your account and follows you to every device you play on.')));
   });
   const el = h('div',
-    pageHead('Store', 'Get the game, then top up your in-game cash, and your lives once they arrive.', 4),
+    pageHead('Store', 'The 2D game is free. Here you can get the 3D and online version for when it launches, and top up your in-game cash and lives.', 4),
     notice,
     h('section.sec', { 'aria-labelledby': 'game-title' }, h('div.wrap',
       h('div.sec-head',
-        h('div', h('h2.h-sec', { id: 'game-title' }, 'The game'), h('p.muted', { style: { marginTop: '14px' } }, 'A free account gets you the site and the community. A licence gets you the game.'))),
+        h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, 'Anyone can play the 2D game free, with or without an account. Try it first. A licence puts the 3D game and online play on your account, ready for the day they launch.'))),
       h('ul.store-grid.lives', gameCard()),
     )),
     h('section.sec', { 'aria-labelledby': 'cash-title' }, h('div.wrap',
@@ -130,7 +130,7 @@ export function storePage(): Page {
       ),
     )),
   );
-  return { el, meta: { title: 'Store', description: 'Get Hard Graft, and in-game cash and lives for your account.' } };
+  return { el, meta: { title: 'Store', description: 'Play the 2D game free, then get Hard Graft 3D and Online, and in-game cash and lives for your account.' } };
 }
 
 function card(p: Product): HTMLElement {
