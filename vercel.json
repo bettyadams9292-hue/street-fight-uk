@@ -93,6 +93,26 @@
     {
       "source": "/news/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/town",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/map",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/phone",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wiki",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wiki/:path*",
+      "destination": "/index.html"
     }
   ],
   "headers": [
