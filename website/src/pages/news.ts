@@ -55,7 +55,8 @@ export function articlePage(slug: string): Page {
         h('h1', { style: { fontSize: 'clamp(var(--t-3xl), 7vw, var(--t-5xl))', maxWidth: '16ch' } }, a.title),
         h('div.news-meta', { style: { marginTop: '20px' } }, h('time', { datetime: a.date }, fmtDate(a.date)), h('span', 'The Hard Graft team')))),
     h('section.sec', h('div.wrap',
-      h('article.article', h('figure.article-hero', img(a.image, '', { width: 1600, height: 685 })), a.body.map((p) => h('p', p))),
+      h('article.article', h('figure.article-hero', img(a.image, '', { width: 1600, height: 685 })), a.body.map((p) => h('p', p)),
+        a.gallery?.length ? h('div.article-gallery', a.gallery.map((g) => h('figure', img(g.src, g.alt, { width: 1600, height: 776 }), h('figcaption', g.caption)))) : null),
     )),
     h('section.sec', h('div.wrap', h('h2.h-sub', { style: { marginBottom: '28px' } }, 'More news'), h('ul.news-grid', more.map(newsCard)))),
   );
