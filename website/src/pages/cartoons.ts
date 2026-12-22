@@ -178,7 +178,7 @@ export function cartoonsPage(): Page {
   }, 20_000));
 
   const body = h('div.g-body');
-  const title = h('h1.g-title');
+  const title = h('h2.g-title');
 
   function windowStart(): number {
     const now = Date.now();

@@ -23,8 +23,11 @@ body.has-player .fm-side { max-height: calc(100vh - var(--nav-h) - var(--bar-h) 
 .fm-card p { margin: 0 0 14px; font-size: var(--t-s); }
 .fm-card ul { margin: 0 0 12px; padding-left: 18px; font-size: var(--t-s); color: var(--bone-2); }
 .fm-card li + li { margin-top: 4px; }
-.fm-me { display: flex; align-items: center; gap: 14px; }
+.fm-me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+/* The name gets its own line; the link drops under it when the card is narrow rather than squeezing it. */
+.fm-me > .textbtn { flex: 1 0 100%; justify-content: flex-start; }
 .fm-me > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fm-me b { overflow-wrap: anywhere; }
 .fm-me .muted { font-size: var(--t-xs); }
 .fm-boards { padding: 14px 10px; }
 .fm-boards h2 { padding: 0 8px; }
@@ -176,3 +179,15 @@ body.has-player .fm-side { max-height: calc(100vh - var(--nav-h) - var(--bar-h) 
 .fm-why span { color: var(--bone-2); font-size: var(--t-s); }
 @media (max-width: 700px) { .fm-why { grid-template-columns: 1fr; } .fm-why li { padding: 14px 0; border-bottom: 1px solid var(--rule); } }
 .fm-join { max-width: 520px; }
+
+/* Touch screens: every control at least a fingertip (44 px), the look unchanged on a mouse. */
+@media (pointer: coarse) {
+  .board-chip { min-height: var(--tap); }
+  .fm-more { width: var(--tap); height: var(--tap); }
+  .react, .fm-act { min-height: var(--tap); }
+  .fm-time { display: inline-flex; align-items: center; min-height: var(--tap); }
+  .fm-board { min-height: var(--tap); }
+  .fm-search input { height: var(--tap); }
+  .cmp-tab, .cmp-tool { min-height: var(--tap); min-width: var(--tap); }
+  .fm-info dd .board-chip { min-height: var(--tap); }
+}

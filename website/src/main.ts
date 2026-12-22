@@ -128,11 +128,12 @@ function shell(): HTMLElement {
 
   const setMenu = (open: boolean) => {
     if (open) mmenu.hidden = false;
-    requestAnimationFrame(() => mmenu.classList.toggle('open', open));
+    // Focus moves in once the menu is showing: while it's still visibility: hidden the close button can't take it,
+    // and Escape and Tab would go nowhere.
+    requestAnimationFrame(() => { mmenu.classList.toggle('open', open); if (open) closeB.focus(); });
     document.body.classList.toggle('menu-open', open);
     burger.setAttribute('aria-expanded', String(open));
-    if (open) closeB.focus();
-    else {
+    if (!open) {
       setTimeout(() => !mmenu.classList.contains('open') && (mmenu.hidden = true), 250);
       if (mmenu.contains(document.activeElement)) burger.focus();
     }
