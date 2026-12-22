@@ -1,38 +1,151 @@
-// The /play gate (Vercel Routing Middleware, runs before the game's page is sent). Off unless the owner sets
-// GAME_GATE_ENABLED=true in Vercel. On, the game's page goes only to an account with access: the website keeps the
-// visitor's session in the hg_session cookie, and the database's own has_game_access() checks it. Everyone else is
-// sent to log in or to the store. Only the page is gated; the models, sounds and scripts it loads are public files.
-// docs/PLATFORM.md, The game and your account.
+// The /play gate (Vercel Routing Middleware, runs before anything it matches is sent). Off unless the owner sets
+// GAME_GATE_ENABLED=true in Vercel: off, it does nothing at all. docs/PLATFORM.md (The game and your account) and
+// docs/SECURITY.md (Can someone play without paying?).
+//
+// On, it guards two things:
+//   1. The game's page (/play and anything under it). The website keeps the visitor's session in the hg_session
+//      cookie; the database's own has_game_access() checks it. An account with access gets the page and a short-lived
+//      signed pass (the hg_play cookie, HttpOnly, signed with a server secret). Everyone else is sent to log in or to
+//      the store.
+//   2. The game's code (the scripts under /assets/). It only goes to a browser holding a valid pass, so the game
+//      can't be started by loading its script from another page. The pass is checked here with no database call, so
+//      the code still loads fast. Models, textures, sounds and styles stay public files: without the code they're
+//      just pictures and sounds.
+//
+// It fails closed on anything a visitor can send (a missing, malformed or rejected session or pass) and open only
+// when our own side is down or not set up (the database not answering, settings missing), so an outage never
+// locks paying players out. GAME_GATE_STRICT=true makes it fail closed then too.
 
-export const config = { matcher: ['/play', '/play/', '/play/index.html'] };
+export const config = { matcher: ['/play', '/play/', '/play/:path*', '/assets/:path*'] };
 
-const cookie = (header, name) => {
-  for (const part of (header ?? '').split(';')) {
+/** How long a pass lasts. A licence that's revoked stops working at the latest this long after. */
+export const PASS_SECONDS = 24 * 60 * 60;
+const PASS_COOKIE = 'hg_play';
+const SESSION_COOKIE = 'hg_session';
+/** The game's code: what the pass guards under /assets/. */
+const CODE = /\.(?:m?js|wasm|map)$/i;
+const JWT = /^[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,1024}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function cookie(header, name) {
+  for (const part of String(header ?? '').split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k !== name) continue;
+    try {
+      return decodeURIComponent(v.join('='));
+    } catch {
+      return '';
+    }
   }
   return '';
-};
+}
 
-export default async function middleware(request) {
-  if (process.env.GAME_GATE_ENABLED !== 'true') return;
-  const url = new URL(request.url);
-  const to = (path) => Response.redirect(new URL(path, url), 307);
-  const token = cookie(request.headers.get('cookie'), 'hg_session');
-  if (!token) return to('/login?next=%2Fplay');
-  const base = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return; // Not set up: never lock people out over our own missing settings.
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+function jwtSubject(token) {
   try {
-    const res = await fetch(`${base}/rest/v1/rpc/has_game_access`, {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const sub = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4))).sub;
+    return typeof sub === 'string' && UUID.test(sub) ? sub.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The secret passes are signed with: GAME_GATE_SECRET, else the service key (never sent anywhere). */
+function secretOf(env) {
+  return env.GAME_GATE_SECRET || env.SUPABASE_SERVICE_ROLE_KEY || '';
+}
+
+async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`hg-play-pass:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+}
+
+/** A pass for this account: v1.<user id>.<expires, seconds>.<signature>. */
+export async function makePass(userId, secret, now = Date.now()) {
+  const body = `v1.${userId}.${Math.floor(now / 1000) + PASS_SECONDS}`;
+  return `${body}.${await hmac(secret, body)}`;
+}
+
+/** True if the pass is ours, unchanged and not run out. Compared in constant time. */
+export async function passValid(pass, secret, now = Date.now()) {
+  if (!pass || !secret || pass.length > 200) return false;
+  const parts = pass.split('.');
+  if (parts.length !== 4 || parts[0] !== 'v1' || !UUID.test(parts[1]) || !/^\d{1,12}$/.test(parts[2])) return false;
+  if (Number(parts[2]) * 1000 <= now) return false;
+  const want = await hmac(secret, parts.slice(0, 3).join('.'));
+  const got = parts[3];
+  if (got.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+const passCookie = (value, maxAge) => `${PASS_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+
+/** Let the request through, adding headers to the response (what @vercel/functions' next() does). */
+function next(headers = {}) {
+  return new Response(null, { headers: { 'x-middleware-next': '1', ...headers } });
+}
+
+function refuse(status, text, extra = {}) {
+  return new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
+}
+
+/** Has the account behind this session token got access? 'yes', 'no', 'signed_out', or 'unknown' (our side down). */
+async function access(env, token, fetcher) {
+  const base = env.SUPABASE_URL;
+  const key = env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return 'unknown';
+  try {
+    const res = await fetcher(`${base}/rest/v1/rpc/has_game_access`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: '{}',
+      signal: AbortSignal.timeout(4000),
     });
-    if (res.status === 401) return to('/login?next=%2Fplay');
-    if (!res.ok) return; // The database is down: let the game load rather than shut everyone out.
-    if ((await res.json()) !== true) return to('/store?need=game');
+    if (res.status >= 500) return 'unknown';
+    if (!res.ok) return 'signed_out'; // 401 and every other refusal: a token we can't vouch for.
+    return (await res.json()) === true ? 'yes' : 'no';
   } catch {
-    return;
+    return 'unknown';
   }
+}
+
+export default async function middleware(request, { env = process.env, fetcher = fetch, now = Date.now() } = {}) {
+  if (env.GAME_GATE_ENABLED !== 'true') return;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const strict = env.GAME_GATE_STRICT === 'true';
+  const secret = secretOf(env);
+  const cookies = request.headers.get('cookie');
+
+  // The game's code: only with a valid pass.
+  if (path.startsWith('/assets/')) {
+    if (!CODE.test(path)) return;
+    if (!secret) return strict ? refuse(403, 'Log in to play Hard Graft.') : undefined;
+    return (await passValid(cookie(cookies, PASS_COOKIE), secret, now)) ? undefined : refuse(403, 'Log in to play Hard Graft.');
+  }
+
+  // The game's page.
+  const to = (where) => new Response(null, {
+    status: 307,
+    headers: { Location: new URL(where, url).href, 'Cache-Control': 'no-store', 'Set-Cookie': passCookie('', 0) },
+  });
+  const token = cookie(cookies, SESSION_COOKIE);
+  if (!token || !JWT.test(token)) return to('/login?next=%2Fplay');
+  const userId = jwtSubject(token);
+  if (!userId) return to('/login?next=%2Fplay');
+
+  const verdict = await access(env, token, fetcher);
+  if (verdict === 'signed_out') return to('/login?next=%2Fplay');
+  if (verdict === 'no') return to('/store?need=game');
+  if (verdict === 'unknown') {
+    if (strict) return refuse(503, 'Hard Graft can\u2019t check your account right now. Try again in a minute.', { 'Retry-After': '60' });
+    // Our side is down: let the game load rather than shut everyone out, with a pass so its code loads too.
+  }
+  const headers = { 'Cache-Control': 'private, no-store' };
+  if (secret) headers['Set-Cookie'] = passCookie(await makePass(userId, secret, now), PASS_SECONDS);
+  return next(headers);
 }

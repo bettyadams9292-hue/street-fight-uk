@@ -28,6 +28,13 @@ Leeko asked (20 Dec 2026) for this to be done before any other work. Merging dep
    - Check `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are there (the game API and the admin tools need them). The service role key goes only here: never into chat or the repo.
    - **Only when Leeko says so:** `GAME_GATE_ENABLED=true` turns on the `/play` lock (only signed-in players who own the game can play). Leave it off until then. Payments stay off (`PAYMENTS_ENABLED`) until Leeko sets up Stripe.
 
+7. **Security set-up from the 22 Dec review** (docs/SECURITY.md has the why; the `/play` gate is already on in production):
+   - Vercel (Production, marked Sensitive): `GAME_GATE_SECRET` = a long random string (for example `openssl rand -base64 48`), then redeploy. Game passes are signed with it (without it they fall back to the service key). Don't set `GAME_GATE_STRICT` unless Leeko wants the game refused while Supabase is down. Check: log in as an owner, open /play, and the game loads; in a private window, `https://hardgraftuk.co.uk/assets/` plus the game script's name (in /play's page source) answers 403.
+   - Supabase: apply `supabase/migrations/20261222000100_security_hardening.sql` (closes `app_settings` to the API; the Store still reads `payments_enabled()`). Check: `select has_table_privilege('anon', 'public.app_settings', 'select');` is false.
+   - Supabase Authentication: leaked password protection on, minimum password length 8+, Secure email change on; CAPTCHA for sign-up if fake accounts appear. Two-step login on the Supabase, Vercel, Stripe and GitHub accounts.
+   - Stripe: the webhook endpoint listens only to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `charge.dispute.closed`.
+   - GitHub (Leeko's call): make the repository private. While it's public anyone can run their own copy of the game for free.
+
 **Done:** migrations 1 to 8 applied (20 Dec 2026).
 
 ## Where things live
@@ -565,6 +572,9 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - #229: control centre: `/admin` rebuilt as the admin control centre (see docs/PLATFORM.md, The control centre): a deck of sections, a player portal of cards, every action in a plain-worded sheet with a before-and-after and a reason; a Control centre button for admins in the header and on Your account; migration 10 makes allow-listed accounts admins whichever came first (the reason /admin said Not found) and lets moderators close a report without removing the post.
 - #231: platform stage 6, the game and your account: the `/play` gate (off by default), the site's login handed to the game, `api/game/session`, `wallet` and `transaction` (spends only, once per key, never below zero; migration 9 `game_spend`), the game's start-up check with a turned-away screen, `tests/gameAccount.test.ts`.
 - Trailer on the website (to merge): the 60-second gameplay trailer (`website/static/video/hard-graft-trailer.mp4`, web copy at about 37 MB, poster `hard-graft-trailer.jpg`) replaces the "coming soon" panel wherever `trailerBlock` shows (`TRAILER` in `website/src/data/content.ts`); it plays once by itself, muted (browsers only autoplay video with the sound off), with controls, no loop.
+**22 Dec 2026**
+- Security hardening (to merge; `docs/SECURITY.md`): the `/play` gate fails closed on anything a visitor sends (a cookie with an odd character used to make it let anyone in) and also guards the game's scripts under `/assets/` with a signed 24-hour pass (`hg_play`, HttpOnly) only owners get, so the game can't be started without the page; `hg_session` is sent only to `/play`; security headers for the whole site (Content Security Policy, no framing, nosniff, referrer and permissions policies, HSTS) checked locally with no policy errors on the site or in the game; no source maps in production builds (`VITE_SOURCEMAP=true` for local ones); migration 11 closes `app_settings` to the API. `tests/gameAccount.test.ts` runs the gate against fake requests; `tests/platformDb.test.ts` checks the settings table and that every security definer function pins its search_path.
+
 ## Open questions and next steps
 
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:

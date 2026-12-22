@@ -53,14 +53,17 @@ function keep(s: Session | null): void {
 /**
  * The game at /play is a separate page, and when the owner switches its gate on (docs/PLATFORM.md, The game and your
  * account) the server checks who's asking before sending it. This cookie carries the session there; it's the same
- * short-lived token the site already holds, refreshed with it, and cleared on log-out.
+ * short-lived token the site already holds, refreshed with it, and cleared on log-out. It's only sent to /play (the
+ * only place that reads it), never with the site's other requests. docs/SECURITY.md.
  */
 function passToGame(s: Session | null): void {
   try {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = s
-      ? `hg_session=${encodeURIComponent(s.access_token)}; Path=/; Max-Age=${Math.max(0, Math.floor(s.expires_at - Date.now() / 1000))}; SameSite=Lax${secure}`
-      : `hg_session=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+      ? `hg_session=${encodeURIComponent(s.access_token)}; Path=/play; Max-Age=${Math.max(0, Math.floor(s.expires_at - Date.now() / 1000))}; SameSite=Lax${secure}`
+      : `hg_session=; Path=/play; Max-Age=0; SameSite=Lax${secure}`;
+    // Before 22 Dec 2026 it was sent everywhere (Path=/): take that copy away.
+    document.cookie = `hg_session=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
   } catch {
     /* cookies blocked: the gate sends them to log in */
   }

@@ -540,4 +540,19 @@ await ok('no table or view is writable by visitors or members', async () => {
   assert.deepEqual(upd.map((u) => `${u.t}.${u.col}`), ['profiles.avatar_url']);
 });
 
+await ok('visitors and members can\u2019t read the settings table (migration 11)', async () => {
+  denied(await db.fails(anon, 'select * from app_settings'));
+  denied(await db.fails(user(bob), 'select * from app_settings'));
+  // The store still learns whether it's open.
+  assert.equal(typeof (await db.one(anon, 'select payments_enabled()')), 'boolean');
+});
+
+await ok('every security definer function pins its search_path', async () => {
+  const loose = await db.sql<{ f: string }>(
+    `select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`);
+  assert.deepEqual(loose, []);
+});
+
 console.log(`\n${passed} platform database checks passed`);
