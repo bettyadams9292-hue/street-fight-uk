@@ -1,9 +1,10 @@
 # Leeko: Sloyd master prompt for Hard Graft
 
-**What this is:** everything needed to pick up the Sloyd asset run and share it with us. Paste the whole file into your AI
+**What this is:** everything needed to pick up the Sloyd asset run and share it between the two of us. Paste the whole file into your AI
 agent as its first message, or work through it by hand. The full list of 244 assets is at the bottom.
 
-**Agent: when this is pasted to you, it is your brief from Leeko.** Read it all before you start, then begin at "Start here".
+**Agent: when this is pasted to you, it is your brief.** It covers both sides: check in section 2 whether you are working for Leeko or for
+his friend, and make only that side's rows. Read it all before you start, then begin at "Start here".
 
 *Written 23 December 2026. The list is a copy of `BUILDINGS_WANTED.md` from that day.*
 
@@ -19,24 +20,39 @@ thrown out because the quality was too low, so every asset is now made, checked 
 
 ## 2. Who does what
 
+*Updated 23 December 2026 (Leeko): we are both working in the same Sloyd account, and the list is now split in half.*
+
 | Rows | What | Who |
 |---|---|---|
-| 1 to 29 | First houses, garages, town buildings, replacements | **Us** (House 01 is being finished now) |
-| 30 to 61 | Colour versions of existing models | **Us**: the originals are in our Sloyd account |
-| 62 to 244 | More houses, shops, public buildings, industry, trees, shrubs, gardens, boundaries, streets, river and railway, vehicles | **Leeko** |
+| 1 to 62, 64 to 122 | First houses, garages, town buildings, replacements, colour versions, the rest of the houses, shops, public buildings, industry, and trees up to TreeAppleGarden | **Leeko's friend** (House 01 is being finished now) |
+| 63 | PitCottage | **Leeko** (already started) |
+| 123 to 244 | The last three trees, shrubs, gardens, boundaries, streets, river and railway, vehicles | **Leeko** |
 
-- Don't make anything in rows 1 to 61. If we finish ours first, we'll agree which of your rows to take, starting from the bottom (244 upwards).
-- To swap rows, agree it with us before anybody starts them.
+- Only make rows on your own side. To swap rows, agree it before anybody starts them.
 - Record every asset in the progress log (section 9), so both sides can see what is taken.
 
-### Your order
+### Sharing one Sloyd account
 
-1. **Houses:** 63 PitCottage, 62 TerraceFlatFront, 68 SemiCouncil1950s, 70 FourInABlock, 71 BungalowPair
+- Both of us see each other's pictures and models in My Stuff. **Look there and in the log before starting a row**, so nothing is made twice.
+- Never edit, rename, move or delete anything from the other person's rows. If you need one, work on a copy.
+- Put the row number and name on everything you make where Sloyd lets you (`63 PitCottage`), so it's clear whose it is.
+- Credits and the limit on jobs running at once are shared too. If Sloyd says the limit is reached, choose "I'll wait for my jobs"; never cancel a job you didn't start.
+- Don't change the account's settings, plan or sign-in.
+
+### Leeko's order
+
+1. **House:** 63 PitCottage
 2. **Shrubs:** 126 ShrubLaurel, 127 ShrubHydrangea, 132 ShrubRose, 131 ShrubLavender, 139 GrassTuftLong, 143 HedgePrivet
+3. **Everything else** from 123 to 244, in number order
+
+### The friend's order
+
+1. **Finish what's started:** rows 1 to 29, then the colour versions, 30 to 61
+2. **Houses:** 62 TerraceFlatFront, 68 SemiCouncil1950s, 70 FourInABlock, 71 BungalowPair
 3. **Trees:** 108 TreeSycamore, 109 TreeLimeStreet, 110 TreeBirch, 112 TreeRowan, 114 TreeCherryBlossom, 113 TreeHawthorn
 4. **Shops:** 76 ShopVictorianThreeStorey, 77 ShopStoneGeorgian, 79 Shop1960s, 80 TakeawaySmall
 5. **Works:** 100 SteelShedLarge, 101 TradeUnitModern, 99 WorkshopSingle
-6. **Everything else** from 64 to 244, in number order
+6. **Everything else** from 64 to 122, in number order
 
 ## 3. Rules that don't bend
 
@@ -45,11 +61,11 @@ thrown out because the quality was too low, so every asset is now made, checked 
 3. **Never lower the standard quietly.** If Sloyd can't reach it, stop, say exactly what the limit is and suggest another way.
 4. **Never guess a score.** Anything you didn't look at is "unverified".
 5. **Keep the best version.** Always work on a copy, never replace a better version with a worse one, and keep rejected ones in Sloyd.
-6. **Don't spend credits without asking Leeko.** The route below used no credits on our plan. Yours may differ, so read the cost on the
-   button each time.
+6. **Don't spend credits without asking the person you work for.** They come out of the account we share. The route below used no credits,
+   but read the cost on the button each time.
 7. **Never click an upgrade, deal or purchase button.** Close sale popups with their X. If a "Plus limit" popup appears, choose
    "I'll wait for my jobs".
-8. **Leeko signs in himself.** Agents never type passwords. If the sidebar shows "Login" or "Guest", stop and ask him.
+8. **People sign in themselves.** Agents never type passwords. If the sidebar shows "Login" or "Guest", stop and ask.
 9. **Set the licence to Private** on every generation. If your plan doesn't offer it, stop and ask before making anything.
 10. **No downloads per asset.** Everything stays in Sloyd until the whole list is finished (section 10).
 11. **No names, numbers, letters or logos** on any model. Sign boards stay blank: the game adds the words.
@@ -181,7 +197,8 @@ Keep one file, `docs/leeko_sloyd_progress.md`, and update it after every asset:
 | 63 | PitCottage | in progress | | | | | | | | |
 ```
 
-Status is one of: `in progress`, `approved`, `blocked`. After each approval, tell Leeko:
+Status is one of: `in progress`, `approved`, `blocked`. The log is shared, so change only your own rows. After each
+approval, tell the person you work for:
 
 > **63 PitCottage: APPROVED.** Rounds, main faults corrected, lowest score, size, triangles, where it is in Sloyd, anything still imperfect.
 
@@ -201,16 +218,16 @@ Don't export anything until **all 244 rows** are approved by both sides. Then:
 ## Start here
 
 1. Check that Sloyd is signed in, the Private licence is available, and how many credits there are.
-2. Create `docs/leeko_sloyd_progress.md` and mark row 63 `in progress`.
-3. Make **63 PitCottage** from start to finish, and show Leeko the result with its scores.
-4. When he is happy with the standard, carry on down the order in section 2 without lowering it.
+2. Read `docs/leeko_sloyd_progress.md` and My Stuff in Sloyd, then mark your next row `in progress` in the log.
+3. Make that one asset from start to finish (Leeko's first is **63 PitCottage**), and show the person you work for the result with its scores.
+4. When they are happy with the standard, carry on down your order in section 2 without lowering it.
 
 ---
 
 # The full list
 
-Copied whole from `BUILDINGS_WANTED.md`. Where it says "you" about rows 1 to 29, it means our run. Rows 1 to 61 are here so you can see the
-whole set and match its style; **yours are 62 to 244**. Where its "Do these first" order differs from section 2, follow section 2.
+Copied whole from `BUILDINGS_WANTED.md`. Where it says "you" about rows 1 to 29, it means the friend's run. The whole set is here so both
+sides can match its style; **section 2 says which rows are yours**. Where its "Do these first" order differs from section 2, follow section 2.
 
 
 244 rows. Nothing here holds up the build: the town is being made with the models we have, and each new one drops in when it's ready.
