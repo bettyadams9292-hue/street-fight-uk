@@ -10,7 +10,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 127 | ShrubHydrangea | in progress | Agent chat `xmmlz486`, built from the laurel; picture `52cjgue9`, old model `axbfvjsa` not used | 1, v2 running | crumpled shell replaced | | | | not passed | v1: every leaf card showed the whole texture sheet; v2 keeps the laurel's leaves and adds flower heads as their own material |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
-| 193 | PillarBoxRed | in progress | picture `lvmphr2o`, first model `qiurf11e` (Private), Agent chat `7w01fsq1` | 5, v5 running in chat `rx1v9ykf` | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 (v4) | 2 | 8 (details, v4) | v4 is nearly there: two short stray lines under the slot, removed in v5 |
+| 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
 
 ## What we've learned
 
