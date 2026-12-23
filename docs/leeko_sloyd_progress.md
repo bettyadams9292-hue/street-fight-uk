@@ -6,11 +6,11 @@ Status is one of `in progress`, `approved`, `blocked`.
 | # | Name | Status | Sloyd id or link | Rounds | Faults fixed | Size W x H x D | Triangles | Materials | Lowest score | Still unverified or imperfect |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 63 | PitCottage | approved | **63 PitCottage v7** in the Agent chat `tftu1d0a`; picture `cbk82cun` | 7 | blank side walls (three stray windows removed), back door and window added, real brick and slate, ridge tiles, panelled door and fanlight, gable sliver, dent under the door, soft brick, old mortar streaks, open edges, winding and degenerate faces | 5.2 x 6.4 x 7.0 (Agent's report) | 8,038 | 3 | 9 | The Agent says faint streaks remain in the brick; none seen from about 2 m, but the viewer wouldn't stop at the arm's-length distance v6 was judged from. It counts 0 flipped faces, 0 degenerate, 0 open edges. Licence not shown on Agent copies. Export unverified |
-| 126 | ShrubLaurel | in progress | Agent chat `xmmlz486`; picture `atggr3o2`, first model `todnxyfm` | 4, v5 sent | crumpled shell, black core, neon colour, leaves lying flat | 1.6 x 1.6 x 1.5 (Agent's report) | 2,768 (v4) | 1 | not passed | v4 leaves are right; outline still a tall egg, a few grey leaves, small see-through gaps |
+| 126 | ShrubLaurel | in progress | Agent chat `xmmlz486`; picture `atggr3o2`, first model `todnxyfm` | 5, v6 running | crumpled shell, black core, neon colour, leaves lying flat, egg-shaped outline | 1.6 x 1.6 x 1.5 (Agent's report) | 3,000 (v5) | 1 | not passed | v5 shape and leaves are right; misty grey reflections and bare stems low at the front being fixed in v6 |
 | 127 | ShrubHydrangea | in progress | picture `52cjgue9`, first model `axbfvjsa` | 0 | | | about 3,000 | 1 | not scored yet | same crumpled shell; waits for the laurel recipe |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
-| 193 | PillarBoxRed | in progress | picture `lvmphr2o`; 3D set up (4k, Private), refused by the job limit | 0 | | | | | | |
+| 193 | PillarBoxRed | in progress | picture `lvmphr2o`, first model `qiurf11e` (Private), Agent chat `7w01fsq1` | 1 running | | | 4,000 (first model) | 1 | not passed | first model: black patch on the cap, crumpled slot hood, wobbly rim, yellow blob by the slot; clean rebuild running |
 
 ## What we've learned
 
@@ -22,3 +22,4 @@ Status is one of `in progress`, `approved`, `blocked`.
 - An Agent chat can't set the licence, so set Private when the first model is generated.
 - **Monthly allowance (checked 23 Dec 2026):** Sloyd's pricing page contradicts itself: the Plus card says 100 3D generations a month (picture to 3D and Retexture share it), while an FAQ says unlimited. Both of us share it, so plan for 100: get the picture right first, don't regenerate when the Agent can fix it, and build plants with the Agent alone (it's listed as unlimited).
 - Plus includes commercial use in games. Reselling the models themselves isn't allowed on Plus.
+- Leaves that look grey only from some angles are reflecting light: set roughness 1 and specular 0, don't recolour them.
