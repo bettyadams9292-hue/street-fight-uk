@@ -6,13 +6,13 @@ Status is one of `in progress`, `approved`, `blocked`.
 | # | Name | Status | Sloyd id or link | Rounds | Faults fixed | Size W x H x D | Triangles | Materials | Lowest score | Still unverified or imperfect |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 30 | SemiDetachedHouse, cream render | in progress | Agent chat `m62id0s0`, v5 "unique uvs, rebaked texture" | 5 | | | 17,948 | 1 | not scored yet | **v5 is the clean base for rows 30 to 37** (0% UV overlap). Left: smudges on the porch roof end and the porch's bottom corner. Plan: repaint it cream on v5 |
-| 31 | SemiDetachedHouse, dark brick and white pebbledash | in progress | Retexture `t6r2z9o4` on v5 (failed: `e98486eo`, `j3snao6y`) | 3 | | | 17,948 | 1 | not checked yet | |
+| 31 | SemiDetachedHouse, dark brick and white pebbledash | in progress | Retexture `t6r2z9o4` on v5 | 3 | | | 17,948 | 1 | not scored yet | Shape, doors and all four sides clean. Brick and pebbledash too soft at 2K: repaint at 4K (also 0 credits) |
 | 32 | SemiDetachedHouse, buff brick | to redo on the clean base | Retexture `096syj0d` | 1 | | | 19,999 | 1 | failed | Colours right; shiny back roof, smeared chimney and porch |
 | 33 | SemiDetachedHouse, white half and brick half | to redo | Retexture `3sb47kms` | 1 | | | 19,999 | 1 | failed | White bleeds across both houses, both doors gone. Plan: all red brick, then tint the left half white |
 | 34 | SemiDetachedHouse, orange-red brick and cream roughcast | to redo | Retexture `zqkl84dl` | 1 | | | 19,999 | 1 | failed | Too bright, both doors red (one should be blue), porch smeared |
 | 35 | SemiDetachedHouse, grey pebbledash | to redo on the clean base | Retexture `3edw8ebx` | 1 | | | 19,999 | 1 | not checked | Made before the clean base existed |
-| 38 | House `ja6te2kh`, grey pebbledash | in progress | Agent chat `33rv3c6a`, v3 running | 3 | | | 19,874 | 1 | not scored yet | Gap closed in v2. v3 matches the last beige patches to the grey |
-| 39 | House `ja6te2kh`, buff-brown brick | in progress | Retexture `uxw6udfw` | 1 | | | 20,000 | 1 | not scored yet | Very good. Needs the gap by the chimney closed |
+| 38 | House `ja6te2kh`, grey pebbledash | in progress | Agent chat `33rv3c6a`, v4 running | 4 | | | 19,874 | 1 | not scored yet | v3: one even grey all round. v4 replaces the melted satellite dish and squares off the filled gap. **v4 is the base for 39 to 41** |
+| 39 | House, buff-brown brick | to redo on row 38 v4 | Retexture `uxw6udfw` | 1 | | | 20,000 | 1 | failed | Colours very good; gap by the chimney and melted dish |
 | 40 | House, brown brick and white boarding | to redo | Retexture `qg2g0dg9` | 1 | | | 19,874 | 1 | failed | Front and chimney side very good, but a dark smear up the whole back wall. Repaint on row 38 v2 (gap closed) |
 | 42 | VictorianTerraceHouse `qfn6cfjv`, sooty red brick | in progress | Retexture `j2k9wna0`, fix in Agent chat `hsbbpc74` | 2 | | | 19,998 | 1 | not scored yet | Very good all round. Fixing: side and back brick brighter than the front, roof too shiny |
 | 63 | PitCottage | approved | **63 PitCottage v7** in the Agent chat `tftu1d0a`; picture `cbk82cun` | 7 | blank side walls (three stray windows removed), back door and window added, real brick and slate, ridge tiles, panelled door and fanlight, gable sliver, dent under the door, soft brick, old mortar streaks, open edges, winding and degenerate faces | 5.2 x 6.4 x 7.0 (Agent's report) | 8,038 | 3 | 9 | The Agent says faint streaks remain in the brick; none seen from about 2 m, but the viewer wouldn't stop at the arm's-length distance v6 was judged from. It counts 0 flipped faces, 0 degenerate, 0 open edges. Licence not shown on Agent copies. Export unverified |
@@ -45,3 +45,4 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Retexture can't split a building into two owners' colours.** It blends them. Paint it all one way, then have the Agent tint one half.
 - **Look for yourself when the Agent says something is missing.** It reported no front doors on row 30 v3 when they were there.
 - **Never Retexture a model whose UVs overlap** (anything mirrored, or with parts pointed at a shared patch): the paint lands in several places at once. Have the Agent give every face its own UV space and rebake first, and report 0% overlap.
+- **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
