@@ -10,7 +10,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 127 | ShrubHydrangea | in progress | picture `52cjgue9`, first model `axbfvjsa` | 0 | | | about 3,000 | 1 | not scored yet | same crumpled shell; waits for the laurel recipe |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
-| 193 | PillarBoxRed | in progress | picture `lvmphr2o`; first 3D model generating | 0 | | | | | | |
+| 193 | PillarBoxRed | in progress | picture `lvmphr2o`; 3D set up (4k, Private), refused by the job limit | 0 | | | | | | |
 
 ## What we've learned
 
