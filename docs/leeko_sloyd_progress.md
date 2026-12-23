@@ -76,4 +76,9 @@ Leeko's PC was switched off. Pick up in this order, in the PC's built-in browser
 6. Redo 33 on the clean semi ("unique uvs", Agent chat `m62id0s0`): all red brick and slate first, then have the Agent tint the left half white and one door yellow, the other black.
 7. Then 198, 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
 
-No old versions have been deleted: that waits for Leeko's yes to the list.
+**Old versions to delete from My Stuff.** Leeko said yes to these 11 on 23 Dec 2026; none are deleted yet. Only these, never the originals, the finished versions or his friend's models. Open each one and check it matches before deleting; if one can't be told apart for certain, leave it and ask.
+
+- Row 30 (Agent chat `m62id0s0`): first paint `sor42wbj`, "mirrored front", "porch, doors, windows rebuilt", "front doors added". Keep "unique uvs, rebaked texture".
+- Row 31: `e98486eo`, `j3snao6y`. Keep `t6r2z9o4`.
+- Row 38 (Agent chat `33rv3c6a`): first paint `zojt2w7o`, "gable hole filled", "pebbledash grey matched", "clean dish, gable". Keep "old dish remnant…".
+- Row 42 (Agent chat `hsbbpc74`): first paint `j2k9wna0`. Keep "brick matched and roof shine removed".
