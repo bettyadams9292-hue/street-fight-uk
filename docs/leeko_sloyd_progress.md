@@ -11,6 +11,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
 | 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
+| 198 | BollardIron | in progress | Agent chat `rx1v9ykf`, built by the Agent with the pillar box's worn black paint | 1 running | | | | | not scored yet | |
 
 ## What we've learned
 
@@ -27,3 +28,4 @@ Status is one of `in progress`, `approved`, `blocked`.
 - Ask for a plant's outline as widths at set heights (1.6 m wide up to 0.7 m, 1.05 m at 1.3 m...). "Rounded" or "lumpy" alone gave an egg, then a square.
 - Retexture can paint over dark holes such as a posting slot. Model those last.
 - Adding flowers to a bush: never let the Agent merge leaves and flowers into one texture sheet (the leaf cards then show all of it). Keep the working leaves as they are and add the flowers as separate shapes with a second material.
+- Reuse good paint: the Agent can put an approved model's texture on a new shape in the same chat, which uses no 3D generation. Trying it on the bollard.
