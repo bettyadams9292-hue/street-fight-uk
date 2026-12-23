@@ -7,10 +7,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 |---|---|---|---|---|---|---|---|---|---|---|
 | 63 | PitCottage | approved | **63 PitCottage v7** in the Agent chat `tftu1d0a`; picture `cbk82cun` | 7 | blank side walls (three stray windows removed), back door and window added, real brick and slate, ridge tiles, panelled door and fanlight, gable sliver, dent under the door, soft brick, old mortar streaks, open edges, winding and degenerate faces | 5.2 x 6.4 x 7.0 (Agent's report) | 8,038 | 3 | 9 | The Agent says faint streaks remain in the brick; none seen from about 2 m, but the viewer wouldn't stop at the arm's-length distance v6 was judged from. It counts 0 flipped faces, 0 degenerate, 0 open edges. Licence not shown on Agent copies. Export unverified |
 | 126 | ShrubLaurel | approved | **126 ShrubLaurel v8** in the Agent chat `xmmlz486`; picture `atggr3o2` | 8 | crumpled shell, black core, neon colour, leaves lying flat, egg-shaped then square outline, grey reflections, floating top clump, bare stems, see-through gaps | 1.6 x 1.6 x 1.5 (Agent's report) | 3,000 | 1 | 9 | Leaves are matt, not glossy as the row says: gloss made grey patches. Looks a lighter green in Sloyd's Studio light than its real colour (sRGB 62,92,44). Export unverified |
-| 127 | ShrubHydrangea | in progress | Agent chat `xmmlz486`, built from the laurel; picture `52cjgue9`, old model `axbfvjsa` not used | 1 running | crumpled shell replaced | | | | not scored yet | |
+| 127 | ShrubHydrangea | in progress | Agent chat `xmmlz486`, built from the laurel; picture `52cjgue9`, old model `axbfvjsa` not used | 1, v2 running | crumpled shell replaced | | | | not passed | v1: every leaf card showed the whole texture sheet; v2 keeps the laurel's leaves and adds flower heads as their own material |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
-| 193 | PillarBoxRed | in progress | picture `lvmphr2o`, first model `qiurf11e` (Private), Agent chat `7w01fsq1` | 4, v4 running in chat `rx1v9ykf` | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines | 0.5 x 1.65 x 0.5 (Agent's report) | 3,986 (v2) | 1 | 8 (texture, v2) | Retexture `plkuo4wj` gave excellent paint, but painted the slot shut; v4 rebuilds the slot only |
+| 193 | PillarBoxRed | in progress | picture `lvmphr2o`, first model `qiurf11e` (Private), Agent chat `7w01fsq1` | 5, v5 running in chat `rx1v9ykf` | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 (v4) | 2 | 8 (details, v4) | v4 is nearly there: two short stray lines under the slot, removed in v5 |
 
 ## What we've learned
 
@@ -26,3 +26,4 @@ Status is one of `in progress`, `approved`, `blocked`.
 - For small objects the picture-to-3D result has the right look but a melted shape: have the Agent rebuild the shape cleanly, then run Retexture on it for the paint and wear. Wear painted by the Agent looks fake, as its brick did.
 - Ask for a plant's outline as widths at set heights (1.6 m wide up to 0.7 m, 1.05 m at 1.3 m...). "Rounded" or "lumpy" alone gave an egg, then a square.
 - Retexture can paint over dark holes such as a posting slot. Model those last.
+- Adding flowers to a bush: never let the Agent merge leaves and flowers into one texture sheet (the leaf cards then show all of it). Keep the working leaves as they are and add the flowers as separate shapes with a second material.
