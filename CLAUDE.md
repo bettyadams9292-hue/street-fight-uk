@@ -481,6 +481,7 @@ When the owner adds an asset that covers a row, wire it in and tick the row.
 - #154: street events: Living World C4, six events (see Street events).
 - #155: pub games: Living World D, first step: darts, pool and the fruit machine at Weatherspoons (see Pub games).
 - #156: ground behind the street (see the earlier entry).
+- Sloyd master prompt (to merge): `docs/leeko_sloyd_prompt.md` is a full brief for making the Unity town's 244 wanted models in Sloyd, with the whole list, the quality checks and what we have learned. Rows 1 to 61 are ours, 62 to 244 are Leeko's; he logs progress in `docs/leeko_sloyd_progress.md`. Nothing is exported until the whole list is approved.
 
 ## Handover (28 Nov 2026): where Leeko's work stopped
 
