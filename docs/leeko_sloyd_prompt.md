@@ -24,8 +24,9 @@ thrown out because the quality was too low, so every asset is now made, checked 
 
 | Rows | What | Who |
 |---|---|---|
-| 1 to 62, 64 to 122 | First houses, garages, town buildings, replacements, colour versions, the rest of the houses, shops, public buildings, industry, and trees up to TreeAppleGarden | **Leeko's friend** (House 01 is being finished now) |
-| 63 | PitCottage | **Leeko** (already started) |
+| 1 to 29, 59 to 62, 64 to 122 | First houses, garages, town buildings, replacements, the shrub colour versions, the rest of the houses, shops, public buildings, industry, and trees up to TreeAppleGarden | **Leeko's friend** |
+| 30 to 58 | **Colour versions of the buildings. Leeko asked on the evening of 23 December for these to be made first, so his Claude has taken them over** | **Leeko** |
+| 63 | PitCottage | **Leeko** (approved) |
 | 123 to 244 | The last three trees, shrubs, gardens, boundaries, streets, river and railway, vehicles | **Leeko** |
 
 - Only make rows on your own side. To swap rows, agree it before anybody starts them.
@@ -41,13 +42,14 @@ thrown out because the quality was too low, so every asset is now made, checked 
 
 ### Leeko's order
 
-1. **House:** 63 PitCottage
-2. **Shrubs:** 126 ShrubLaurel, 127 ShrubHydrangea, 132 ShrubRose, 131 ShrubLavender, 139 GrassTuftLong, 143 HedgePrivet
-3. **Everything else** from 123 to 244, in number order
+1. **Building colour versions, before anything else:** 30 to 58, in number order
+2. **House:** 63 PitCottage (approved)
+3. **Shrubs:** 126 ShrubLaurel, 127 ShrubHydrangea, 132 ShrubRose, 131 ShrubLavender, 139 GrassTuftLong, 143 HedgePrivet
+4. **Everything else** from 123 to 244, in number order
 
 ### The friend's order
 
-1. **Finish what's started:** rows 1 to 29, then the colour versions, 30 to 61
+1. **Finish what's started:** rows 1 to 29, then the shrub colour versions, 59 to 61 (Leeko's side has 30 to 58)
 2. **Houses:** 62 TerraceFlatFront, 68 SemiCouncil1950s, 70 FourInABlock, 71 BungalowPair
 3. **Trees:** 108 TreeSycamore, 109 TreeLimeStreet, 110 TreeBirch, 112 TreeRowan, 114 TreeCherryBlossom, 113 TreeHawthorn
 4. **Shops:** 76 ShopVictorianThreeStorey, 77 ShopStoneGeorgian, 79 Shop1960s, 80 TakeawaySmall
