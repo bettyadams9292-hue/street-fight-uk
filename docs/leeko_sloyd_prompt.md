@@ -58,6 +58,8 @@ thrown out because the quality was too low, so every asset is now made, checked 
 
 ## 3. Rules that don't bend
 
+> **Leeko, 23 December, for now:** these are placeholders for the map generator, and variety matters most. A building passes when it looks like the building it's meant to be and its textures are right. It doesn't have to be perfect: small faults get fixed later in Blender or Unity. So for buildings, one paint and a look at the front, sides and back is enough. Redo it only when the texture is plainly wrong. This overrides the 9 out of 10 rule and the repair rounds below until Leeko says otherwise. Once a building is approved, only its final version should stay in My Stuff. Delete your own old versions only, never an original model or anything from the other person's rows.
+
 1. **One asset at a time.** Finish and approve it before starting the next.
 2. **9 out of 10 or better** in every category in section 7. Any obvious visible fault must be fixed, whatever the score.
 3. **Never lower the standard quietly.** If Sloyd can't reach it, stop, say exactly what the limit is and suggest another way.
