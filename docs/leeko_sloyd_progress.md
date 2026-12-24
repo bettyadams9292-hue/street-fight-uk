@@ -60,6 +60,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 198 | BollardIron | approved | **198 BollardIron v2** in Agent chat `nmmaqayz` | 2 | orange marble-looking paint, white blob on the base, pale tip | 0.25 x 1.0 x 0.25 (Agent's report) | 3,696 | 1 | passed as placeholder | A little rust round the foot and collar, looks right. 1K texture |
 | 245 | TerraceStoneBay | approved | `baqyssr9`; shape "245 TerraceStoneBay v1" in Agent chat `nmmaqayz` | 1 | | 5.6 x 9.1 x 8.9 with pots and bay (Agent's report) | 2,496 | 1 | passed as placeholder | Stone a little olive |
 | 246 | TynesideFlatsPlain | approved | `d7kh6svf`; shape "246 TynesideFlatsPlain v1" in Agent chat `tftu1d0a` | 1 | | 6.4 x 8.75 x 8.7 (Agent's report) | 3,412 | 1 | passed as placeholder | Brick a bit streaky on the side walls, which are hidden in a row |
+| 248 | TerraceThreeStorey | approved | `tihjzon7`; shape "248 TerraceThreeStorey v1" in Agent chat `nmmaqayz` | 1 | | 5.8 x 11.6 x 9.0 plus the bay (asked for) | 3,664 | 1 | passed as placeholder | Main block 9.0 m deep, 1 m more than the two-storey terraces |
 
 ## What we've learned
 
