@@ -24,6 +24,7 @@ import { PRIORITY } from './performance/requests';
 import { loadPolyKit } from './render/kit/PolyKit';
 import { loadTextureFiles } from './render/textureFiles';
 import { checkAccount, showGate } from './platform/account';
+import { countPlay } from './platform/traffic';
 
 const gameRoot = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
@@ -150,6 +151,7 @@ const begin = async (): Promise<void> => {
   if (!shot && location.pathname.startsWith('/play')) {
     const { verdict } = await checkAccount();
     if (verdict !== 'play') return showGate(boot, verdict);
+    countPlay();
   }
   start({ ready, progress });
 };

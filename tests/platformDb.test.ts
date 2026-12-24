@@ -530,12 +530,74 @@ await ok('an account verified before its email was allow-listed becomes an admin
   denied(await db.fails(user(late), `select grant_allowlisted(null)`));
 });
 
+console.log('traffic');
+
+interface TrafficAnswer { comparable: boolean; now: { site: number; game: number; members: number }; now_pages: { name: string; n: number }[]; visits: number; visits_before: number; games: number; views: number;
+  series: { visits: number; views: number; games: number }[]; pages: { name: string; n: number }[]; sources: { name: string | null; n: number }[]; devices: { name: string; n: number }[] }
+const V = (k: number) => `99999999-9999-4999-8999-${String(k).padStart(12, '0')}`;
+const ping = (who: Parameters<typeof db.one>[0], visit: string, path: string, view = true, source: string | null = null, continued = false, device = 'phone') =>
+  db.as(who, 'select traffic_ping($1, $2, $3, $4, $5, $6)', [visit, path, view, device, source, continued]);
+const traffic = (range = '24h') => db.one<TrafficAnswer>(admin, 'select admin_traffic($1)', [range]);
+
+await ok('visits, pages and the game are counted; a page still open adds nothing', async () => {
+  await ping(anon, V(1), '/', true, 'Google.com');
+  await ping(anon, V(1), '/news');
+  await ping(anon, V(1), '/news', false);
+  await ping(user(alice), V(2), '/play');
+  await ping(anon, V(3), '/', true, null, true, 'computer'); // a reload: a page, not another visit
+  const t = await traffic();
+  assert.deepEqual([t.visits, t.views, t.games], [1, 3, 1]);
+  assert.deepEqual(t.now, { site: 2, game: 1, members: 1 });
+  assert.deepEqual(t.pages, [{ name: '/', n: 2 }, { name: '/news', n: 1 }]);
+  assert.deepEqual(t.sources, [{ name: 'google.com', n: 1 }]);
+  assert.deepEqual(t.devices, [{ name: 'phone', n: 1 }]);
+  for (const [r, n] of [['24h', 24], ['7d', 7], ['30d', 30]] as const) {
+    const s = (await traffic(r)).series;
+    assert.equal(s.length, n, r);
+    assert.deepEqual([s.at(-1)!.visits, s.at(-1)!.views, s.at(-1)!.games], [1, 3, 1], r);
+  }
+});
+
+await ok('staff, admin pages, bad values and a visit never opened aren\u2019t counted', async () => {
+  await ping(admin, V(10), '/');
+  await ping(anon, V(11), '/admin/players');
+  await ping(anon, V(12), '/news?email=someone@example.test');
+  await ping(anon, V(13), 'javascript:alert(1)');
+  await ping(anon, V(14), '/', true, null, false, 'toaster');
+  await ping(anon, V(15), '/', false);
+  await ping(anon, V(16), '/', true, '<b>not a site</b>');
+  const t = await traffic();
+  assert.equal(t.visits, 2);
+  assert.deepEqual(t.sources.map((s) => s.name).sort(), ['google.com', null].sort());
+});
+
+await ok('traffic compares like with like, and people drop off once they leave', async () => {
+  await db.sql(`insert into traffic_visits (id, started_at, last_seen, path, device) values ($1, now() - interval '30 hours', now() - interval '30 hours', '/', 'phone'), ($2, now() - interval '3 days', now() - interval '3 days', '/', 'phone')`, [V(20), V(21)]);
+  const t = await traffic();
+  assert.equal(t.comparable, true);
+  assert.deepEqual([t.visits, t.visits_before], [2, 1]);
+  await db.sql(`update traffic_visits set last_seen = now() - interval '3 minutes'`);
+  assert.deepEqual((await traffic()).now, { site: 0, game: 0, members: 0 });
+});
+
+await ok('only admins see traffic, nobody reads the tables, and a flood is cut off', async () => {
+  denied(await db.fails(anon, `select admin_traffic('24h')`));
+  denied(await db.fails(user(bob), `select admin_traffic('24h')`));
+  assert.match((await db.fails(admin, `select admin_traffic('all')`)) ?? '', /unknown range/);
+  for (const who of [anon, user(bob), admin]) for (const tb of ['traffic_visits', 'traffic_views']) denied(await db.fails(who, `select * from ${tb}`));
+  await db.sql(`insert into traffic_visits (id, path, device) select gen_random_uuid(), '/', 'phone' from generate_series(1, 3000)`);
+  await ping(anon, V(30), '/');
+  assert.equal((await db.sql('select 1 from traffic_visits where id = $1', [V(30)])).length, 0);
+});
+
 console.log('what the API can reach');
 
 // Every function visitors and members may call, by name. A new one has to be added here on purpose: anything
 // that takes another account's id, moves a balance or settles an order must never appear.
 const ANON_FNS = ['can_read_category(text)', 'claim_licence_at_signup(uuid, text)', 'check_username(text)', 'has_game_access()', 'has_role(uuid, text)',
-  'is_admin()', 'is_staff()', 'payments_enabled()'];
+  'is_admin()', 'is_staff()', 'payments_enabled()',
+  // The visitor counter: takes nothing about anyone and gives nothing back (migration 13).
+  'traffic_ping(uuid, text, boolean, text, text, boolean)'];
 const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
   'forum_create_thread(text, text, text)', 'forum_delete_post(uuid)', 'forum_edit_post(uuid, text)', 'forum_react(uuid, text)',
   'forum_reply(uuid, text)', 'forum_report(uuid, text)', 'mod_remove_post(uuid, boolean, text)', 'mod_resolve_report(uuid, text)',
@@ -547,7 +609,7 @@ const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_lice
   'admin_revoke_licence(uuid, text)',
   'admin_save_promo(uuid, text, text, bigint, integer, integer, text, timestamp with time zone, timestamp with time zone, integer, integer, boolean)',
   'admin_search_users(text, integer, integer)', 'admin_set_account_status(uuid, text, text)',
-  'admin_set_promo_active(uuid, boolean, text)', 'admin_set_role(uuid, text, boolean, text)', 'admin_user_detail(uuid)'];
+  'admin_set_promo_active(uuid, boolean, text)', 'admin_set_role(uuid, text, boolean, text)', 'admin_traffic(text)', 'admin_user_detail(uuid)'];
 
 await ok('visitors and members can call exactly the functions on the list', async () => {
   for (const [role, want] of [['anon', ANON_FNS], ['authenticated', MEMBER_FNS]] as const) {
