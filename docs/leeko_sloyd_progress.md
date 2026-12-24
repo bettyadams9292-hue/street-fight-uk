@@ -43,6 +43,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 132 | ShrubRose | approved | **132 ShrubRose v3** in Agent chat `xmmlz486` | 3 | hollow heart shape, smooth dark panels | 1.0 x 1.0 x 1.15 (asked for) | 2,844 | 2 | passed as placeholder | Leaves a little bright |
 | 143 | HedgePrivet | approved | `q25369oi`; shape "143 HedgePrivet v3" in Agent chat `nmmaqayz` | 3 | tangled wire leaves, mossy slab with coloured edges | 2.0 x 0.6 x 1.2 (asked for) | 1,972 | 1 | passed as placeholder | Green a bit vivid. v1 and v2 in chat `xmmlz486` are old versions |
 | 144 | HedgeBeech | approved | `euzr9lie`; shape "144 HedgeBeech v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.7 x 1.7 (Agent's report) | 1,972 | 1 | passed as placeholder | |
+| 145 | HedgeConifer | approved | `q47k3jix`; shape "145 HedgeConifer v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.9 x 2.4 (asked for) | 1,972 | 1 | passed as placeholder | A brighter green than the row asks for |
 | 177 | WallBrickCoping | approved | `8360byzf`; shape "177 WallBrickCoping v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.28 x 0.75 (Agent's report) | 76 | 1 | passed as placeholder | Check in Unity that the courses line up where copies join |
 | 188 | PierBrick | approved | `5dghhe35`; shape "188 PierBrick v1" in Agent chat `nmmaqayz` | 1 | | 0.45 x 0.45 x 1.30 (Agent's report) | 382 | 1 | passed as placeholder | The foot came out as stone, not brick; looks right |
 | 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
@@ -73,6 +74,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
 - **Best way to make simple things (walls, piers, fences, gates, bunkers):** copy a finished small model, have the Agent delete its mesh and build the plain shape at exact size with every face in its own UV space, then Retexture it at 0 credits. Row 188 took one try, about seven minutes, 382 triangles. Check your heights add up first.
 - **New flowering bushes:** copy `127 ShrubHydrangea v4`, keep every leaf card where it is, recolour the leaves, scale the whole bush, and only swap or recolour the flower heads. Moving or scaling single leaf cards ruined it twice.
+- **Colours must be in a texture.** Unity's normal materials ignore vertex colours, so the plants shaded with them (126 to 132) will look flatter and brighter there unless the shader multiplies vertex colour in. Check them in Unity first. Ask for a small gradient texture on anything new.
 - **Hedges:** a closed, slightly bumpy block with flat ends, then Retexture it as leaves (row 143 v3). Leaf cards failed twice.
 
 ## Clean-up done (24 Dec 2026)
@@ -83,4 +85,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 145 (block resized, then Retexture, chat `nmmaqayz`), 139 (v1 in chat `xmmlz486`), 131, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 179 (shape in chat `nmmaqayz`, then Retexture), 139 (v2 in chat `xmmlz486`), 131, and 123 to 244 in number order.
