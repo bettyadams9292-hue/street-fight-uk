@@ -39,6 +39,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 127 | ShrubHydrangea | approved | **127 ShrubHydrangea v4** in Agent chat `xmmlz486`; picture `52cjgue9` | 4 | crumpled shell, whole texture on every card, white ball flowers, mixed neon colours, dark leaves | 1.2 x 1.2 x 1.05 (Agent's report) | 3,000 | 2 | passed as placeholder | Leaves a bright green, stems show low down on one side |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
+| 177 | WallBrickCoping | approved | `8360byzf`; shape "177 WallBrickCoping v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.28 x 0.75 (Agent's report) | 76 | 1 | passed as placeholder | Check in Unity that the courses line up where copies join |
 | 188 | PierBrick | approved | `5dghhe35`; shape "188 PierBrick v1" in Agent chat `nmmaqayz` | 1 | | 0.45 x 0.45 x 1.30 (Agent's report) | 382 | 1 | passed as placeholder | The foot came out as stone, not brick; looks right |
 | 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
 | 198 | BollardIron | approved | **198 BollardIron v2** in Agent chat `nmmaqayz` | 2 | orange marble-looking paint, white blob on the base, pale tip | 0.25 x 1.0 x 0.25 (Agent's report) | 3,696 | 1 | passed as placeholder | A little rust round the foot and collar, looks right. 1K texture |
@@ -77,4 +78,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 143 (v2 running in chat `xmmlz486`), 132 (v1 running), 177 (brief waiting in chat `nmmaqayz`), 131, 139, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 143 (v3 as a solid block to Retexture, chat `nmmaqayz`), 132 (v3 in chat `xmmlz486`), 131, 139, and 123 to 244 in number order.
