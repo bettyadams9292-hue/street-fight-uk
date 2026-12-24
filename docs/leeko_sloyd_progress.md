@@ -62,6 +62,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 246 | TynesideFlatsPlain | approved | `d7kh6svf`; shape "246 TynesideFlatsPlain v1" in Agent chat `tftu1d0a` | 1 | | 6.4 x 8.75 x 8.7 (Agent's report) | 3,412 | 1 | passed as placeholder | Brick a bit streaky on the side walls, which are hidden in a row |
 | 247 | TynesideFlatsEnd | approved | `046z8uoz`; shape "247 TynesideFlatsEnd v1" in Agent chat `tftu1d0a` | 2 | first paint `l60xvijd` was bright orange and didn't match its row | 6.6 x 8.4 x 8.0 plus the bay (asked for) | 3,492 | 1 | passed as placeholder | Dark red brick to match 246, not the red-orange in the row |
 | 248 | TerraceThreeStorey | approved | `tihjzon7`; shape "248 TerraceThreeStorey v1" in Agent chat `nmmaqayz` | 1 | | 5.8 x 11.6 x 9.0 plus the bay (asked for) | 3,664 | 1 | passed as placeholder | Main block 9.0 m deep, 1 m more than the two-storey terraces |
+| 249 | TerraceDoubleFront | approved | `ya4yqxww`; shape "249 TerraceDoubleFront v1" in Agent chat `nmmaqayz` | 1 | | 9.0 x 8.8 x 9.1 with bays (Agent's report) | 4,024 | 1 | passed as placeholder | Brick came out brown-orange, not red |
 
 ## What we've learned
 
@@ -88,6 +89,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
 - **Best way to make simple things (walls, piers, fences, gates, bunkers):** copy a finished small model, have the Agent delete its mesh and build the plain shape at exact size with every face in its own UV space, then Retexture it at 0 credits. Row 188 took one try, about seven minutes, 382 triangles. Check your heights add up first.
 - **Best way to make a building (rows 245 and 246, about 8 minutes each, one try):** have the Agent build the clean shape at exact size: flat blank side walls, real modelled windows and doors, flat base colours on one material, every face in its own UV space. Then Retexture it at 0 credits. It comes out crisper than picture to 3D, at 2,500 to 3,500 triangles instead of 20,000, and copies join in a row. For the next one, copy a finished shape ("... v1", not the painted one) and say what changes.
+- **Red brick in a Retexture prompt:** write "dark sooty red brick, deep brownish red, never orange". "Red-orange" and "mid red" both came out orange. An end house has to use the same brick wording as its row.
 - **New flowering bushes:** copy `127 ShrubHydrangea v4`, keep every leaf card where it is, recolour the leaves, scale the whole bush, and only swap or recolour the flower heads. Moving or scaling single leaf cards ruined it twice.
 - **Colours must be in a texture.** Unity's normal materials ignore vertex colours, so the plants shaded with them (126 to 132) will look flatter and brighter there unless the shader multiplies vertex colour in. Check them in Unity first. Ask for a small gradient texture on anything new.
 - **Hedges:** a closed, slightly bumpy block with flat ends, then Retexture it as leaves (row 143 v3). Leaf cards failed twice.
