@@ -66,6 +66,8 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Look for yourself when the Agent says something is missing.** It reported no front doors on row 30 v3 when they were there.
 - **Never Retexture a model whose UVs overlap** (anything mirrored, or with parts pointed at a shared patch): the paint lands in several places at once. Have the Agent give every face its own UV space and rebake first, and report 0% overlap.
 - **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
+- **Best way to make simple things (walls, piers, fences, gates, bunkers):** copy a finished small model, have the Agent delete its mesh and build the plain shape at exact size with every face in its own UV space, then Retexture it at 0 credits. Row 188 took one try, about seven minutes, 382 triangles. Check your heights add up first.
+- For hedges and bushes, ask for solid filled leaves. Asking for tiny leaves drawn afresh gave tangled wire.
 
 ## Clean-up done (24 Dec 2026)
 
@@ -75,4 +77,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 143 (v2 running in chat `xmmlz486`), 132 (v1 running), 132, 131, 139, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 143 (v2 running in chat `xmmlz486`), 132 (v1 running), 177 (brief waiting in chat `nmmaqayz`), 131, 139, and 123 to 244 in number order.
