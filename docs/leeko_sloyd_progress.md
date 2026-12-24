@@ -40,6 +40,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 128 | ShrubRhododendron | approved | **128 ShrubRhododendron v1** in Agent chat `xmmlz486` | 1 | | 2.2 x 2.0 x 1.9 (asked for) | 3,000 | 2 | passed as placeholder | Flowers a bit small and few; stems show low down on one side |
 | 129 | ShrubForsythia | approved | **129 ShrubForsythia v1** in Agent chat `xmmlz486` | 1 | | 1.5 x 1.5 x 1.7 (asked for) | 1,912 | 2 | passed as placeholder | See-through gaps near the top and bottom; room for about 1,000 more triangles to fill them |
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
+| 131 | ShrubLavender | approved | **131 ShrubLavender v2** in Agent chat `xmmlz486` | 2 | v1 showed a smooth green ball under the leaves | 0.68 x 0.60 x 0.70 (Agent's report, rounded) | 5,158 | 1 | passed as placeholder | |
 | 132 | ShrubRose | approved | **132 ShrubRose v3** in Agent chat `xmmlz486` | 3 | hollow heart shape, smooth dark panels | 1.0 x 1.0 x 1.15 (asked for) | 2,844 | 2 | passed as placeholder | Leaves a little bright |
 | 133 | ShrubPampas | approved | **133 ShrubPampas v2** in Agent chat `xmmlz486` | 2 | v1 plumes looked like ears of wheat | 1.6 x 2.4 x 1.6 (asked for) | 5,166 | 1 | passed as placeholder | Leaves still fine and a bit upright in the middle |
 | 139 | GrassTuftLong | approved | **139 GrassTuftLong v2** in Agent chat `xmmlz486` | 2 | seed heads floating, colours not in a texture | 0.8 x 0.7 x 0.6 (asked for) | 2,798 | 1 | passed as placeholder | Seed stalks stand a bit straight |
@@ -93,4 +94,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 175 (shape in chat `nmmaqayz`, then Retexture), 131 (v1 in chat `xmmlz486`), and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 175 (shape in chat `nmmaqayz`, then Retexture), 137 (v1 in chat `xmmlz486`), and 123 to 244 in number order.
