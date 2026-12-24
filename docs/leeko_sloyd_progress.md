@@ -8,14 +8,14 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 30 | SemiDetachedHouse, cream render | approved | "unique uvs, rebaked texture" in Agent chat `m62id0s0` | 5 | | | 17,948 | 1 | passed as placeholder | Small smudges on the porch roof end and bottom corner |
 | 31 | SemiDetachedHouse, dark brick and white pebbledash | approved | `t6r2z9o4` | 3 | | | 17,948 | 1 | passed as placeholder | Brick a bit soft |
 | 32 | SemiDetachedHouse, buff brick | approved | `096syj0d` | 1 | | | 19,999 | 1 | passed as placeholder | Shiny back roof, blurred porch sides |
-| 33 | SemiDetachedHouse, white half and brick half | to redo | `3sb47kms` | 1 | | | 19,999 | 1 | failed | White bleeds across both houses, doors gone. Plan: all red brick, then tint the left half white |
+| 33 | SemiDetachedHouse, white half and brick half | in progress | `00crogwk` (all brick), tint in Agent chat `erz18ohd` | 2 | | | 17,948 | 1 | brick base good, too orange | Tint waiting for a slot: muted brick, left half white, one yellow door. `3sb47kms` failed |
 | 34 | SemiDetachedHouse, orange-red brick and cream roughcast | approved | `zqkl84dl` | 1 | | | 19,999 | 1 | passed as placeholder | Both doors are red (one should be blue), colours bright, porch blurred |
 | 35 | SemiDetachedHouse, grey pebbledash | approved | `3edw8ebx` | 1 | | | 19,999 | 1 | passed as placeholder | Bent upstairs window frames, from the original |
 | 36 | SemiDetachedHouse, brown brick and hung tiles | approved | `xup7wb7c` | 1 | | | 19,999 | 1 | passed as placeholder | Tiles read as brick on the side walls upstairs |
 | 37 | SemiDetachedHouse, pale yellow render | approved | `ltbndenq` | 1 | | | 19,999 | 1 | passed as placeholder | Frames and doors lighter grey than asked |
 | 38 | House `ja6te2kh`, grey pebbledash | approved | "old dish remnant…" in Agent chat `33rv3c6a` | 5 | | | 19,734 | 1 | passed as placeholder | Grey dish disc still on the front wall, underneath untidy |
 | 39 | House, buff-brown brick | approved | `uxw6udfw` | 1 | | | 20,000 | 1 | passed as placeholder | Open gap under the front roof by the chimney, melted satellite dish |
-| 40 | House, brown brick and white boarding | to redo | `qg2g0dg9` | 1 | | | 19,874 | 1 | failed | Dark smear up the back wall |
+| 40 | House, brown brick and white boarding | in progress | `f8g3507p`, back wall clean-up in Agent chat `itlcodku` | 2 | | | 19,734 | 1 | front and sides good | Grey splodges up the back wall; the fix is waiting for a slot. `qg2g0dg9` failed |
 | 41 | House, cream render | approved | `l4fvmne9` | 1 | | | 19,734 | 1 | passed as placeholder |  |
 | 42 | VictorianTerraceHouse `qfn6cfjv`, sooty red brick | approved | "brick matched and roof shine removed" in Agent chat `hsbbpc74` | 2 | | | 19,998 | 3 | passed as placeholder | One tiny hole underneath and one flipped face |
 | 43 | VictorianTerraceHouse, yellow-buff brick | approved | `cuisc0gk` | 1 | | | 19,998 | 1 | passed as placeholder |  |
@@ -74,4 +74,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-58 and the redo of 40 (on the finished row 38 house), then the redo of 33 (all red brick on "unique uvs", then the Agent tints the left half white and one door yellow, the other black), then 198, 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
+33 and 40 (both waiting for an Agent slot), then 198 (check v2), 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
