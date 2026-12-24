@@ -47,6 +47,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 143 | HedgePrivet | approved | `q25369oi`; shape "143 HedgePrivet v3" in Agent chat `nmmaqayz` | 3 | tangled wire leaves, mossy slab with coloured edges | 2.0 x 0.6 x 1.2 (asked for) | 1,972 | 1 | passed as placeholder | Green a bit vivid. v1 and v2 in chat `xmmlz486` are old versions |
 | 144 | HedgeBeech | approved | `euzr9lie`; shape "144 HedgeBeech v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.7 x 1.7 (Agent's report) | 1,972 | 1 | passed as placeholder | |
 | 145 | HedgeConifer | approved | `q47k3jix`; shape "145 HedgeConifer v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.9 x 2.4 (asked for) | 1,972 | 1 | passed as placeholder | A brighter green than the row asks for |
+| 173 | FenceClosePlain | approved | `tnsqb7ye`; shape "173 FenceClosePlain v1" in Agent chat `nmmaqayz` | 1 | | 1.83 x 1.8 x 0.07 (Agent's report) | 288 | 1 | passed as placeholder | |
 | 177 | WallBrickCoping | approved | `8360byzf`; shape "177 WallBrickCoping v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.28 x 0.75 (Agent's report) | 76 | 1 | passed as placeholder | Check in Unity that the courses line up where copies join |
 | 179 | WallYardBrick | approved | `e3h775xi`; shape "179 WallYardBrick v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.24 x 2.0 (asked for) | 48 | 1 | passed as placeholder | Bricks a little large (fewer courses than asked) |
 | 180 | WallSandstone | approved | `vuaq873r`; shape "180 WallSandstone v1" in Agent chat `nmmaqayz` | 2 | first paint `67psofr5` was mustard yellow | 2.0 x 1.1 x 0.4 (Agent's report) | 852 | 1 | passed as placeholder | Mortar joints a bit soft; stone paler than the brief's honey |
@@ -90,4 +91,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 173 (paint `tnsqb7ye`), 149 (v1 in chat `xmmlz486`), 131, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 174 (shape in chat `nmmaqayz`, then Retexture), 149 (v1 in chat `xmmlz486`), 131, and 123 to 244 in number order.
