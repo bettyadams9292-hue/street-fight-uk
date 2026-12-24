@@ -15,7 +15,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 37 | SemiDetachedHouse, pale yellow render | approved | `ltbndenq` | 1 | | | 19,999 | 1 | passed as placeholder | Frames and doors lighter grey than asked |
 | 38 | House `ja6te2kh`, grey pebbledash | approved | "old dish remnant…" in Agent chat `33rv3c6a` | 5 | | | 19,734 | 1 | passed as placeholder | Grey dish disc still on the front wall, underneath untidy |
 | 39 | House, buff-brown brick | approved | `uxw6udfw` | 1 | | | 20,000 | 1 | passed as placeholder | Open gap under the front roof by the chimney, melted satellite dish |
-| 40 | House, brown brick and white boarding | in progress | `f8g3507p`, back wall clean-up in Agent chat `itlcodku` | 2 | | | 19,734 | 1 | front and sides good | Grey splodges up the back wall; the fix is waiting for a slot. `qg2g0dg9` failed |
+| 40 | House, brown brick and white upstairs | approved | "40 back wall cleaned" in Agent chat `itlcodku` | 3 | | | 19,734 | 1 | passed as placeholder | One smudged small window at the back; upstairs reads as white render, not boarding. `qg2g0dg9` and `f8g3507p` are old versions |
 | 41 | House, cream render | approved | `l4fvmne9` | 1 | | | 19,734 | 1 | passed as placeholder |  |
 | 42 | VictorianTerraceHouse `qfn6cfjv`, sooty red brick | approved | "brick matched and roof shine removed" in Agent chat `hsbbpc74` | 2 | | | 19,998 | 3 | passed as placeholder | One tiny hole underneath and one flipped face |
 | 43 | VictorianTerraceHouse, yellow-buff brick | approved | `cuisc0gk` | 1 | | | 19,998 | 1 | passed as placeholder |  |
@@ -74,4 +74,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-40 (back wall clean-up running), then 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 127 (v4 running), 143, 132, 131, 139, 188, and 123 to 244 in number order.
