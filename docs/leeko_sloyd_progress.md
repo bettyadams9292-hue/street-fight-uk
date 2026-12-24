@@ -8,7 +8,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 30 | SemiDetachedHouse, cream render | approved | "unique uvs, rebaked texture" in Agent chat `m62id0s0` | 5 | | | 17,948 | 1 | passed as placeholder | Small smudges on the porch roof end and bottom corner |
 | 31 | SemiDetachedHouse, dark brick and white pebbledash | approved | `t6r2z9o4` | 3 | | | 17,948 | 1 | passed as placeholder | Brick a bit soft |
 | 32 | SemiDetachedHouse, buff brick | approved | `096syj0d` | 1 | | | 19,999 | 1 | passed as placeholder | Shiny back roof, blurred porch sides |
-| 33 | SemiDetachedHouse, white half and brick half | in progress | `00crogwk` (all brick), tint in Agent chat `erz18ohd` | 2 | | | 17,948 | 1 | brick base good, too orange | Tint waiting for a slot: muted brick, left half white, one yellow door. `3sb47kms` failed |
+| 33 | SemiDetachedHouse, white half and brick half | approved | "33 white half and brick half" in Agent chat `erz18ohd` | 3 | | | 17,948 | 1 | passed as placeholder | Both doors black (one should be yellow), red a bit strong. `3sb47kms` and `00crogwk` are old versions |
 | 34 | SemiDetachedHouse, orange-red brick and cream roughcast | approved | `zqkl84dl` | 1 | | | 19,999 | 1 | passed as placeholder | Both doors are red (one should be blue), colours bright, porch blurred |
 | 35 | SemiDetachedHouse, grey pebbledash | approved | `3edw8ebx` | 1 | | | 19,999 | 1 | passed as placeholder | Bent upstairs window frames, from the original |
 | 36 | SemiDetachedHouse, brown brick and hung tiles | approved | `xup7wb7c` | 1 | | | 19,999 | 1 | passed as placeholder | Tiles read as brick on the side walls upstairs |
@@ -74,4 +74,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-33 and 40 (both waiting for an Agent slot), then 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
+40 (back wall clean-up running), then 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
