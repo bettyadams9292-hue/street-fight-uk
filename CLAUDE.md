@@ -17,13 +17,10 @@ Leeko asked (20 Dec 2026) for this to be done before any other work. Merging dep
 
 Checked against the live project on 24 Dec 2026: what's left is below, and what's finished is under Done.
 
-1. **Fix the confirm-email link (urgent: still broken on 24 Dec, sign-ups are hitting it now).** The "Confirm email address" link in Supabase's sign-up email, and the reset-password link, land on `localhost`: Supabase's Site URL is still the default `http://localhost:3000` and the site's addresses aren't on the allowed list. In Supabase: Authentication → URL Configuration.
-   - Site URL: `https://www.hardgraftuk.co.uk` (the address without `www` redirects there).
-   - Redirect URLs: `https://www.hardgraftuk.co.uk/**`, `https://hardgraftuk.co.uk/**`, `https://street-fight-uk.vercel.app/**` (and `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**` for preview deployments).
-   - Check: sign up with a spare email, press the link, and it should open www.hardgraftuk.co.uk/account. Anyone who already pressed the broken link is confirmed anyway and can log in with their email address (not their username).
-2. **Security settings left from the 22 Dec review** (docs/SECURITY.md has the why):
+1. **Security settings left from the 22 Dec review** (docs/SECURITY.md has the why):
    - Vercel (Production, marked Sensitive): `GAME_GATE_SECRET` = a long random string (for example `openssl rand -base64 48`), then redeploy. Game passes are signed with it (without it they fall back to the service key). Don't set `GAME_GATE_STRICT` unless Leeko wants the game refused while Supabase is down. Check: log in, open /play, and the game loads; in a private window, `https://www.hardgraftuk.co.uk/assets/` plus the game script's name (in /play's page source) answers 403.
-   - Supabase Authentication: leaked password protection on (off on 24 Dec), minimum password length 8+, Secure email change on; CAPTCHA for sign-up if fake accounts appear. Two-step login on the Supabase, Vercel, Stripe and GitHub accounts.
+   - Supabase Authentication: leaked password protection needs the Pro plan (the project is on Free, so it stays off); CAPTCHA for sign-up if fake accounts appear.
+   - Two-step login on the Supabase, Vercel, Stripe and GitHub accounts.
    - GitHub (Leeko's call): make the repository private. While it's public anyone can run their own copy of the game for free.
 
 **Vercel switches, for reference.** The 2D game is free, on an account (Leeko, 22 Dec 2026): by default `/play` asks only for a signed-in account in good standing (`gateMode` in `middleware.js`: `account`). `GAME_PAYWALL=true` would also ask for a licence (`paid`), `GAME_OPEN=true` turns the gate off (`open`). `GAME_GATE_ENABLED` is still set, ignored, safe to delete. Don't set `GAME_PAYWALL`: a licence is for the 3D game and online play when they launch. The service role key goes only in Vercel: never into chat or the repo.
@@ -31,7 +28,8 @@ Checked against the live project on 24 Dec 2026: what's left is below, and what'
 **Done:**
 - Migrations 1 to 8 applied (20 Dec 2026); 9 `game_spend` and 10 `admin_access` applied (20 Dec); 11 `security_hardening`, 12 `order_dedupe` and 13 `traffic` applied and their checks passed (24 Dec).
 - Leeko and Decca are both on the admin allow-list and both admins (checked 24 Dec).
-- Confirm email is on (checked 24 Dec).
+- Sign-up and reset-password links fixed (24 Dec): in Supabase, Authentication → URL Configuration, the Site URL is `https://www.hardgraftuk.co.uk` (it was `http://localhost:3000`) and the allowed Redirect URLs are `https://www.hardgraftuk.co.uk/**`, `https://hardgraftuk.co.uk/**`, `https://street-fight-uk.vercel.app/**` and `https://street-fight-uk-*-bettyadams9292-4991.vercel.app/**`. Anyone who pressed a broken link before then is confirmed anyway and can log in with their email address (not their username).
+- Confirm email and Secure email change are on, and the minimum password length is 8 (24 Dec).
 - Vercel has `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, the Stripe keys, `SITE_URL` and `PAYMENTS_ENABLED` (checked 24 Dec).
 - Stripe's webhook points at `https://www.hardgraftuk.co.uk/api/stripe-webhook` with only the six events we use (checked 24 Dec). Keep the `www`: the address without it answers with a redirect, which Stripe doesn't follow.
 - Six leftover unpaid orders closed (24 Dec). The one payment refused as `amount mismatch` was already refunded in full in Stripe: **don't resend its event.** Its order still says pending, which shows in nobody's history.
