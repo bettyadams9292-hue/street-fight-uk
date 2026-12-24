@@ -80,12 +80,12 @@ function measure(touch: boolean): Report {
   return r;
 }
 
-async function open(page: Page, path: string, signedIn = false): Promise<string[]> {
+async function open(page: Page, path: string, signedIn = false, admin = false): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
   page.on('response', (r) => r.status() >= 400 && !r.url().includes('/api/') && errors.push(`${r.status()} ${r.url()}`));
-  await fakeBackend(page, { signedIn });
+  await fakeBackend(page, { signedIn, admin });
   // The local server sends the deployment's Content-Security-Policy (website/scripts/serve.mjs reads vercel.json):
   // anything it blocks is a failure here, as it would be live.
   await page.exposeFunction('__cspBlocked', (what: string) => errors.push(`blocked by the CSP: ${what}`));
@@ -117,6 +117,37 @@ for (const size of SIZES) {
         expect.soft(errors, 'nothing failed and nothing in the console').toEqual([]);
       });
     }
+
+    test('the control centre\u2019s Traffic page fits, and its ranges and chart work', async ({ page }) => {
+      const errors = await open(page, '/admin/traffic', true, true);
+      await expect(page.getByText('8 on now')).toBeVisible();
+      await expect(page.getByText('5 on the website, 3 playing the game. 4 logged in.')).toBeVisible();
+      const fits = async (what: string) => {
+        const r = await page.evaluate(measure, size.touch);
+        expect.soft(r.scrollWidth, `${what}: no sideways scroll`).toBeLessThanOrEqual(size.width);
+        expect.soft(r.wide, `${what}: nothing sticks out`).toEqual([]);
+        expect.soft(r.spill, `${what}: no text spills`).toEqual([]);
+        // The filter pills and the breadcrumb are the control centre's own, the same on every page of it.
+        expect.soft(r.small.filter((s) => !/cc-pillbtn|"Control centre"/.test(s)), `${what}: tap targets`).toEqual([]);
+      };
+      for (const [label, columns] of [['Last 24 hours', 24], ['Last 7 days', 7], ['Last 30 days', 30]] as const) {
+        await page.getByRole('radio', { name: label }).click();
+        await expect(page.locator('.cc-tr-col')).toHaveCount(columns);
+        await fits(label);
+        if (process.env.SITE_SHOTS) await page.screenshot({ path: `${process.env.SITE_SHOTS}/${size.name}-${columns}.png`, fullPage: true });
+      }
+      await page.locator('.cc-tr-col').last().dispatchEvent('pointerdown');
+      await expect(page.locator('.cc-tr-tip')).toContainText('visits');
+      await fits('with a column picked');
+      await page.getByText('See the numbers').click();
+      await expect(page.locator('.cc-tr-table tbody tr')).toHaveCount(30);
+      await fits('with the table open');
+      await page.goto('/admin');
+      await expect(page.locator('.cc-tile', { hasText: 'Traffic' })).toContainText('8');
+      await fits('the deck');
+      if (process.env.SITE_SHOTS) await page.screenshot({ path: `${process.env.SITE_SHOTS}/${size.name}-deck.png` });
+      expect.soft(errors, 'nothing failed and nothing in the console').toEqual([]);
+    });
   });
 }
 
@@ -185,4 +216,29 @@ test.describe('customer paths', () => {
     await expect(page.getByRole('link', { name: /Go to the homepage/i })).toBeVisible();
     await expect(page.locator('.nf-list a')).toHaveCount(8);
   });
+});
+
+test('visits are counted on the live address only: a page once, never the admin pages', async ({ page, baseURL }) => {
+  const pings: { p_path: string; p_view: boolean; p_visit: string }[] = [];
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  await fakeBackend(page, { signedIn: true, admin: true });
+  page.on('request', (r) => { if (r.url().endsWith('/rpc/traffic_ping')) pings.push(r.postDataJSON()); });
+  await page.goto('/news');
+  await page.waitForTimeout(900);
+  expect(pings, 'a local copy counts nothing').toEqual([]);
+
+  // The same build, answering as the live address.
+  await page.route('https://hardgraftuk.co.uk/**', async (route) => {
+    const u = new URL(route.request().url());
+    await route.fulfill({ response: await route.fetch({ url: baseURL + u.pathname + u.search }) });
+  });
+  const go = async (path: string) => { await page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path); await page.waitForTimeout(900); };
+  await page.goto('https://hardgraftuk.co.uk/news?secret=1');
+  await page.waitForTimeout(900);
+  await go('/map');
+  await go('/admin');
+  await go('/no-such-page');
+  expect(pings.map((p) => [p.p_path, p.p_view])).toEqual([['/news', true], ['/town', true], ['/not-found', true]]);
+  expect(new Set(pings.map((p) => p.p_visit)).size, 'one visit').toBe(1);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /traffic|visit/.test(k))), 'nothing kept on the device').toEqual([]);
 });

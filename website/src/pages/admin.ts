@@ -11,12 +11,13 @@ import { AuthError, currentUser, explain, ready, rpc, select } from '../lib/auth
 import { h, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
 
-export type Section = 'home' | 'players' | 'licences' | 'promos' | 'store' | 'forum' | 'audit';
+export type Section = 'home' | 'traffic' | 'players' | 'licences' | 'promos' | 'store' | 'forum' | 'audit';
 
 // ============================================================================================ icons
 // Drawn for the control centre: 1.6 px strokes, geometric, each with one filled accent.
 const ICONS: Record<string, string> = {
   deck: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/><circle cx="16.5" cy="6" r="1" fill="currentColor"/>',
+  traffic: '<path d="M3 13h4l3-8 4 14 3-6h4"/><circle cx="10" cy="5" r="1" fill="currentColor"/>',
   players: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.5c2 .8 3.5 2.8 3.5 5.5"/><circle cx="9" cy="8" r="1" fill="currentColor"/>',
   player: '<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-4 3.1-7 7-7s7 3 7 7"/><circle cx="12" cy="8" r="1.1" fill="currentColor"/>',
   licence: '<path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M9 7v12" stroke-dasharray="2 2"/><circle cx="15" cy="13" r="1.3" fill="currentColor"/>',
@@ -298,6 +299,7 @@ async function copyText(text: string, what: string): Promise<void> {
 // ============================================================================================ the page
 const NAV: [Section, string, string, string][] = [
   ['home', 'Deck', 'deck', '/admin'],
+  ['traffic', 'Traffic', 'traffic', '/admin/traffic'],
   ['players', 'Players', 'players', '/admin/players'],
   ['licences', 'Licences', 'licence', '/admin/licences'],
   ['promos', 'Promo codes', 'promo', '/admin/promos'],
@@ -359,6 +361,7 @@ export function adminPage(section: Section = 'home', id?: string): Page {
 
 async function render(section: Section, id: string | undefined, refresh: () => void): Promise<[Node, string, [string, string][]]> {
   switch (section) {
+    case 'traffic': return [trafficView(), 'Traffic', [['Traffic', '/admin/traffic']]];
     case 'players': return id ? playerView(id, refresh) : [playersView(), 'Players', [['Players', '/admin/players']]];
     case 'licences': return [licencesView(), 'Licences', [['Licences', '/admin/licences']]];
     case 'promos': return [await promosView(refresh), 'Promo codes', [['Promo codes', '/admin/promos']]];
@@ -388,10 +391,11 @@ interface Overview {
 }
 
 async function homeView(): Promise<HTMLElement> {
-  const [o, reports, promos] = await Promise.all([
+  const [o, reports, promos, traffic] = await Promise.all([
     rpc<Overview>('admin_overview'),
     select<{ id: string }>('forum_reports', 'select=id&resolved_at=is.null&limit=200').catch(() => []),
     select<{ id: string; active: boolean }>('promotional_codes', 'select=id,active').catch(() => []),
+    rpc<Traffic>('admin_traffic', { p_range: '24h' }).catch(() => null),
   ]);
   const gauge = (label: string, value: number, fmt: (n: number) => string, sub: string, tone: Tone = 'dim') => {
     const b = h('b', fmt(0));
@@ -416,6 +420,7 @@ async function homeView(): Promise<HTMLElement> {
       gauge('Cash in players\u2019 wallets', o.cash_in_circulation, gbp, `${lives(o.lives_in_circulation)} too`),
       gauge('Suspended', o.suspended, n, o.suspended ? 'Locked out of the game and forum' : 'Nobody is suspended', o.suspended ? 'warn' : 'dim')),
     h('div.cc-grid',
+      tile({ icon: 'traffic', title: 'Traffic', text: 'Who\u2019s on now, how busy it\u2019s been and where people come from.', href: '/admin/traffic', stat: traffic ? n(traffic.now.site + traffic.now.game) : undefined, badge: traffic ? 'on now' : undefined }),
       tile({ icon: 'players', title: 'Players', text: 'Find anyone, give or take cash and lives, suspend, change roles.', href: '/admin/players', stat: n(o.users) }),
       tile({ icon: 'licence', title: 'Licences', text: 'Give someone the game, make codes to hand out, take one back.', href: '/admin/licences', stat: n(o.licences_available), badge: 'ready' }),
       tile({ icon: 'promo', title: 'Promo codes', text: 'Make codes that give cash, lives, a discount or an unlock.', href: '/admin/promos', stat: n(promos.filter((p) => p.active).length), badge: 'live' }),
@@ -431,6 +436,144 @@ async function homeView(): Promise<HTMLElement> {
           h('a.cc-qa', { href: '/admin/forum' }, ico('flag', 18), 'Check reports'),
           h('a.cc-qa', { href: '/admin/audit' }, ico('audit', 18), 'What\u2019s changed'))),
       panel('Live feed', 'clock', timeline(feed, 'New players, activations and wallet changes show here as they happen.'))));
+}
+
+// ============================================================================================ traffic
+interface Count { name: string | null; n: number }
+interface Slot { at: string; visits: number; games: number; views: number }
+type Range = '24h' | '7d' | '30d';
+interface Traffic {
+  range: Range; since: string; counting_since: string | null; comparable: boolean;
+  now: { site: number; game: number; members: number }; now_pages: Count[];
+  visits: number; visits_before: number; games: number; games_before: number; views: number; views_before: number;
+  series: Slot[]; pages: Count[]; sources: Count[]; devices: Count[];
+}
+const PAGE_NAMES: Record<string, string> = {
+  '/': 'Home', '/play': 'Playing the game', '/game': 'The Game', '/town': 'The Town', '/phone': 'The CaliPhone', '/online': 'Hard Graft Online', '/wiki': 'GraftWiki',
+  '/music': 'Spliffify', '/cartoons': 'Cartoons', '/community': 'Community', '/news': 'News', '/store': 'Store', '/store/thanks': 'Order thanks', '/signup': 'Sign up', '/login': 'Log in',
+  '/account': 'Your account', '/activate': 'Activate licence', '/forgot': 'Forgotten password', '/reset': 'New password', '/not-found': 'Page not found',
+};
+/** A page in words: its own name, or its section and the last part of its address. */
+function pageName(path: string): string {
+  if (PAGE_NAMES[path]) return PAGE_NAMES[path];
+  if (path.startsWith('/community/t/')) return 'Forum thread';
+  const parts = path.split('/').filter(Boolean);
+  const last = parts[parts.length - 1].replace(/-/g, ' ');
+  return `${PAGE_NAMES[`/${parts[0]}`] ?? parts[0]}: ${last}`;
+}
+const DEVICES: Record<string, string> = { phone: 'Phones', tablet: 'Tablets', computer: 'Computers' };
+const LONDON = 'Europe/London';
+const hour = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: LONDON });
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: LONDON });
+const slotName = (iso: string, range: Range) => (range === '24h' ? `${shortDay(iso)}, ${hour(iso)}` : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: LONDON }));
+
+/** Visits as columns. Hover or tap one for its numbers; the same numbers are in the table under it. */
+function visitsChart(t: Traffic): HTMLElement {
+  const peak = Math.max(...t.series.map((s) => s.visits));
+  // The top of the scale: the next round number that halves cleanly.
+  const pow = 10 ** Math.floor(Math.log10(Math.max(peak, 1)));
+  const top = peak <= 4 ? 4 : [1, 2, 4, 6, 8, 10].map((k) => k * pow).find((k) => k >= peak && k % 2 === 0) ?? 10 * pow;
+  const every = t.range === '24h' ? 6 : t.range === '7d' ? 1 : 7;
+  const tip = h('div.cc-tr-tip', { hidden: true });
+  const cols = t.series.map((s, i) => h('div.cc-tr-col', { 'data-i': String(i) }, h('i', { style: { height: `${(s.visits / top) * 100}%` } })));
+  const plot = h('div.cc-tr-plot', { role: 'img', 'aria-label': `Visits over time: ${plural(t.visits, 'visit')}, ${peak} at the busiest. The numbers are in the table below.` },
+    h('span.cc-tr-line', { style: { bottom: '100%' } }, top.toLocaleString('en-GB')), h('span.cc-tr-line', { style: { bottom: '50%' } }, (top / 2).toLocaleString('en-GB')),
+    h('div.cc-tr-cols', cols), tip);
+  const show = (e: Event) => {
+    const col = (e.target as Element).closest<HTMLElement>('.cc-tr-col');
+    if (!col) return;
+    const i = Number(col.dataset.i);
+    const s = t.series[i];
+    cols.forEach((c) => c.classList.toggle('on', c === col));
+    tip.replaceChildren(h('b', plural(s.visits, 'visit')), h('span', `${plural(s.views, 'page')} opened`), h('span', `${plural(s.games, 'game')} started`), h('small', slotName(s.at, t.range)));
+    tip.hidden = false;
+    const x = (i + 0.5) / cols.length;
+    tip.style.left = `${x * 100}%`;
+    tip.style.transform = `translateX(${x < 0.2 ? '0' : x > 0.8 ? '-100%' : '-50%'})`;
+  };
+  plot.addEventListener('pointerover', show);
+  plot.addEventListener('pointerdown', show);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; cols.forEach((c) => c.classList.remove('on')); });
+  return h('div.cc-tr-chart', plot,
+    h('div.cc-tr-axis', { 'aria-hidden': 'true' }, t.series.map((s, i) => ((t.series.length - 1 - i) % every ? null : h('span', { style: { left: `${((i + 0.5) / t.series.length) * 100}%` } }, t.range === '24h' ? hour(s.at) : shortDay(s.at))))),
+    h('details.cc-tr-table', h('summary', 'See the numbers'),
+      h('div', { tabindex: '0', role: 'region', 'aria-label': 'Traffic numbers' }, h('table',
+        h('thead', h('tr', ['When', 'Visits', 'Pages', 'Games'].map((c) => h('th', { scope: 'col' }, c)))),
+        h('tbody', [...t.series].reverse().map((s) => h('tr', h('th', { scope: 'row' }, slotName(s.at, t.range)), [s.visits, s.views, s.games].map((v) => h('td', v.toLocaleString('en-GB'))))))))));
+}
+
+/** A ranked list with a thin bar for each row's share of the biggest. */
+function ranked(rows: { name: string; note?: string; n: number }[], none: string): HTMLElement {
+  if (!rows.length) return h('p.cc-meta', none);
+  const most = Math.max(...rows.map((r) => r.n));
+  return h('ol.cc-tr-list', rows.map((r) => h('li',
+    h('span.cc-trunc', { title: r.note ?? r.name }, r.name), h('b', r.n.toLocaleString('en-GB')),
+    h('i', { 'aria-hidden': 'true' }, h('i', { style: { width: `${(r.n / most) * 100}%` } })))));
+}
+
+function trafficView(): HTMLElement {
+  const n = (x: number) => x.toLocaleString('en-GB');
+  const live = h('div');
+  const body = h('div', { 'aria-busy': 'true' }, loading());
+  let range: Range = '24h';
+  let asked = 0;
+
+  const paint = (t: Traffic) => {
+    const on = t.now.site + t.now.game;
+    live.replaceChildren(h(`div.cc-status${on ? '.ok' : ''}`, h('span.cc-hex', ico('traffic', 26)),
+      h('div', h('b', on ? `${n(on)} on now` : 'Nobody on right now'),
+        h('p', on ? `${n(t.now.site)} on the website, ${n(t.now.game)} playing the game. ${n(t.now.members)} logged in.` : 'Anyone with the site or the game open shows here within a minute.'),
+        t.now_pages.length ? h('div.cc-badges', t.now_pages.map((p) => pill(`${pageName(p.name!)} \u00b7 ${n(p.n)}`))) : null)));
+    if (!t.counting_since) {
+      body.replaceChildren(empty('traffic', 'No visits counted yet', 'They start showing here as soon as someone opens the site. Admins and moderators aren\u2019t counted.'));
+      return;
+    }
+    const change = (now: number, was: number) => {
+      if (!t.comparable) return `Counting since ${shortDay(t.counting_since!)}`;
+      const span = t.range === '24h' ? 'the day before' : t.range === '7d' ? 'the week before' : 'the 30 days before';
+      if (!was) return `None ${span}`;
+      const pc = Math.round(((now - was) / was) * 100);
+      return pc ? `${pc > 0 ? 'Up' : 'Down'} ${n(Math.abs(pc))}% on ${span}` : `Level with ${span}`;
+    };
+    const gauge = (label: string, value: string, sub: string, tone: Tone = 'dim') => h(`div.cc-gauge.${tone}`, h('span', label), h('b', value), h('small', sub));
+    body.replaceChildren(
+      h('div.cc-gauges',
+        gauge('Visits', n(t.visits), change(t.visits, t.visits_before), 'info'),
+        gauge('Pages opened', n(t.views), change(t.views, t.views_before)),
+        gauge('Pages a visit', t.visits ? (t.views / t.visits).toFixed(1) : '\u2014', 'On average'),
+        gauge('Games started', n(t.games), change(t.games, t.games_before), 'ok')),
+      panel(t.range === '24h' ? 'Visits by the hour' : 'Visits by the day', 'traffic', visitsChart(t)),
+      h('div.cc-tr-split',
+        panel('Most opened pages', 'eye', ranked(t.pages.map((p) => ({ name: pageName(p.name!), note: p.name!, n: p.n })), 'No pages opened in this time.')),
+        panel('Where they came from', 'external', ranked(t.sources.map((s) => ({ name: s.name ?? 'Straight here', note: s.name ?? 'Typed the address, used a bookmark, or came from an app', n: s.n })), 'No visits in this time.')),
+        panel('What they\u2019re on', 'player', ranked(t.devices.map((d) => ({ name: DEVICES[d.name!] ?? d.name!, n: d.n })), 'No visits in this time.'))),
+      h('p.cc-note.cc-tr-note', 'A visit is one stay on the site, so the same person coming back later counts again. Nothing says who anyone is, admins and moderators aren\u2019t counted, and numbers are kept for 90 days.'));
+  };
+  const load = async (quiet = false) => {
+    const mine = ++asked;
+    if (!quiet) body.setAttribute('aria-busy', 'true');
+    try {
+      const t = await rpc<Traffic>('admin_traffic', { p_range: range });
+      if (mine === asked) paint(t);
+    } catch (e) {
+      // A missed refresh leaves the last numbers up; the next one is 20 seconds away.
+      if (mine === asked && !quiet) { live.replaceChildren(); body.replaceChildren(problem(e)); }
+    }
+    if (mine === asked) body.setAttribute('aria-busy', 'false');
+  };
+  void load();
+  const root = h('div.cc-traffic', live,
+    h('div.cc-toolbar', pills<Range>('How far back', [['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days']], range, (v) => { range = v; void load(); })),
+    body);
+  let shown = false;
+  const timer = setInterval(() => {
+    if (!root.isConnected) { if (shown) clearInterval(timer); return; }
+    shown = true;
+    // Never redraw under someone's pointer, or while they're reading the table.
+    if (document.hidden || body.querySelector('.cc-tr-plot:hover, .cc-tr-table[open]')) return;
+    void load(true);
+  }, 20_000);
+  return root;
 }
 
 // ============================================================================================ players

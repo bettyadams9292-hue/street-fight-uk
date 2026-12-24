@@ -3,6 +3,8 @@
  * API keeps (api/_lib/game.js) and the game's own start-up check (src/platform/account.ts), with no network.
  */
 import assert from 'node:assert/strict';
+import * as site from '../website/src/config';
+import * as counter from '../src/platform/traffic';
 import { bootVerdict, gateMessage, siteToken, SITE_SESSION_KEY } from '../src/platform/account';
 // @ts-ignore plain JavaScript, run by Vercel as it is
 import gate, { cookie, makePass, passValid, PASS_SECONDS, config as gateConfig } from '../middleware.js';
@@ -20,6 +22,12 @@ ok('the gate asks for an account by default, a licence only with GAME_PAYWALL, n
   assert.equal(gateMode({ GAME_OPEN: 'true', GAME_PAYWALL: 'true' }), 'open');
   assert.equal(gateOn({}), true);
   assert.equal(gateOn({ GAME_OPEN: 'true' }), false);
+});
+
+ok('the game and the website count visits to the same place, on the same addresses', () => {
+  assert.equal(counter.SUPABASE_URL, site.SUPABASE_URL);
+  assert.equal(counter.SUPABASE_KEY, site.SUPABASE_KEY);
+  assert.deepEqual(counter.TRAFFIC_HOSTS, site.TRAFFIC_HOSTS);
 });
 
 ok('the server says who may play', () => {

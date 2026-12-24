@@ -407,6 +407,37 @@ body:has(.cc-page) .footer { display: none; }
 .cc-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .cc-note { margin: 0; font-size: .78rem; color: var(--bone-3); }
 
+/* ------------------------------------------------------------------ traffic */
+.cc-traffic .cc-status .cc-badges { margin-top: 10px; }
+.cc-tr-plot { position: relative; height: 200px; margin: 12px 0 0 40px; border-bottom: 1px solid var(--cc-line-2); }
+.cc-tr-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--cc-line); text-indent: -40px; font-size: .72rem; line-height: 0; color: var(--bone-3); white-space: nowrap; pointer-events: none; }
+.cc-tr-cols { position: absolute; inset: 0; display: flex; }
+.cc-tr-col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+.cc-tr-col i { width: 100%; max-width: 24px; background: var(--cc-info); border-radius: 4px 4px 0 0; opacity: .85; }
+.cc-tr-col.on { background: var(--cc-panel-2); }
+.cc-tr-col.on i { opacity: 1; }
+.cc-tr-tip { position: absolute; z-index: 2; top: 0; display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--cc-line-2); border-radius: var(--cc-r); background: #161617; font-size: var(--t-xs); color: var(--bone-2); white-space: nowrap; pointer-events: none; }
+.cc-tr-tip[hidden] { display: none; }
+.cc-tr-tip b { color: var(--bone); font-size: var(--t-s); }
+.cc-tr-tip small { color: var(--bone-3); }
+.cc-tr-axis { position: relative; margin: 8px 0 0 40px; height: 1.2em; font-size: .72rem; line-height: 1.2; color: var(--bone-3); }
+.cc-tr-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.cc-tr-table { margin-top: 12px; font-size: var(--t-xs); }
+.cc-tr-table summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--bone-2); font-weight: 600; cursor: pointer; }
+.cc-tr-table summary:hover { color: var(--bone); }
+.cc-tr-table > div { max-height: 300px; overflow: auto; }
+.cc-tr-table table { width: 100%; border-collapse: collapse; }
+.cc-tr-table th, .cc-tr-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--cc-line); text-align: right; font-weight: 400; color: var(--bone-2); }
+.cc-tr-table th:first-child { text-align: left; }
+.cc-tr-table thead th { color: var(--bone-3); font-weight: 600; }
+.cc-tr-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin-top: 14px; }
+.cc-tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; font-size: var(--t-s); }
+.cc-tr-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; color: var(--bone-2); }
+.cc-tr-list b { color: var(--bone); }
+.cc-tr-list li > i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--cc-panel-2); }
+.cc-tr-list li > i > i { display: block; height: 100%; border-radius: 2px; background: var(--cc-info); }
+.cc-tr-note { margin-top: 18px; max-width: 72ch; }
+
 /* ------------------------------------------------------------------ denied */
 .cc-denied { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 18vh 24px; color: var(--bone-2); }
 .cc-denied h1 { margin: 0; font: 900 var(--t-3xl)/1 var(--display); text-transform: uppercase; color: var(--bone); }

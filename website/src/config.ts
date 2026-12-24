@@ -38,3 +38,6 @@ export const SUPABASE_KEY = 'sb_publishable_Bg7NvAs2VmQa3Fom4EFjCg_gqj-v2RZ';
  * preview, where posts never leave the device.
  */
 export const FORUM_LIVE = true;
+
+/** The live addresses, where visits are counted (lib/traffic.ts). Previews and local copies aren't. */
+export const TRAFFIC_HOSTS = ['hardgraftuk.co.uk', 'www.hardgraftuk.co.uk', 'street-fight-uk.vercel.app'];

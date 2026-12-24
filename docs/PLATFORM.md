@@ -44,12 +44,23 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 It's a deck of sections down the left (a dock along the bottom on phones). Every change opens a sheet from the side (from the bottom on phones) that says in plain words what will happen, shows the result before it's made (balance now and after, the button saying exactly what it does: "Give BevO £500"), and asks why, with reasons to tap. Choices are cards with a line on what each means, never bare dropdowns.
 
 - **Deck** (`/admin`): live numbers (players, owners, codes ready, cash in wallets, suspended), a tile for each section with its count, quick actions, and a live feed of new players, activations, wallet changes and orders.
+- **Traffic** (`/admin/traffic`): who's on the site and in the game now, and visits, pages, games started, top pages, where people came from and their devices over 24 hours, 7 days or 30 days (Traffic, below).
 - **Players** (`/admin/players`, also `/admin/accounts`): search as you type, filters (own the game, free, suspended, admins and mods, not verified), each player a card. A player's page (`/admin/players/<id>`): who they are, cash, lives and licence, then what you can do: give or take cash, give or take lives (never below zero), give them the game (a gift, an existing player, testing only) or take it back, suspend or lift it, roles (moderator, admin; you can't drop your own admin), copy the account ID; and their history as a timeline (cash and lives, orders, promo codes, admin changes).
 - **Licences** (`/admin/licences`): make 1 to 1,000 codes (shown once, copy each or all, download as a file; only fingerprints are stored), find licences by code, owner or status, see a licence's history, take one back or cancel it.
 - **Promo codes** (`/admin/promos`): create a code (or have one made up) that gives cash, lives, a store discount and/or an unlock, when it runs, how many uses in all and per player, and whether it's on now; each code is a card with an on/off switch and a usage bar; recent uses.
 - **Store** (`/admin/store`, also `/admin/orders`): whether payments are on and what's needed to switch them on, takings, orders and Stripe's messages.
 - **Forum** (`/admin/forum`): open reports with the post and why it was flagged: take it down (`mod_remove_post`) or leave it up and close the report (`mod_resolve_report`, migration 10).
 - **Audit log** (`/admin/audit`): every change, filterable, written as "Decca: changed a wallet", with the reason and what changed from and to.
+
+### Traffic
+
+Migration 13 (`20261224000100_traffic.sql`); until it's applied the page says it needs a database update and nothing is counted.
+
+- **Counting.** `website/src/lib/traffic.ts` and, on `/play`, `src/platform/traffic.ts` call `traffic_ping` when a page opens and every 45 seconds while it's showing. Only on the live addresses (`TRAFFIC_HOSTS`), so previews and local copies don't count. Staff, the admin pages, automated browsers and anyone whose browser sends Do Not Track or Global Privacy Control are left out.
+- **What's kept:** the page's path, the linking site's name, phone / tablet / computer, and logged in or not. No account, IP address or browser, and no cookie or anything else stored on the device: the visit id is a random number in the open page's memory. Deleted after 90 days (a new visit now and then clears them).
+- **What the numbers mean.** A visit is one stay, not one person: coming back later, or a second tab, counts again. A reload, or coming back from the game, doesn't. On now means seen in the last two minutes. Changes compare with the same length of time just before, once there's enough history.
+- **Limits.** Anyone can call a visitor counter, so treat the numbers as a guide. `traffic_ping` ignores badly formed values and stops at 3,000 new visits or 20,000 pages an hour; raise those in a migration if the site gets that busy.
+- `admin_traffic(range)` gives the page its numbers, to admins only; the two tables can't be read through the API at all.
 
 ## Administrators (Decca and leeko)
 
@@ -96,6 +107,7 @@ Nobody can add themselves: the allow-list and `user_roles` can't be read or writ
 | `wallet_transactions` | Every movement: amount, balance before and after, kind, reason, source, idempotency key, who did it. |
 | `account_rewards` | Unlocks and one-offs that aren't cash or lives. |
 | `promotional_codes`, `promotional_code_redemptions` | Codes and who used them. |
+| `traffic_visits`, `traffic_views` | Visits and the pages opened in them, for the Traffic page. Nothing says who; gone after 90 days. |
 | `products`, `orders`, `payment_events`, `store_transactions` | The catalogue (all inactive, placeholder prices from `website/src/data/store.ts`; the licence unpriced), orders, every provider event by its id, and what each paid order delivered. |
 | `forum_categories`, `forum_threads`, `forum_posts`, `forum_reactions`, `forum_reports` | The forum's boards (the website's, plus the Owners' Lounge), threads, posts, reactions and reports. |
 
@@ -173,7 +185,7 @@ The site and the game share one address (the site at `/`, the game at `/play`), 
 
 ## Functions the API can call
 
-Visitors: `check_username`, `payments_enabled`, `has_game_access()`, `is_admin()`, `is_staff()`, `can_read_category(board)`, `has_role` (used by `profile_cards`). `is_admin()` and `is_staff()` only answer about the caller, so for a visitor they are always false; the store's and forum's read rules call them (migration 6).
+Visitors: `traffic_ping`, `check_username`, `payments_enabled`, `has_game_access()`, `is_admin()`, `is_staff()`, `can_read_category(board)`, `has_role` (used by `profile_cards`). `is_admin()` and `is_staff()` only answer about the caller, so for a visitor they are always false; the store's and forum's read rules call them (migration 6).
 
 Members, as well: `my_entitlement`, `redeem_licence`, `redeem_promo`, `is_admin()`, `is_active()`, the `forum_*` functions, and the `mod_*` and `admin_*` functions, which refuse anyone who isn't staff or an admin.
 

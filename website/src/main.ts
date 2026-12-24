@@ -5,6 +5,7 @@ import { go, onNavigate, route, startRouter } from './lib/router.js';
 import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from './pages/community.js';
 import { adminPage, type Section } from './pages/admin.js';
 import { amAdmin } from './lib/staff.js';
+import { countTraffic } from './lib/traffic.js';
 import { accountPage, activatePage, forgotPage, logInPage, resetPage, signUpPage } from './pages/account.js';
 import { arrival, authChanged, currentUser, init as initAuth, signOut } from './lib/auth.js';
 import { gamePage } from './pages/game.js';
@@ -232,7 +233,7 @@ function boot(): void {
   route('/join', 'account', () => (queueMicrotask(() => go('/signup', true)), signUpPage()));
   route('/community/join', 'community', joinPage);
   // Administration: linked from nowhere public; the page and every function behind it check for an admin.
-  const ADMIN: Record<string, Section> = { players: 'players', accounts: 'players', licences: 'licences', promos: 'promos', store: 'store', orders: 'store', forum: 'forum', audit: 'audit' };
+  const ADMIN: Record<string, Section> = { traffic: 'traffic', players: 'players', accounts: 'players', licences: 'licences', promos: 'promos', store: 'store', orders: 'store', forum: 'forum', audit: 'audit' };
   route('/admin', 'admin', () => adminPage());
   route('/admin/players/:id', 'admin', (p) => adminPage('players', p.id));
   route('/admin/accounts/:id', 'admin', (p) => adminPage('players', p.id));
@@ -247,6 +248,7 @@ function boot(): void {
   initAuth();
   if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
   else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
+  countTraffic();
   startRouter(view, notFoundPage);
 }
 

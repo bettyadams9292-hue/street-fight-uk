@@ -39,6 +39,38 @@ function rest(table: string, query: string): unknown[] {
   return [];
 }
 
+/** A made-up day, week or month for the control centre's Traffic page, with the same shape admin_traffic gives. */
+function traffic(range: string): unknown {
+  const n = range === '7d' ? 7 : range === '30d' ? 30 : 24;
+  const step = range === '24h' ? 3_600_000 : 86_400_000;
+  const end = Date.parse('2026-12-24T18:00:00Z');
+  const series = Array.from({ length: n }, (_, i) => {
+    const visits = [3, 1, 0, 0, 2, 6, 11, 18, 14, 22, 31, 27][i % 12];
+    return { at: new Date(end - (n - 1 - i) * step).toISOString(), visits, views: visits * 3, games: Math.floor(visits / 3) };
+  });
+  const sum = (k: 'visits' | 'views' | 'games') => series.reduce((a, s) => a + s[k], 0);
+  return {
+    range, since: series[0].at, counting_since: '2026-10-01T09:00:00Z', comparable: true,
+    now: { site: 5, game: 3, members: 4 }, now_pages: [{ name: '/play', n: 3 }, { name: '/', n: 3 }, { name: '/community/t/' + THREAD, n: 2 }],
+    visits: sum('visits'), visits_before: 200, views: sum('views'), views_before: 900, games: sum('games'), games_before: 0, series,
+    pages: [{ name: '/', n: 240 }, { name: '/news/hard-graft-is-going-3d', n: 96 }, { name: '/music/playlist/calilabs-fm', n: 41 }, { name: '/not-found', n: 2 }],
+    sources: [{ name: null, n: 130 }, { name: 'google.com', n: 64 }, { name: 'a-very-long-site-name-that-goes-on.example.co.uk', n: 3 }],
+    devices: [{ name: 'phone', n: 150 }, { name: 'computer', n: 90 }, { name: 'tablet', n: 8 }],
+  };
+}
+
+/** What an admin gets on top of a member's answers. */
+function adminRpc(fn: string, args: Record<string, string>): unknown {
+  if (fn === 'is_admin') return true;
+  if (fn === 'admin_traffic') return traffic(args.p_range);
+  if (fn === 'admin_overview') return {
+    users: 128, verified: 101, active: 127, suspended: 1, licensed: 12, unlicensed: 116, licences_available: 40, licences_reserved: 0, licences_redeemed: 12, licences_revoked: 0,
+    licences_paid: 0, licences_complimentary: 50, licences_test: 2, cash_in_circulation: 5400, lives_in_circulation: 60, payments_enabled: false,
+    recent_users: [{ id: OTHER, username: 'BevO', created_at: '2026-12-02T10:00:00Z' }], recent_orders: [], recent_redemptions: [], recent_wallet: [],
+  };
+  return undefined;
+}
+
 function rpc(fn: string, args: Record<string, string> = {}): { status: number; body: unknown } {
   // A member posting (a suggestion from a news article, or a new thread): kept for the rest of the page's life.
   if (fn === 'forum_create_thread') {
@@ -54,7 +86,7 @@ function rpc(fn: string, args: Record<string, string> = {}): { status: number; b
 }
 
 /** Answer everything that isn't the site itself; signed in, the browser holds a member's session. */
-export async function fakeBackend(page: Page, { signedIn = false } = {}): Promise<void> {
+export async function fakeBackend(page: Page, { signedIn = false, admin = false } = {}): Promise<void> {
   if (signedIn) {
     await page.addInitScript((me) => {
       localStorage.setItem('hg.site.auth', JSON.stringify({
@@ -67,7 +99,7 @@ export async function fakeBackend(page: Page, { signedIn = false } = {}): Promis
     const url = new URL(route.request().url());
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: body == null ? '' : JSON.stringify(body) });
     if (url.hostname.endsWith('.supabase.co')) {
-      if (url.pathname.startsWith('/rest/v1/rpc/')) { const r = rpc(url.pathname.split('/').pop()!, (route.request().postDataJSON() ?? {}) as Record<string, string>); return json(r.status, r.body); }
+      if (url.pathname.startsWith('/rest/v1/rpc/')) { const fn = url.pathname.split('/').pop()!; const args = (route.request().postDataJSON() ?? {}) as Record<string, string>; const a = admin ? adminRpc(fn, args) : undefined; const r = a === undefined ? rpc(fn, args) : { status: 200, body: a }; return json(r.status, r.body); }
       if (url.pathname.startsWith('/rest/v1/')) return json(200, rest(url.pathname.split('/').pop()!, url.search.slice(1)));
       if (url.pathname === '/auth/v1/user') return signedIn ? json(200, { id: ME, email: 'player@example.com', email_confirmed_at: '2026-12-01', user_metadata: { username: 'TannerTerry' } }) : json(401, {});
       return json(404, {});
