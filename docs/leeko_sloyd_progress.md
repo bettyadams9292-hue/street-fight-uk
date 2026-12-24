@@ -40,7 +40,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | in progress | picture made | 0 | | | | | | |
 | 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
-| 198 | BollardIron | in progress | shape in Agent chat `rx1v9ykf`, Retexture `2mn1mbe1`, fixes in Agent chat `nmmaqayz` | 1, v2 waiting for a slot | orange marble-looking paint | 0.25 x 1.0 x 0.25 (Agent's report) | 3,696 | 1 | not passed | Retexture is excellent apart from a white blob on the back of the base and a pale spot on the tip; v2 removes them and resizes to 1K . **Parked:** v2 is made and still needs checking |
+| 198 | BollardIron | approved | **198 BollardIron v2** in Agent chat `nmmaqayz` | 2 | orange marble-looking paint, white blob on the base, pale tip | 0.25 x 1.0 x 0.25 (Agent's report) | 3,696 | 1 | passed as placeholder | A little rust round the foot and collar, looks right. 1K texture |
 
 ## What we've learned
 
@@ -74,4 +74,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-33 and 40 (both waiting for an Agent slot), then 198 (check v2), 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
+33 and 40 (both waiting for an Agent slot), then 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
