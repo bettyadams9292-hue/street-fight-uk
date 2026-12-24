@@ -42,6 +42,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 132 | ShrubRose | approved | **132 ShrubRose v3** in Agent chat `xmmlz486` | 3 | hollow heart shape, smooth dark panels | 1.0 x 1.0 x 1.15 (asked for) | 2,844 | 2 | passed as placeholder | Leaves a little bright |
 | 139 | GrassTuftLong | approved | **139 GrassTuftLong v2** in Agent chat `xmmlz486` | 2 | seed heads floating, colours not in a texture | 0.8 x 0.7 x 0.6 (asked for) | 2,798 | 1 | passed as placeholder | Seed stalks stand a bit straight |
+| 141 | ReedsBank | approved | **141 ReedsBank v1** in Agent chat `xmmlz486` | 1 | | 1.4 x 1.8 x 0.9 (asked for) | 2,114 | 1 | passed as placeholder | |
 | 143 | HedgePrivet | approved | `q25369oi`; shape "143 HedgePrivet v3" in Agent chat `nmmaqayz` | 3 | tangled wire leaves, mossy slab with coloured edges | 2.0 x 0.6 x 1.2 (asked for) | 1,972 | 1 | passed as placeholder | Green a bit vivid. v1 and v2 in chat `xmmlz486` are old versions |
 | 144 | HedgeBeech | approved | `euzr9lie`; shape "144 HedgeBeech v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.7 x 1.7 (Agent's report) | 1,972 | 1 | passed as placeholder | |
 | 145 | HedgeConifer | approved | `q47k3jix`; shape "145 HedgeConifer v1" in Agent chat `nmmaqayz` | 1 | | 2.0 x 0.9 x 2.4 (asked for) | 1,972 | 1 | passed as placeholder | A brighter green than the row asks for |
@@ -87,4 +88,4 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 180 (shape in chat `nmmaqayz`, then Retexture), 141 (v1 in chat `xmmlz486`), 131, and 123 to 244 in number order.
+**All the house colour versions (rows 30 to 58) are done.** Now 180 (shape in chat `nmmaqayz`, then Retexture), 133 (v1 in chat `xmmlz486`), 131, and 123 to 244 in number order.
