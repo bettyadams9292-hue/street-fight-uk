@@ -95,4 +95,6 @@ My Stuff's search only looks at names, and its cards don't show ids: open a card
 
 ## What's next
 
-**All the house colour versions (rows 30 to 58) are done.** Now 176 (shape in chat `nmmaqayz`, then Retexture), 137 (v1 in chat `xmmlz486`), and 123 to 244 in number order.
+**Buildings first (Leeko, 24 Dec 2026).** Now rows 245 to 339 in number order: homes, shops, industry, estates and towers, public buildings, pieces that fit together. Rows 1 to 122 not marked Leeko stay the friend's.
+
+**Parked until then:** 176 FenceConcretePost (shape in chat `nmmaqayz`, needs its Retexture), 137 Nettles (v1 in chat `xmmlz486`, needs checking), and the rest of 123 to 244.
