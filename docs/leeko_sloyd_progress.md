@@ -39,7 +39,6 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 127 | ShrubHydrangea | approved | **127 ShrubHydrangea v4** in Agent chat `xmmlz486`; picture `52cjgue9` | 4 | crumpled shell, whole texture on every card, white ball flowers, mixed neon colours, dark leaves | 1.2 x 1.2 x 1.05 (Agent's report) | 3,000 | 2 | passed as placeholder | Leaves a bright green, stems show low down on one side |
 | 128 | ShrubRhododendron | approved | **128 ShrubRhododendron v1** in Agent chat `xmmlz486` | 1 | | 2.2 x 2.0 x 1.9 (asked for) | 3,000 | 2 | passed as placeholder | Flowers a bit small and few; stems show low down on one side |
 | 129 | ShrubForsythia | approved | **129 ShrubForsythia v1** in Agent chat `xmmlz486` | 1 | | 1.5 x 1.5 x 1.7 (asked for) | 1,912 | 2 | passed as placeholder | See-through gaps near the top and bottom; room for about 1,000 more triangles to fill them |
-| 131 | ShrubLavender | in progress | picture made | 0 | | | | | | |
 | 131 | ShrubLavender | approved | **131 ShrubLavender v2** in Agent chat `xmmlz486` | 2 | v1 showed a smooth green ball under the leaves | 0.68 x 0.60 x 0.70 (Agent's report, rounded) | 5,158 | 1 | passed as placeholder | |
 | 132 | ShrubRose | approved | **132 ShrubRose v3** in Agent chat `xmmlz486` | 3 | hollow heart shape, smooth dark panels | 1.0 x 1.0 x 1.15 (asked for) | 2,844 | 2 | passed as placeholder | Leaves a little bright |
 | 133 | ShrubPampas | approved | **133 ShrubPampas v2** in Agent chat `xmmlz486` | 2 | v1 plumes looked like ears of wheat | 1.6 x 2.4 x 1.6 (asked for) | 5,166 | 1 | passed as placeholder | Leaves still fine and a bit upright in the middle |
@@ -58,11 +57,14 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 188 | PierBrick | approved | `5dghhe35`; shape "188 PierBrick v1" in Agent chat `nmmaqayz` | 1 | | 0.45 x 0.45 x 1.30 (Agent's report) | 382 | 1 | passed as placeholder | The foot came out as stone, not brick; looks right |
 | 193 | PillarBoxRed | approved | **193 PillarBoxRed v5** in the Agent chat `rx1v9ykf` (named "PostBox — 193 PillarBoxRed v5"); picture `lvmphr2o`, first model `qiurf11e`, Retexture `plkuo4wj` | 6 | melted body and rim, black patch on the cap, crumpled hood, yellow blob, floating slot, doubled lines, plastic-looking paint, slot painted shut, stray lines under the slot | 0.5 x 1.65 x 0.5 (Agent's report) | 3,962 | 2 | 9 | Faint faceting along the curved slot moulding; the slot stands out about 4 cm at the front. Export unverified |
 | 198 | BollardIron | approved | **198 BollardIron v2** in Agent chat `nmmaqayz` | 2 | orange marble-looking paint, white blob on the base, pale tip | 0.25 x 1.0 x 0.25 (Agent's report) | 3,696 | 1 | passed as placeholder | A little rust round the foot and collar, looks right. 1K texture |
+| 137 | Nettles | approved | `49mtvc06`; "137 Nettles v1" in Agent chat `xmmlz486` | 1 | | 1.17 x 0.88 x 0.79 (measured in Blender) | 7,990 | 1 | passed as placeholder | |
 | 245 | TerraceStoneBay | approved | `baqyssr9`; shape "245 TerraceStoneBay v1" in Agent chat `nmmaqayz` | 1 | | 5.6 x 9.1 x 8.9 with pots and bay (Agent's report) | 2,496 | 1 | passed as placeholder | Stone a little olive |
 | 246 | TynesideFlatsPlain | approved | `d7kh6svf`; shape "246 TynesideFlatsPlain v1" in Agent chat `tftu1d0a` | 1 | | 6.4 x 8.75 x 8.7 (Agent's report) | 3,412 | 1 | passed as placeholder | Brick a bit streaky on the side walls, which are hidden in a row |
 | 247 | TynesideFlatsEnd | approved | `046z8uoz`; shape "247 TynesideFlatsEnd v1" in Agent chat `tftu1d0a` | 2 | first paint `l60xvijd` was bright orange and didn't match its row | 6.6 x 8.4 x 8.0 plus the bay (asked for) | 3,492 | 1 | passed as placeholder | Dark red brick to match 246, not the red-orange in the row |
 | 248 | TerraceThreeStorey | approved | `tihjzon7`; shape "248 TerraceThreeStorey v1" in Agent chat `nmmaqayz` | 1 | | 5.8 x 11.6 x 9.0 plus the bay (asked for) | 3,664 | 1 | passed as placeholder | Main block 9.0 m deep, 1 m more than the two-storey terraces |
 | 249 | TerraceDoubleFront | approved | `ya4yqxww`; shape "249 TerraceDoubleFront v1" in Agent chat `nmmaqayz` | 1 | | 9.0 x 8.8 x 9.1 with bays (Agent's report) | 4,024 | 1 | passed as placeholder | Brick came out brown-orange, not red |
+| 250 | TerraceCornerSplay | approved | `j15j8fo2`; shape "250 TerraceCornerSplay v1" in Agent chat `tftu1d0a` | 1 | | 7.78 x 8.72 x 8.7 (measured in Blender) | 4,900 | 1 | passed as placeholder | Three chimney pots, not four; brick brownish |
+| 251 | TerraceBoardedUp | approved | `6og33vwn`; shape "251 TerraceBoardedUp v1" in Agent chat `nmmaqayz` | 1 | | 5.0 x 8.55 x 8.5 (measured in Blender) | 3,400 | 1 | passed as placeholder | |
 
 ## What we've learned
 
@@ -100,8 +102,18 @@ With Leeko's yes, the old versions of rows 30, 31, 38 and 42 are out of My Stuff
 
 My Stuff's search only looks at names, and its cards don't show ids: open a card and compare the triangle count and the look before deleting it.
 
+## Export (24 Dec 2026)
+
+Leeko stopped making new models after row 251 and had everything finished on 23 and 24 December exported: 84 models as FBX (his friend's finished ones included), 16 to a zip at most, in `HARD_GRAFT_ASSET_LIBRARY/20_NEW_SLOYD_ASSETS` on his PC, with a `contents.txt`. Every file was opened in Blender and looked at. None has been tried in Unity yet. Row 176 is left out (never painted).
+
+- **Sloyd's FBX export drops the colour texture** on some models: rows 6, 63, 126 to 129, 131 to 133, 137, 141 and 149 came out white. Export those as GLB, which keeps it, and convert to FBX in Blender. The copies in the zips are already converted, and row 6's base has been put on the ground (it sat 4.5 m below).
+- **In Unity:** leafy shrubs (126 to 129, 132) need Alpha Clipping on and Render Face set to Both; the other plants (131, 133, 137, 139, 141, 149) need Render Face set to Both.
+- My Stuff exports 2 to 16 models at a time.
+
 ## What's next
+
+**Paused (Leeko, 24 Dec 2026).** Nothing new until he says so. Next is row 252.
 
 **Buildings first (Leeko, 24 Dec 2026).** Now rows 245 to 339 in number order: homes, shops, industry, estates and towers, public buildings, pieces that fit together. Rows 1 to 122 not marked Leeko stay the friend's.
 
-**Parked until then:** 176 FenceConcretePost (shape in chat `nmmaqayz`, needs its Retexture), 137 Nettles (v1 in chat `xmmlz486`, needs checking), and the rest of 123 to 244.
+**Parked until then:** 176 FenceConcretePost (shape in chat `nmmaqayz`, needs its Retexture), and the rest of 123 to 244.
