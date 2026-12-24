@@ -13,7 +13,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 35 | SemiDetachedHouse, grey pebbledash | approved | `3edw8ebx` | 1 | | | 19,999 | 1 | passed as placeholder | Bent upstairs window frames, from the original |
 | 36 | SemiDetachedHouse, brown brick and hung tiles | approved | `xup7wb7c` | 1 | | | 19,999 | 1 | passed as placeholder | Tiles read as brick on the side walls upstairs |
 | 37 | SemiDetachedHouse, pale yellow render | approved | `ltbndenq` | 1 | | | 19,999 | 1 | passed as placeholder | Frames and doors lighter grey than asked |
-| 38 | House `ja6te2kh`, grey pebbledash | approved | "old dish remnant…" in Agent chat `33rv3c6a` | 5 | | | 19,734 | 1 | passed as placeholder | Underneath untidy, never seen |
+| 38 | House `ja6te2kh`, grey pebbledash | approved | "old dish remnant…" in Agent chat `33rv3c6a` | 5 | | | 19,734 | 1 | passed as placeholder | Grey dish disc still on the front wall, underneath untidy |
 | 39 | House, buff-brown brick | approved | `uxw6udfw` | 1 | | | 20,000 | 1 | passed as placeholder | Open gap under the front roof by the chimney, melted satellite dish |
 | 40 | House, brown brick and white boarding | to redo | `qg2g0dg9` | 1 | | | 19,874 | 1 | failed | Dark smear up the back wall |
 | 41 | House, cream render | approved | `l4fvmne9` | 1 | | | 19,734 | 1 | passed as placeholder |  |
@@ -29,9 +29,11 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 51 | TerracedHouse `dfcrutfw`, dark red brick | approved | `bqaesgai` | 1 | | | 20,000 | 1 | passed as placeholder |  |
 | 52 | TerracedHouse, buff brick | approved | `42oil3dn` | 1 | | | 20,000 | 1 | passed as placeholder | Grey patch on the front step |
 | 53 | TerracedHouse `1wziw98c`, red-brown brick | approved | `ue72mu41` | 1 | | | 20,000 | 1 | passed as placeholder | Slate a little shiny |
-| 54 | TerracedHouse `1wziw98c`, cream front | in progress | `2ov0a1e6` | 1 | | | 20,000 | 1 | not checked yet | Painted 23 Dec; look at it first |
-| 55 | VictorianTerraceHouse `tyeutkk8`, deep red brick and sandstone | in progress | `3xghed5o` | 1 | | | 19,995 | 1 | not checked yet | Started 23 Dec; look at it first |
-| 56 | VictorianTerraceHouse `tyeutkk8`, buff brick with red bands | in progress | | | | | | | not checked yet | May have started just before the stop at 23:33: look for it in My Stuff before starting it |
+| 54 | TerracedHouse `1wziw98c`, red brick with cream bay and garden wall | approved | `9jng2j4m` | 2 | | | 20,000 | 1 | passed as placeholder | The flat front wall stayed brick. `2ov0a1e6` failed (glass roof), can be deleted |
+| 55 | VictorianTerraceHouse `tyeutkk8`, deep red brick and sandstone | approved | `3xghed5o` | 1 | | | 19,995 | 1 | passed as placeholder | |
+| 56 | VictorianTerraceHouse `tyeutkk8`, buff brick with red bands | approved | `19ykg1oj` | 1 | | | 19,995 | 1 | passed as placeholder | |
+| 57 | Cottage `ypf7j95o`, lived in again | approved | `0eoq78ca` | 1 | | | 19,999 | 1 | passed as placeholder | Curtains look slatted, moss along the bottom |
+| 58 | TownhouseFacade `rx8tv15v`, clean red brick | in progress | | | | | 4,000 | 1 | not checked yet | |
 | 63 | PitCottage | approved | **63 PitCottage v7** in the Agent chat `tftu1d0a`; picture `cbk82cun` | 7 | blank side walls (three stray windows removed), back door and window added, real brick and slate, ridge tiles, panelled door and fanlight, gable sliver, dent under the door, soft brick, old mortar streaks, open edges, winding and degenerate faces | 5.2 x 6.4 x 7.0 (Agent's report) | 8,038 | 3 | 9 | The Agent says faint streaks remain in the brick; none seen from about 2 m, but the viewer wouldn't stop at the arm's-length distance v6 was judged from. It counts 0 flipped faces, 0 degenerate, 0 open edges. Licence not shown on Agent copies. Export unverified |
 | 126 | ShrubLaurel | approved | **126 ShrubLaurel v8** in the Agent chat `xmmlz486`; picture `atggr3o2` | 8 | crumpled shell, black core, neon colour, leaves lying flat, egg-shaped then square outline, grey reflections, floating top clump, bare stems, see-through gaps | 1.6 x 1.6 x 1.5 (Agent's report) | 3,000 | 1 | 9 | Leaves are matt, not glossy as the row says: gloss made grey patches. Looks a lighter green in Sloyd's Studio light than its real colour (sRGB 62,92,44). Export unverified |
 | 127 | ShrubHydrangea | in progress | Agent chat `xmmlz486`, built from the laurel; picture `52cjgue9`, old model `axbfvjsa` not used | 2, v3 running | crumpled shell replaced | | | | not passed | v1: leaf cards showed the whole texture sheet. v2: flower heads were plain white balls. v3 builds the heads from overlapping petal cards **Parked** while the building colour versions are made: v3's flower shape is right, colours wrong; the v4 brief is in the chat |
@@ -64,21 +66,12 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Never Retexture a model whose UVs overlap** (anything mirrored, or with parts pointed at a shared patch): the paint lands in several places at once. Have the Agent give every face its own UV space and rebake first, and report 0% overlap.
 - **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
 
-## Where we stopped (23 Dec 2026, 23:33) and how to carry on
+## Clean-up done (24 Dec 2026)
 
-Leeko's PC was switched off. Pick up in this order, in the PC's built-in browser (the cloud browser is signed out of Sloyd):
+With Leeko's yes, the old versions of rows 30, 31, 38 and 42 are out of My Stuff: seven deleted (`sor42wbj`, "front doors added", "porch, doors, windows rebuilt", "mirrored front", `e98486eo`, `j3snao6y`, `j2k9wna0`). Row 38's four old ones weren't there any more. Only the finished versions are left.
 
-1. Check 54 (`2ov0a1e6`) and 55 (`3xghed5o`): front, side and back.
-2. 56: look in My Stuff for a buff brick repaint of `tyeutkk8`. If it isn't there, Retexture `tyeutkk8`: pale buff-yellow brick with thin red brick bands, red brick surrounds, mid grey slate, white frames, plain sage green door.
-3. 57, Cottage `ypf7j95o` (not started): the boarded-up house lived in again: mid brown brick, clean windows with white frames, grey roof tiles, plain mid blue door.
-4. 58, TownhouseFacade `rx8tv15v` (not started): red brick, cream surrounds, mid grey slate, plain dark green door, plain wall beside the door, no number.
-5. Redo 40 on the finished row 38 model: brown brick downstairs, white boarding upstairs, grey roof, white frames, orange-brown wood door, plain back wall with one downpipe at the left corner.
-6. Redo 33 on the clean semi ("unique uvs", Agent chat `m62id0s0`): all red brick and slate first, then have the Agent tint the left half white and one door yellow, the other black.
-7. Then 198, 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
+My Stuff's search only looks at names, and its cards don't show ids: open a card and compare the triangle count and the look before deleting it.
 
-**Old versions to delete from My Stuff.** Leeko said yes to these 11 on 23 Dec 2026; none are deleted yet. Only these, never the originals, the finished versions or his friend's models. Open each one and check it matches before deleting; if one can't be told apart for certain, leave it and ask.
+## What's next
 
-- Row 30 (Agent chat `m62id0s0`): first paint `sor42wbj`, "mirrored front", "porch, doors, windows rebuilt", "front doors added". Keep "unique uvs, rebaked texture".
-- Row 31: `e98486eo`, `j3snao6y`. Keep `t6r2z9o4`.
-- Row 38 (Agent chat `33rv3c6a`): first paint `zojt2w7o`, "gable hole filled", "pebbledash grey matched", "clean dish, gable". Keep "old dish remnant…".
-- Row 42 (Agent chat `hsbbpc74`): first paint `j2k9wna0`. Keep "brick matched and roof shine removed".
+58 and the redo of 40 (on the finished row 38 house), then the redo of 33 (all red brick on "unique uvs", then the Agent tints the left half white and one door yellow, the other black), then 198, 127, 132, 131, 139, 143, 188, and 123 to 244 in number order.
