@@ -41,7 +41,7 @@ async function gameNudge(): Promise<HTMLElement | null> {
       h('p', ...words(`Buy it now and you’re in from the first day of early access, ${EARLY_ACCESS.short}, with the full game yours when it’s out ${RELEASE}.`, `Buy it now: early access on ${EARLY_ACCESS.short}, and the full game ${RELEASE}.`)),
       h('p.nudge-cd.off-phone', 'Doors open in ', clockLine()),
       h('div.nudge-acts',
-        buyButton(GAME_LICENCE.id, `Get it for ${price}`, `Buy Hard Graft 3D and Online for ${price}`))));
+        buyButton(GAME_LICENCE.id, `Get it for ${price}`, `Buy Hard Graft for ${price}`))));
 }
 
 async function packsNudge(cash: number, lives: number): Promise<HTMLElement | null> {

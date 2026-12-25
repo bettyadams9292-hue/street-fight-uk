@@ -137,9 +137,9 @@ export const ARTICLES: Article[] = [
     body: [
       "People keep asking us when. It\u2019s Friday 15 October 2027, at midday UK time. That\u2019s when early access opens for the full Hard Graft, on Steam, the Microsoft Store and Xbox, and there\u2019s a clock on the front of the site if you\u2019d like to watch it with us.",
       "Early access means you\u2019re in before it\u2019s finished. You\u2019ll have Brack in 3D to walk round, and we\u2019ll still be working on it while you do. There\u2019ll be bugs. Some of it will change under your feet. You\u2019ll be able to tell us what\u2019s wrong with it while there\u2019s still time to put it right, and going by the forum, you will.",
-      "The full release is early 2028. That\u2019s the finished town, fully ultra-realistic, and running smoothly without a stutter. The pictures we\u2019ve shown you up to now are an early prototype full of placeholders, so don\u2019t judge it on the curtains.",
+      "The full release is early 2028. That one\u2019s on PlayStation as well. It\u2019s the finished town, fully ultra-realistic, and running smoothly without a stutter. The pictures we\u2019ve shown you up to now are an early prototype full of placeholders, so don\u2019t judge it on the curtains.",
       "If you buy Hard Graft here, it\u2019s \u00a39.99 once. That gets you into early access on the first day and the full game when it\u2019s out, with nothing more to pay. We\u2019ll give you a key for Steam, the Microsoft Store or Xbox in time for the doors opening. If you\u2019ve already got a licence, all of that\u2019s yours as well. You don\u2019t have to do anything.",
-      "It\u2019s a long way off, we know. The 2D game\u2019s free until then with a free Hard Graft account, and it\u2019s the same town with the same people running it. Get to know the Gaffer now and you\u2019ll recognise him when he\u2019s stood in front of you.",
+      "It\u2019s a long way off, we know. The original\u2019s free until then with a free Hard Graft account, and it\u2019s the same town with the same people running it. Get to know the Gaffer now and you\u2019ll recognise him when he\u2019s stood in front of you.",
     ],
     forum: [
       "Early access for the full Hard Graft opens at midday (UK time) on Friday 15 October 2027, on Steam, the Microsoft Store and Xbox. The full release is early 2028.",
@@ -153,15 +153,15 @@ export const ARTICLES: Article[] = [
     date: "2026-12-25",
     category: "Development diary",
     image: "/img/news/3d-town/shops-05.webp",
-    summary: "The pub, the shops, your own house and a lot more streets. Have a look round the 3D version of Brack.",
+    summary: "The pub, the shops, your own house and a lot more streets. Have a look round Brack in 3D.",
     body: [
       "A few days ago we showed you the first streets of Hard Graft in 3D. This time you can have a look inside.",
       "Weatherspoons used to be one long dark room. Now there\u2019s a proper bar, a carpet you\u2019ll swear you\u2019ve stood on before, and the Firm sat round the tables in the back waiting for somebody to hire them. JD Streets has changing rooms. The police station has a front counter, and a cell round the back that you\u2019ll want to stay out of. The Grand Gamble has a car on a stand in the middle of the floor, and no, you probably won\u2019t win it.",
       "Your own house at 14 Tanner Road is a proper terrace now. There\u2019s a hall with stairs going up, a bedroom at the top of them, the kitchen out the back and a door under the stairs that goes down to the cellar. Do well for yourself and there are better places to buy. One\u2019s got a swimming pool.",
       "We want Brack to look like the North East, so that\u2019s what we\u2019ve been building outside: Tyneside flats with their two front doors side by side, pit cottages, pebbledash council terraces, and yards full of scaffolding and old tyres. The baker\u2019s got stotties in. We\u2019ve even been back over the hedges, fences and brickwork, which sounds daft until you\u2019ve seen the old ones.",
-      "It\u2019s still an early prototype. These pictures are from the tools we build it with, not from somebody playing, and everything in them is a placeholder, people included. The finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play on your phone or your computer.",
+      "It\u2019s still an early prototype. These pictures are from the tools we build it with, not from somebody playing, and everything in them is a placeholder, people included. The finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play on PC and console.",
       "There\u2019s a lot more of Brack to come, and we\u2019ll keep showing you round as it goes up. Online play comes with the full game, so you\u2019ll be able to walk these streets with other people on them. Early access opens on Friday 15 October 2027, and the full release is early 2028.",
-      "Until then, the 2D game is free. Make a Hard Graft account and you can play it tonight, and tell us below what you want to find when you get to the 3D one.",
+      "Until then, the original\u2019s free. Make a Hard Graft account and you can play it tonight, and tell us below what you want to find when you can walk round the place.",
     ],
     photos: { sets: TOWN_3D, label: "The 3D town", note: "Early prototype, placeholder assets. Not gameplay." },
     forum: [
@@ -181,8 +181,8 @@ export const ARTICLES: Article[] = [
     body: [
       "Hard Graft is going 3D. Since the start it\u2019s been a side-scroller, walking left and right along one long street. Now you’re stood in the middle of it, with the camera at your fighter’s back and the whole street going on round you.",
       "This is the very beginning. The screenshots below come from our first prototype, and everything in them is a placeholder: the buildings, the cars, the people, the lot. The finished game will be fully ultra-realistic, so expect it to look a world away from what you see here.",
-      "It’s going to look gorgeous, and it’s going to run smoothly on your phone or your computer without a stutter. That takes a while to get right. We could have kept quiet until it was finished, but we’re no good at keeping quiet.",
-      "In the meantime, the 2D game on this site is free to play with a free Hard Graft account. The 3D game comes with online play, as Hard Graft 3D and Online. Early access opens on 15 October 2027, and a licence bought now gets you in from the first day.",
+      "It’s going to look gorgeous, and it’s going to run smoothly on PC and console without a stutter. That takes a while to get right. We could have kept quiet until it was finished, but we’re no good at keeping quiet.",
+      "In the meantime, the original side-scroller is still on this site, free to play with a free Hard Graft account. The full game comes with online play. Early access opens on 15 October 2027, and a licence bought now gets you in from the first day.",
       "What would you like to see in the 3D town? Tell us below. We read every suggestion.",
     ],
     suggest: { heading: "What would you like to see?", intro: "Places you\u2019d like to walk round, things you\u2019d like to do, anything from the side-scroller you want us to get right. You need a free account to post, and your suggestion goes on the Community\u2019s Suggestions & Ideas board, where others can reply." },

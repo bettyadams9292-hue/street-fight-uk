@@ -95,7 +95,7 @@ export function heroClock(): HTMLElement {
   return h('section.hero-cd', { 'aria-labelledby': 'cd-title' }, h('div.wrap',
     h('div.cd-words',
       h('h2', { id: 'cd-title' }, EARLY_ACCESS.live ? 'Early access is open' : 'Early access'),
-      h('p', h('b', h('i.cd-dow', 'Friday '), `${EARLY_ACCESS.short}, midday`), h('span', `Full game ${RELEASE}`))),
+      h('p', h('b', h('i.cd-dow', 'Friday '), `${EARLY_ACCESS.short}, midday`), h('span', `Full release ${RELEASE}`))),
     clock('.big'),
     h('div.cd-go', shops(), h('a.btn.light', { href: '/store' }, `Get in early${price()}`))));
 }

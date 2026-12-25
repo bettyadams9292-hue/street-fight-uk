@@ -16,15 +16,16 @@ interface Pitch { title: string; line: string; play?: boolean }
 
 /** What an account gets you, said for the page you're on (by its section in the menu). */
 const PITCH: Record<string, Pitch> = {
-  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, the 2D game’s free, and you’ll know your way round by October.', play: true },
-  game: { title: 'Come and play it', line: 'You’ve heard what it’s like. The 2D game and the account are both free, and it runs right here in your browser.', play: true },
+  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, and it’s the one you’ll be walking into Brack with. You can play the original on it tonight.', play: true },
+  game: { title: 'Get your name down', line: 'A free account keeps everything in one place, and it gets you a say in what we build. The original’s free to play on it while you wait.', play: true },
   town: { title: 'Go and see it', line: 'It looks quiet from up here. Make a free account and find out what it’s like at street level.', play: true },
-  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free and so’s the 2D game.', play: true },
+  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free, and so’s the original.', play: true },
+  original: { title: 'It costs nothing', line: 'Make a free account and you’re on Tanner Road in a minute. It’s the same account you’ll use for the full game.', play: true },
   wiki: { title: 'That’s the theory', line: 'Mo’s got a different way of teaching it. Make a free account and go and see him.', play: true },
-  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum. It gets you into the 2D game as well.' },
+  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum. You can play the original on it as well.' },
   community: { title: 'Say something', line: 'You can read all of it for nothing. You can answer back for nothing as well, once you’ve got an account.' },
-  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account, tell us what you’d change, and play the 2D game while we’re changing it.' },
-  store: { title: 'Try it before you buy', line: 'Play the 2D game first. It’s free, and if you decide you want more, it all goes on the same account.', play: true },
+  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account, tell us what you’d change, and play the original while we’re changing it.' },
+  store: { title: 'Not sure yet?', line: 'Play the original first. It’s the same town and the same people, it’s free, and it’s all on the one account.', play: true },
 };
 
 export function joinBand(section: string): HTMLElement {
@@ -83,21 +84,21 @@ export function inviteVisitors(): void {
 }
 
 const GETS: [string, string][] = [
-  ['fist', 'The whole 2D game, in your browser'],
+  ['fist', 'The original, free in your browser'],
   ['chat', 'A say on the forum'],
-  ['edit', 'Your oar in on the full 3D game'],
+  ['edit', 'Your oar in on what we build next'],
 ];
 
 /** The pop-up's messages. The first is for a first visit; after that the rest take turns, in order. Two short lines at most: it has to fit a phone held sideways. */
 export const INVITES: { title: string; line: string; fighter: number; street: number }[] = [
-  { title: 'First time in Brack?', line: 'You\u2019ll want a name. People round here like to know who they\u2019re talking to. It\u2019s free, and so\u2019s the 2D game.', fighter: 2, street: 1 },
+  { title: 'First time in Brack?', line: 'You\u2019ll want a name. People round here like to know who they\u2019re talking to. It\u2019s free, and so\u2019s the original.', fighter: 2, street: 1 },
   { title: 'Hey, you!', line: 'Why aren\u2019t you a member yet? It\u2019s free, it takes a minute, and there\u2019s a whole game behind it.', fighter: 1, street: 2 },
-  { title: 'Mo\u2019s asking', line: 'He wants to know if you\u2019re coming or not. He\u2019s not good at waiting. The account\u2019s free and so\u2019s the 2D game.', fighter: 3, street: 3 },
+  { title: 'Mo\u2019s asking', line: 'He wants to know if you\u2019re coming or not. He\u2019s not good at waiting. The account\u2019s free and so\u2019s the original.', fighter: 3, street: 3 },
   { title: 'Still just looking?', line: 'The lads by the garages have noticed. Get yourself a name before they give you one.', fighter: 4, street: 1 },
   { title: 'What do we call you?', line: 'At the moment it\u2019s \u201cthat one by the door\u201d. Pick something better. It won\u2019t cost you anything.', fighter: 5, street: 4 },
   { title: 'You again?', line: 'Back for another look, and still no account. Go on. It\u2019s free, and you can play tonight.', fighter: 1, street: 3 },
   { title: 'The kettle\u2019s on', line: 'It\u2019s Monday morning on Tanner Road and there\u2019s a cup out for you. All we need is a name.', fighter: 2, street: 1 },
-  { title: 'Got a minute?', line: 'That\u2019s all it takes. Pick a name and the 2D game\u2019s yours for nothing.', fighter: 3, street: 2 },
+  { title: 'Got a minute?', line: 'That\u2019s all it takes. Pick a name, and you can be on Tanner Road tonight for nothing.', fighter: 3, street: 2 },
   { title: 'What\u2019s stopping you?', line: 'It\u2019s not the money, because it\u2019s free. It\u2019s not the download, because there isn\u2019t one.', fighter: 4, street: 4 },
 ];
 const inviteFor = (times: number) => INVITES[times === 0 ? 0 : 1 + ((times - 1) % (INVITES.length - 1))];

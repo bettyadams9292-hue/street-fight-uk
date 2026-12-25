@@ -7,7 +7,8 @@ import { h } from '../lib/dom.js';
 import { fighterImg } from '../lib/img.js';
 import { bossSwiper, townSwiper } from './townSwiper.js';
 import type { Page } from '../lib/router.js';
-import { featureGrid, joinButton, nowAndNext, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
+import { featureGrid, joinButton, pageHead, screenshots } from './shared.js';
+import { buyLink, fullGame, originalSection } from './versions.js';
 
 const SYSTEMS: Feature[] = [
   { title: 'Put the hours in', icon: 'fist', body: 'Mo gets you as far as not falling over. After that it’s the pads at the gym, or the heavy bag at home until the neighbours complain. It’s all timing. You can’t buy it, and you can tell who’s tried.' },
@@ -21,18 +22,16 @@ const SYSTEMS: Feature[] = [
 export function gamePage(): Page {
   const shots = screenshots();
   const el = h('div',
-    pageHead('The Game', 'You against Brack. Brack’s had a head start.', 1),
+    pageHead('The Game', 'You against Brack, in 3D, on PC and console. Brack’s had a head start.', 1),
     h('section.sec', h('div.wrap.split',
       h('div',
         h('h2.h-sec', 'It starts at home'),
         h('p.lede', { style: { marginTop: '24px' } }, 'You wake up on Tanner Road with nothing in the fridge and your cousin Mo at the door. He wants to teach you to throw a punch. By dinnertime you’ll have needed it.'),
         h('p.muted', 'It’s one road, all the way from the estate to the gates of Hale House. People have tried to walk it. There are twenty districts in between, and you’ll have to ask somebody’s permission at most of them. Or don’t ask.'),
-        h('div.controls-row', { style: { marginTop: '28px' } }, joinButton(), playButton())),
+        h('div.controls-row', { style: { marginTop: '28px' } }, buyLink(), joinButton('', 'Sign up free'))),
       h('div.lineup', { 'aria-hidden': 'true', style: { height: 'clamp(340px, 40vw, 560px)' } }, [1, 3, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 16vw'))),
     )),
-    h('section.sec', { 'aria-labelledby': 'trailer-title', style: { paddingTop: 0 } }, h('div.wrap', h('h2.sr', { id: 'trailer-title' }, 'Trailer'), trailerBlock())),
-    h('div.wrap.cd-slot', clockPanel({ title: 'Then it gets bigger', line: `The same town in full 3D, and you can walk round the back of it. Early access opens on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}.` })),
-    nowAndNext(),
+    fullGame(),
     h('section.town', { 'aria-label': 'Places in Brack' }, townSwiper()),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'What you’re in for'),
@@ -48,6 +47,8 @@ export function gamePage(): Page {
         h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn.red', { href: '/phone' }, 'Have a go on it'))),
       h('a.cp-link', { href: '/phone', 'aria-label': 'See every app on the CaliPhone' }, phoneShowcase()))),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
+    h('div.wrap.cd-slot', clockPanel({ title: 'The doors open in October', line: `Early access starts at midday on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}. The full release is early 2028, and PlayStation joins in then.` })),
+    originalSection(),
   );
-  return { el, meta: { title: 'The Game', description: 'One road, twenty districts and somebody in charge of most of them. Hard Graft is a street-fighting game set in Brack, a British town that wasn’t expecting you. Early access opens 15 October 2027.', image: '/img/street-1-1672.webp' } };
+  return { el, meta: { title: 'The Game', description: 'One road, twenty districts and somebody in charge of most of them. Hard Graft is a street-fighting game set in Brack, a British town that wasn’t expecting you. In development in 3D for PC, Xbox and PlayStation.', image: '/img/street-1-1672.webp' } };
 }

@@ -1,6 +1,6 @@
 /**
- * The homepage. Cinematic and image-led: the reveal, a few words, the town in a swiper, the
- * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join. The clock to
+ * The homepage. Cinematic and image-led: the reveal, a few words, the full game in 3D, the town in a swiper, the
+ * fighters, how it plays, who runs the town, online, the original in its place, then the way in. The clock to
  * early access runs across the foot of the first screen (pages/countdown.ts).
  */
 import { ARTICLES, FEATURES } from '../data/content.js';
@@ -10,21 +10,22 @@ import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
 import { ONLINE_LIVE, PLAY_URL } from '../config.js';
-import { logInHref, signUpHref } from '../lib/join.js';
+import { playHref, signUpHref } from '../lib/join.js';
 import { bossSwiper, townSwiper } from './townSwiper.js';
 import { heroClock } from './countdown.js';
 import { joinBand } from './join.js';
-import { featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
+import { featureGrid, joinButton } from './shared.js';
+import { buyLink, fullGame, originalSection } from './versions.js';
 
-/** Logged out, the homepage's main button: an account first, then the game. */
-const startButton = (label: string, cls = '.red') => h(`a.btn${cls}`, { href: signUpHref(PLAY_URL) }, label);
+/** Sign up, then on to the original, for anyone logged out. */
+const startButton = (label: string, cls = '') => h(`a.btn${cls}`, { href: signUpHref(PLAY_URL) }, label);
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), final());
+  const el = h('div.home', hero(disposers), intro(), fullGame(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), originalSection(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. Early access opens 15 October 2027 on Steam, the Microsoft Store and Xbox. Play the 2D game free now.' },
+    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. In development in 3D for PC, Xbox and PlayStation. Early access opens 15 October 2027.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -53,8 +54,8 @@ function hero(disposers: (() => void)[]): HTMLElement {
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Nobody owes you anything.'),
-      h('p.hero-text', 'You’ve got a house on Tanner Road, empty pockets and a cousin who reckons he can teach you to fight.'),
-      h('div.hero-ctas', currentUser() ? [playButton(), joinButton('')] : [startButton('Sign up and play free'), h('a.btn', { href: logInHref(PLAY_URL) }, 'Log in')]),
+      h('p.hero-text', 'Empty pockets, a house on Tanner Road and a whole town that’d like you to stay there. We’re building it in 3D, for PC, Xbox and PlayStation.'),
+      h('div.hero-ctas', h('a.btn.red', { href: '#full' }, 'See it in 3D'), PLAY_URL ? h('a.textbtn', { href: playHref() }, 'Play the original free') : null),
     ),
     heroClock(),
   );
@@ -63,7 +64,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
     h('p', 'Brack’s had the same people running it for years. They weren’t expecting you.'),
-    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree. The 2D game’s free and it runs in your browser. The full 3D one opens its doors in October 2027, and by then you’ll want to know your way about.'),
+    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree. That’s Hard Graft. It started out in a browser, going left to right down one long road, and it’s grown a bit since.'),
   ));
 }
 
@@ -84,7 +85,7 @@ function fighters(): HTMLElement {
       h('h2.h-sec', { id: 'crew-title' }, 'Who are you, then?'),
       h('p.lede', { style: { marginTop: '24px' } }, 'Pick the face, the haircut, the coat. Get something regrettable done at Ink & Iron. By the time you’ve been round the block a few times, people will know it when they see it.'),
       h('p.muted', 'Mo’ll show you how to throw a punch. Mrs Okafor will show you how to do it properly. When you’re tired of getting jumped on your own, go and see who’s drinking in Weatherspoons. Some of them are for hire.'),
-      h('div.controls-row', { style: { marginTop: '28px' } }, currentUser() ? null : startButton('Sign up and make yours'), h('a.textbtn', { href: '/game' }, 'What you’re in for'))),
+      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.textbtn', { href: '/game' }, 'What you’re in for'))),
     h('div.lineup', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 14vw'))),
   ));
 }
@@ -148,10 +149,9 @@ function final(): HTMLElement {
     h('div.bg', { style: { backgroundImage: streetBg(1) }, 'aria-hidden': 'true' }),
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
-      h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
-      h('span.stamp', 'Free in 2D'),
-      h('p.lede', 'It’s eight o’clock on Monday morning, the kettle’s on and there are some lads by the garages who want a word. There’s nothing to download and nothing to pay, and it’ll pass the time till October.'),
-      h('div.acts', currentUser() ? playButton() : startButton('Sign up and play free'), h('a.btn', { href: '/wiki' }, 'How to play')),
+      h('h2.h-sec', { id: 'final-title' }, 'Your streets are waiting'),
+      h('p.lede', 'It’s eight o’clock on Monday morning, the kettle’s on and there are some lads by the garages who want a word.'),
+      h('div.acts', buyLink(), currentUser() ? joinButton('') : startButton('Sign up free')),
     ),
   );
 }

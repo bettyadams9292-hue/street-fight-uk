@@ -1,24 +1,24 @@
 /** Pieces several pages use: PLAY NOW, Sign up, page headers, the trailer, screenshots, and in-page dialogs. */
-import { EARLY_ACCESS, LAUNCHED, PLAY_URL, RELEASE } from '../config.js';
-import { clockLine, EA_NEWS, PLATFORM_WORDS } from './countdown.js';
+import { LAUNCHED, PLAY_URL } from '../config.js';
+import { clockLine, EA_NEWS } from './countdown.js';
 import { SCREENSHOTS, TRAILER, type Feature } from '../data/content.js';
 import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
-import { playHref, signUpHref, wasMember } from '../lib/join.js';
+import { playHref, wasMember } from '../lib/join.js';
 import { hasPlayed } from '../lib/played.js';
 import { streetBg, streetImg } from '../lib/img.js';
 
 /**
- * PLAY NOW. Until launch it's a button that says COMING SOON and does nothing but say so; it can't reach the
- * work-in-progress game. After launch (config.ts) it's a link to the game,
- * by way of Sign up or Log in for anyone who isn't logged in (lib/join.ts playHref).
+ * To the original, the browser game: plain unless it's asked for in red, because the full game's button is the red one
+ * (pages/versions.ts). By way of Sign up or Log in for anyone who isn't logged in (lib/join.ts playHref). With
+ * LAUNCHED off (config.ts) it's a button that says COMING SOON and does nothing but say so.
  */
-export function playButton(compact = false): HTMLElement {
-  if (LAUNCHED && PLAY_URL) return h(`a.btn.red.play-btn${compact ? '.compact' : ''}`, { href: playHref() }, h('span.pn', 'Play now'));
-  return h(`button.btn.play-btn.soon${compact ? '.compact' : ''}`, {
-    type: 'button', 'aria-disabled': 'true', 'aria-label': 'Play now: coming soon',
+export function playButton(cls = ''): HTMLElement {
+  if (LAUNCHED && PLAY_URL) return h(`a.btn${cls}.play-btn`, { href: playHref() }, h('span.pn', 'Play the original free'));
+  return h('button.btn.play-btn.soon', {
+    type: 'button', 'aria-disabled': 'true', 'aria-label': 'Play the original: coming soon',
     on: { click: () => toast('Not yet. You’ll see it on the News page first.') },
-  }, h('span.pn', 'Play now'), h('span.cs', 'Coming soon'));
+  }, h('span.pn', 'Play the original'), h('span.cs', 'Coming soon'));
 }
 
 /** The site's primary action: Sign up for a free account, or, once you're logged in, your account. */
@@ -137,57 +137,30 @@ export function featureGrid(list: Feature[]): HTMLElement {
 }
 
 /**
- * The strip across the top of every page while the 2D game is free and the 3D game is being built (Leeko, 22 Dec
- * 2026). One link, the whole strip, so it's an easy tap. Shorter words on a narrow screen. What it says goes by whether
- * they've got an account and whether they've played (Leeko, 25 Dec 2026): "Back to Brack?" is only for somebody who's
- * been there.
+ * The strip across the top of every page. One link, the whole strip, so it's an easy tap. Shorter words on a narrow
+ * screen. It's about the full game, except for somebody with the original on the go, who gets the way back to theirs
+ * ("Back to Brack?" is only for somebody logged in who's been there), and members who've not tried it yet (Leeko, 25
+ * Dec 2026).
  */
 export function announceBar(): HTMLElement {
-  const [long, short, go] = stripWords();
-  return h('a.announce', { href: playHref() ?? '/news/hard-graft-is-going-3d' },
+  const { long, short, go, href } = stripWords();
+  return h('a.announce', { href: href ?? '/news' },
     h('span.announce-long', long), h('span.announce-short', short), h('span.announce-go', go));
 }
 
 /** Beside the strip on a screen with the room for it: the clock, leading to the news about early access. */
 export const stripClock = (): HTMLElement => h('a.announce-cd', { href: EA_NEWS }, h('span', 'Early access in'), clockLine());
 
-/** The long words, the short ones for a phone, and the button. */
-function stripWords(): [string, string, string] {
+/** The long words, the short ones for a phone, the button, and where it goes. */
+function stripWords(): { long: string; short: string; go: string; href: string | null } {
   const played = hasPlayed();
+  const href = playHref();
   if (currentUser()) return played
-    ? ['Brack’s still there. So are the lads you ran away from.', 'Back to Brack?', 'Play free']
-    : ['You’ve got the account. You’ve not set foot on Tanner Road yet.', 'Not been to Brack yet?', 'Play free'];
-  // Logged out, but this browser's had an account: Log in, not Sign up.
-  if (wasMember()) return played
-    ? ['Your game’s where you left it. Log in and get back to it.', 'Your game’s still here.', 'Log in']
-    : ['Log in and the 2D game’s yours to play, free.', 'Log in and play free.', 'Log in'];
-  return played
-    ? ['Your old game’s still in this browser. Make a free account and carry on.', 'Your old game’s still here.', 'Sign up']
-    : ['Hard Graft in 2D is free with an account. Come and see if you can handle Tanner Road.', 'Free account, free 2D game.', 'Sign up'];
-}
-
-/**
- * What's on the site now (the 2D game, free) and what's coming (early access, then the full release). On the homepage
- * and The Game page, so nobody mistakes the side-scroller for the finished thing.
- */
-export function nowAndNext(): HTMLElement {
-  return h('section.sec.now-next', { 'aria-labelledby': 'nn-title' }, h('div.wrap',
-    h('h2.h-sec', { id: 'nn-title' }, 'Start here'),
-    h('ol.nn-grid',
-      h('li.nn-card.now',
-        h('span.nn-when', 'Tonight'),
-        h('h3', 'Brack from the side'),
-        h('p', 'The original 2D game, left to right down the main road with trouble at both ends. Twenty districts, everybody who runs them, the jobs, the Metro and the music. It’s free, and so’s the account.'),
-        h('div.nn-acts', currentUser() ? playButton() : h('a.btn.red', { href: signUpHref(PLAY_URL) }, 'Sign up and play free'))),
-      h('li.nn-card',
-        h('span.nn-when', EARLY_ACCESS.short),
-        h('h3', 'Brack from the inside'),
-        h('p', `Early access to the full 3D game, on ${PLATFORM_WORDS}. It won’t be finished, and you’ll be walking round it while we’re still putting bits up. Buy it here and you’re in from the first day.`),
-        h('div.nn-acts', h('a.btn', { href: '/store' }, 'Get in early'), h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round it'))),
-      h('li.nn-card',
-        h('span.nn-when', RELEASE),
-        h('h3', 'The whole thing'),
-        h('p', 'The full release. Fully ultra-realistic, and it’ll run without a stutter. The pictures you’ve seen so far are an early prototype, and it’ll look a world away from them. If you were in early, there’s nothing more to pay.'),
-        h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
-    )));
+    ? { long: 'Brack’s still there. So are the lads you ran away from.', short: 'Back to Brack?', go: 'Play free', href }
+    : { long: 'You’ve got the account. You’ve not set foot on Tanner Road yet.', short: 'Not been to Brack yet?', go: 'Play free', href };
+  if (played) return wasMember()
+    ? { long: 'Your game’s where you left it. Log in and get back to it.', short: 'Your game’s still here.', go: 'Log in', href }
+    : { long: 'Your old game’s still in this browser. Make a free account and carry on.', short: 'Your old game’s still here.', go: 'Sign up', href };
+  if (wasMember()) return { long: 'Log in and the original’s yours to play, free.', short: 'Log in and play free.', go: 'Log in', href };
+  return { long: 'We’re building Brack in 3D, for PC, Xbox and PlayStation.', short: 'In 3D on PC and console.', go: 'Look', href: '/game' };
 }

@@ -1350,3 +1350,72 @@ div.cp-app { cursor: default; }
 }
 /* Online's own page starts under the bar, so its fighter does too. */
 @media (max-width: 760px) { .online-band:has(h1) .fig { top: calc(var(--nav-h) + 8px); height: 46%; } }
+
+/* ---------------------------------------------------------------- one game: the full experience, then the original */
+/* pages/versions.ts. The full game has the size and the red; the original is one quiet card further down. */
+.full-shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.full-shots li { position: relative; overflow: hidden; background: #161616; }
+.full-shots li:first-child { grid-column: 1 / -1; }
+.full-shots img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .6s var(--ease); }
+.full-shots li:first-child img { aspect-ratio: 1600 / 700; }
+.full-shots li:hover img { transform: scale(1.03); }
+.full-shots span { position: absolute; left: 0; bottom: 0; right: 0; padding: 34px 14px 10px; background: linear-gradient(0deg, rgba(16,16,16,.88), transparent); font-weight: 600; font-size: var(--t-s); }
+.full-note { margin: 14px 0 0; color: var(--bone-3); font-size: var(--t-s); }
+
+.plates-wrap { margin-top: clamp(36px, 5vw, 64px); }
+.plates-title { margin: 0 0 18px; font-size: clamp(var(--t-xl), 3vw, var(--t-3xl)); font-weight: 900; line-height: 1; text-transform: uppercase; }
+/* A steel plate to a platform, a rivet in each top corner. */
+.plates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.plate { position: relative; display: flex; flex-direction: column; align-items: center; padding: 30px 18px 20px; text-align: center; border: 1px solid var(--rule-2); border-top: 3px solid var(--red);
+  background: radial-gradient(ellipse at 50% 0, rgba(214,9,18,.2), transparent 62%), linear-gradient(180deg, #232323, #131313); box-shadow: inset 0 1px 0 rgba(241,237,232,.08); }
+.plate::before, .plate::after { content: ''; position: absolute; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8d8a86, #3a3a3a 70%); }
+.plate::before { left: 10px; } .plate::after { right: 10px; }
+.plate-icon { display: grid; place-items: center; height: 60px; color: var(--bone); }
+.plate-icon svg { width: 60px; height: 60px; stroke-width: 1.3; }
+.plate-icon img { max-height: 48px; max-width: 120px; }
+.plate-name { margin: 12px 0 16px; font: 900 clamp(var(--t-l), 2.1vw, var(--t-xl))/1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
+.plate dl { width: 100%; margin: auto 0 0; }
+.plate dl > div { padding: 9px 0; border-top: 1px solid var(--rule); }
+.plate dt { color: var(--bone-3); font-size: var(--t-xs); }
+.plate dd { margin: 0; font-weight: 700; font-size: var(--t-s); }
+.plate dd::first-letter { text-transform: uppercase; }
+.plate .full dd { font: 900 var(--t-l)/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+
+.full-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: 26px; }
+.full-buy p { flex: 1 1 420px; margin: 0; max-width: 62ch; color: var(--bone-2); }
+
+.orig-card { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(20px, 3.4vw, 48px); align-items: center; padding: clamp(18px, 2.4vw, 32px); border: 1px solid var(--rule); background: rgba(20,20,20,.92); }
+.orig-pic { display: block; overflow: hidden; }
+.orig-pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.75); transition: filter .3s; }
+.orig-pic:hover img { filter: none; }
+.orig-card .orig-kicker { margin: 0 0 8px; color: var(--bone-2); font-weight: 600; font-size: var(--t-s); }
+.orig-card h2 { margin-bottom: 14px; }
+.orig-card p { margin: 0 0 12px; max-width: 56ch; }
+.orig-card .controls-row { margin-top: 20px; }
+
+.final h2 { margin: 6px auto 18px; max-width: none; }
+.hero-ctas { align-items: center; gap: 12px 26px; }
+.hero-ctas .textbtn { color: var(--bone); }
+@media (max-width: 1159px) {
+  .nav-acts .nav-buy { display: none; }
+  /* The one button left in a phone's bar. */
+  .nav-acts .nav-join { background: var(--red); border-color: var(--red); color: #fff; }
+}
+@media (max-width: 900px) { .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 760px) {
+  .full-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .full-shots li:first-child img { aspect-ratio: 16 / 9; }
+  .full-shots li:not(:first-child) span { padding: 24px 8px 6px; font-size: var(--t-xs); }
+  .plate { padding: 20px 10px 12px; }
+  .plate-icon, .plate-icon svg { height: 46px; width: 46px; }
+  .plate-name { margin: 8px 0 12px; font-size: var(--t-l); }
+  .plate dl > div { padding: 7px 0; }
+  .full-buy .btn { width: 100%; }
+  .orig-card { grid-template-columns: 1fr; }
+  .hero-ctas { flex-wrap: nowrap; gap: 18px; }
+  .hero-ctas .btn:first-child { flex: 0 0 auto; padding: 0 22px; }
+}
+.full-game .stamp { margin-bottom: 22px; }
+.full-game .sec-head .lede { margin-top: 20px; }
+@media (max-height: 500px) and (orientation: landscape) { .hero-text { max-width: 62ch; } .hero-ctas .btn { min-height: var(--tap); } }
+@media (min-width: 761px) and (max-height: 500px) { .hero-text { max-width: 62ch; } }
