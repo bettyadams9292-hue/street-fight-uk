@@ -163,10 +163,10 @@ test.describe('customer paths', () => {
     await expect(box.getByLabel('Your idea in a few words')).toHaveValue('');
   });
 
-  test('a visitor is asked to log in before suggesting, and the strip at the top goes to the free game', async ({ page }) => {
+  test('a visitor is asked to log in before suggesting, and the strip at the top goes to Sign up, then the game', async ({ page }) => {
     await open(page, '/news/hard-graft-is-going-3d');
     await expect(page.locator('#suggest').getByRole('button', { name: 'Log in' })).toBeVisible();
-    await expect(page.locator('a.announce')).toHaveAttribute('href', '/play');
+    await expect(page.locator('a.announce')).toHaveAttribute('href', '/signup?next=%2Fplay');
   });
 
   test('the phone menu opens, lists every page and closes', async ({ page }) => {
@@ -215,6 +215,66 @@ test.describe('customer paths', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/wrong turn/i);
     await expect(page.getByRole('link', { name: /Go to the homepage/i })).toBeVisible();
     await expect(page.locator('.nf-list a')).toHaveCount(8);
+  });
+});
+
+test.describe('asking for an account', () => {
+  for (const size of SIZES) {
+    test(`the first-visit pop-up fits, checks the name and hands it to Sign up (${size.name})`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      const errors = await open(page, '/');
+      const pop = page.locator('dialog.invite');
+      await expect(pop, 'not in the first moments').toHaveCount(0);
+      await expect(pop).toBeVisible({ timeout: 15_000 });
+      const fit = await pop.evaluate((d) => ({ over: d.scrollHeight - d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
+      expect(fit.over, 'all of it on the screen').toBeLessThanOrEqual(1);
+      expect(fit.wide).toBeLessThanOrEqual(1);
+      await page.getByLabel('Pick a username').fill('a b');
+      await pop.getByRole('button', { name: 'Sign up free' }).click();
+      await expect(pop.locator('.err')).toHaveText(/3 to 20 letters/);
+      await page.getByLabel('Pick a username').fill('TannerTez');
+      await pop.getByRole('button', { name: 'Sign up free' }).click();
+      await expect(page).toHaveURL(/\/signup\?next=%2Fplay$/);
+      await expect(page.getByLabel('Username', { exact: true })).toHaveValue('TannerTez');
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('closed once, the pop-up stays away; anyone who has had an account never gets it', async ({ page }) => {
+    await open(page, '/news');
+    await expect(page.locator('dialog.invite')).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await page.reload();
+    await page.waitForTimeout(9500);
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('hg.site.member', 'true'); });
+    await page.reload();
+    await page.waitForTimeout(9500);
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await expect(page.locator('a.announce'), 'they go to Log in').toHaveAttribute('href', '/login?next=%2Fplay');
+  });
+
+  test('every section ends on the sign-up band when logged out, and never when logged in', async ({ page, browser }) => {
+    await open(page, '/');
+    for (const path of ['/', '/game', '/town', '/phone', '/wiki', '/cartoons', '/community', '/news', '/store']) {
+      await page.goto(path);
+      await expect(page.locator('.join-band'), path).toHaveCount(1);
+    }
+    for (const path of ['/signup', '/login', '/music']) {
+      await page.goto(path);
+      await expect(page.locator('.join-band'), path).toHaveCount(0);
+    }
+    const member = await browser.newPage();
+    await open(member, '/game', true);
+    await expect(member.locator('.join-band')).toHaveCount(0);
+    await expect(member.locator('a.announce')).toHaveAttribute('href', '/play');
+    await member.close();
+  });
+
+  test('sent to Log in from the game with no account, you are offered one that leads back to the game', async ({ page }) => {
+    await open(page, '/login?next=%2Fplay');
+    await expect(page.locator('.acct-new').getByRole('link', { name: 'Sign up free' })).toHaveAttribute('href', '/signup?next=%2Fplay');
   });
 });
 

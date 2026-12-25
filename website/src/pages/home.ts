@@ -7,11 +7,13 @@ import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
 import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
+import { currentUser } from '../lib/auth.js';
+import { joinBand } from './join.js';
 import { bossGrid, featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), fighters(), plays(), phone(), online(), final());
+  const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), final());
   return {
     el,
     meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play the 2D game free in your browser while we build it in 3D.' },

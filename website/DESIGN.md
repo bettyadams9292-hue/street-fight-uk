@@ -131,6 +131,8 @@ Square corners everywhere, avatars included. The only round things are the play 
 - **Track rows:** play button, 48 px thumbnail, title and artist, duration, favourite, a ⋯ menu. The playing row gets a red-tinted ground and a red play button.
 - **The player:** a fixed bar with a 2 px red progress line along its top edge, and a full-screen player with a blurred-art backdrop and a queue pane.
 - **Notes** (preview and closed notices): a full 1 px border on a faint bone tint with a leading lock icon. Never a coloured bar down one side.
+- **The join band** (`joinBand` in `pages/join.ts`): the one blood-red region, above the footer on every page (part-way down the homepage) for anyone logged out. A light Sign up free button and a ghost Log in, with a line about what an account gets you on that page (`PITCH`).
+- **The first-visit pop-up** (`openInvite` in `pages/join.ts`): a painted street and a fighter beside a one-box form; a sheet from the bottom on an upright phone. It waits until someone's had a look round, never covers a form, film or menu, and comes back at most twice, a fortnight apart.
 - **Dialogs:** the site's own `<dialog>` (`askText`, `confirmBox` in `pages/shared.ts`), never the browser's prompt or confirm.
 
 ## Do's and Don'ts
