@@ -701,3 +701,30 @@ test('the red strip tucks away going down a phone and comes back going up; the m
   await expect(menu.getByRole('link', { name: 'Log in' })).toBeInViewport({ ratio: 1 });
   expect(await menu.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
 });
+
+for (const [who, opts] of Object.entries({
+  'logged out': {}, 'a member': { signedIn: true }, 'an owner': { signedIn: true, owns: true }, 'an admin': { signedIn: true, admin: true },
+})) {
+  test(`the phone menu fits an iPhone for ${who}, with every button's words inside it`, async ({ page }) => {
+    await fakeBackend(page, opts);
+    await page.addInitScript(() => localStorage.setItem('hg.site.joinAsked', JSON.stringify({ at: Date.now(), n: 1 })));
+    for (const [width, height] of [[375, 667], [393, 660], [390, 700], [430, 760], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/game');
+      await page.getByRole('button', { name: 'Open the menu' }).click();
+      const menu = page.getByRole('dialog', { name: 'Menu' });
+      if ('admin' in opts) await expect(menu.getByRole('link', { name: 'Control centre' })).toBeVisible();
+      await expect(menu).toHaveClass(/open/);
+      const { over, tight } = await menu.evaluate((m) => ({
+        over: m.scrollHeight - m.clientHeight,
+        tight: [...m.querySelectorAll('.mmenu-acts .btn')].filter((b) => {
+          const r = document.createRange(); r.selectNodeContents(b);
+          const t = r.getBoundingClientRect(), box = b.getBoundingClientRect();
+          return t.left < box.left + 6 || t.right > box.right - 6;
+        }).map((b) => b.textContent),
+      }));
+      expect(tight, `${width}x${height}`).toEqual([]);
+      expect(over, `${width}x${height}`).toBeLessThanOrEqual(1);
+    }
+  });
+}

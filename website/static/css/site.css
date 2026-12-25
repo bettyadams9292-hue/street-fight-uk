@@ -1427,7 +1427,8 @@ div.cp-app { cursor: default; }
 .mmenu .mm-more li a { transition-delay: .12s; }
 .mmenu .mm-more small { font-size: var(--t-xs); }
 .mmenu-acts { margin-top: auto; padding-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mmenu-acts > .btn.red:first-child, .mmenu-acts > :only-child { grid-column: 1 / -1; }
+/* The red one has a row to itself, and so does whatever would be left alone on the last. */
+.mmenu-acts > .btn.red, .mmenu-acts > .btn.red:first-child ~ :last-child:nth-child(even), .mmenu-acts > :first-child:not(.red) ~ :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .mmenu-acts .btn { padding: 0 10px; }
 @media (max-height: 500px) and (orientation: landscape) {
   .mmenu .mm-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; margin-top: 4px; }
@@ -1436,7 +1437,9 @@ div.cp-app { cursor: default; }
   .mmenu .mm-more a { font-size: var(--t-l); }
   .mmenu .mm-more small { display: none; }
   .mmenu-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 10px; }
-  .mmenu-acts > .btn.red:first-child { grid-column: auto; }
+  .mmenu-acts > .btn.red:first-child, .mmenu-acts > .btn.red:first-child ~ :last-child:nth-child(even), .mmenu-acts > :first-child:not(.red) ~ :last-child:nth-child(odd) { grid-column: auto; }
+  .mmenu-acts.member { grid-auto-flow: column; grid-template-columns: 1.4fr; grid-auto-columns: 1fr; }
+  .mmenu-acts.member .btn { font-size: var(--t-s); }
   .mmenu-acts .btn { min-height: var(--tap); }
 }
 
@@ -1585,12 +1588,25 @@ div.cp-app { cursor: default; }
   .article > p:first-of-type { font-size: var(--t-l); }
   .footer-cd .cd-where { align-self: flex-start; margin-top: 8px; }
 }
-.mmenu .mm-more a { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 54px; }
+.mmenu .mm-more a { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; min-height: 54px; padding-top: 4px; }
+/* Signed in there are up to five buttons: the rest are quieter than the red one, so it all still fits without scrolling. */
+.mmenu-acts.member { gap: 8px; }
+.mmenu-acts.member .btn:not(.red) { min-height: var(--tap); font-size: var(--t-m); }
 .mmenu .mm-more li:has(small) + li a, .mmenu .mm-more li a { flex-wrap: nowrap; }
+/* An ordinary iPhone with Safari's bars showing: about 660 to 750 px of page. */
+@media (max-height: 760px) and (orientation: portrait) {
+  .mmenu { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .mmenu .mm-main { margin-top: 4px; }
+  .mmenu .mm-main a { font-size: clamp(34px, 9.6vw, 40px); padding: 3px 0; min-height: var(--tap); flex-wrap: nowrap; }
+  .mmenu .mm-more { margin-top: 10px; padding-top: 6px; }
+  .mmenu .mm-more a { min-height: 52px; }
+  .mmenu-acts { padding-top: 12px; gap: 8px; }
+  .mmenu-acts .btn { min-height: 48px; }
+}
 @media (max-height: 620px) and (orientation: portrait) {
   .mmenu .mm-main { margin-top: 4px; }
   .mmenu .mm-main a { font-size: 32px; padding: 6px 0; flex-wrap: nowrap; }
-  .mmenu .mm-more { margin-top: 10px; padding-top: 6px; }
+  .mmenu .mm-more { margin-top: 6px; padding-top: 6px; }
   .mmenu .mm-more a { min-height: 46px; font-size: var(--t-l); gap: 2px; }
   .mmenu-acts { padding-top: 12px; gap: 8px; }
   .mmenu-acts .btn { min-height: var(--tap); }
