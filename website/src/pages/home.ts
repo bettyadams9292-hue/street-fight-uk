@@ -1,6 +1,7 @@
 /**
  * The homepage. Cinematic and image-led: the reveal, a few words, the town in a swiper, the
- * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join.
+ * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join. The clock to
+ * early access runs across the foot of the first screen (pages/countdown.ts).
  */
 import { ARTICLES, FEATURES } from '../data/content.js';
 import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
@@ -8,9 +9,10 @@ import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
-import { PLAY_URL } from '../config.js';
+import { ONLINE_LIVE, PLAY_URL } from '../config.js';
 import { logInHref, signUpHref } from '../lib/join.js';
 import { bossSwiper, townSwiper } from './townSwiper.js';
+import { heroClock } from './countdown.js';
 import { joinBand } from './join.js';
 import { featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
 
@@ -22,7 +24,7 @@ export function homePage(): Page {
   const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. Play the 2D game free.' },
+    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. Early access opens 15 October 2027 on Steam, the Microsoft Store and Xbox. Play the 2D game free now.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -51,22 +53,17 @@ function hero(disposers: (() => void)[]): HTMLElement {
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Nobody owes you anything.'),
-      h('p.hero-text', currentUser()
-        ? 'You’ve got a house on Tanner Road, empty pockets and a cousin who reckons he can teach you to fight. Brack’s out there. Off you go.'
-        : 'You’ve got a house on Tanner Road, empty pockets and a cousin who reckons he can teach you to fight. It costs nothing to start. After that it’s on you.'),
+      h('p.hero-text', 'You’ve got a house on Tanner Road, empty pockets and a cousin who reckons he can teach you to fight.'),
       h('div.hero-ctas', currentUser() ? [playButton(), joinButton('')] : [startButton('Sign up and play free'), h('a.btn', { href: logInHref(PLAY_URL) }, 'Log in')]),
-      h('div.hero-links',
-        h('a', { href: '#town' }, icon('arrowDown', 18), 'See the town'),
-        h('a', { href: '/town' }, icon('mapPin', 18), 'The map'), h('a', { href: '/wiki' }, icon('library', 18), 'How to play'),
-      ),
     ),
+    heroClock(),
   );
 }
 
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
     h('p', 'Brack’s had the same people running it for years. They weren’t expecting you.'),
-    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree. The 2D game’s free, it runs in your browser and there’s nothing to install.'),
+    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree. The 2D game’s free and it runs in your browser. The full 3D one opens its doors in October 2027, and by then you’ll want to know your way about.'),
   ));
 }
 
@@ -116,9 +113,9 @@ function online(): HTMLElement {
     fighterImg(4, '30vw', { class: 'fig b', 'aria-hidden': 'true' }),
     fighterImg(3, '40vw', { class: 'fig', 'aria-hidden': 'true' }),
     h('div.wrap',
-      h('span.stamp', 'Coming soon'),
+      h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'On its way'),
       h('h2', { id: 'online-title' }, 'Then we let everyone in'),
-      h('p.lede', 'You’ve only fought the people we put there. When the 3D game lands, so does everybody else, and you’ll walk the same streets as they do. It isn’t ready yet. The account you make today is the one you’ll be walking in with.'),
+      h('p.lede', 'You’ve only fought the people we put there. The full game’s for everybody else as well, and you’ll be walking the same streets as they do. It isn’t ready yet. The account you make today is the one you’ll be walking in with.'),
       h('div.online-actions', currentUser() ? null : startButton('Sign up free'), h('a.btn', { href: '/online' }, 'What we’re building')),
     ),
   );
@@ -153,7 +150,7 @@ function final(): HTMLElement {
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
       h('span.stamp', 'Free in 2D'),
-      h('p.lede', 'It’s eight o’clock on Monday morning, the kettle’s on and there are some lads by the garages who want a word. There’s nothing to download and nothing to pay.'),
+      h('p.lede', 'It’s eight o’clock on Monday morning, the kettle’s on and there are some lads by the garages who want a word. There’s nothing to download and nothing to pay, and it’ll pass the time till October.'),
       h('div.acts', currentUser() ? playButton() : startButton('Sign up and play free'), h('a.btn', { href: '/wiki' }, 'How to play')),
     ),
   );

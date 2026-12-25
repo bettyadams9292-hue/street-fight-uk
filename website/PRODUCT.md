@@ -32,7 +32,7 @@ The game is a whole British town with its own culture: twenty districts, a Metro
 - 33 real songs with Leeko's own covers.
 - Development history in the game repo's work log.
 
-No invented testimonials, player counts, review scores, release dates or prices presented as final.
+No invented testimonials, player counts, review scores, release dates or prices presented as final. The dates that are real are below (Dates).
 
 ## Constraints
 
@@ -64,5 +64,14 @@ How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read
 - Straight about what isn't finished: "It isn't playable yet", "We're still building it". "Coming soon" only as a stamp label.
 - Headings are short and sound said, not titled ("It never stops", "Who are you, then?").
 - The 3D game (Leeko, 22 Dec 2026): what's shown is an early prototype with placeholder assets; the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Say that plainly, player to player, and never list what we're working on next: that's internal.
-- Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no countdowns, no fake was-prices, and say when something isn't in the game yet.
+- Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no made-up urgency (no "only 3 left", no sale that's always ending), no fake was-prices, and say when something isn't in the game yet.
 - Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.
+
+## Dates (Leeko, 25 Dec 2026)
+
+- Early access for the full game opens at **midday UK time on Friday 15 October 2027**, on **Steam, the Microsoft Store and Xbox**. The full release is **early 2028**: never a month or a day for that one.
+- The licence sold here covers both, and we give the buyer a key for one of those shops. Say "in time for early access" for when the key comes, nothing closer.
+- Early access is the unfinished game. Say so wherever somebody can buy it, and keep saying the pictures are an early prototype.
+- Say "online comes with the full game". Don't say the servers are on for early access: nobody has decided that.
+- The dates and shops live in `website/src/config.ts` (`EARLY_ACCESS`, `RELEASE`, `PLATFORMS`), and the clock in `website/src/pages/countdown.ts`. The news articles, `meta` descriptions and the Store's `need=game` note have them written out: search for "October" if they move.
+- The clock is a real date, so it's allowed. It's the only one: no countdowns on sales or packs.

@@ -16,6 +16,8 @@ import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
 import { nameProblem, USERNAME_MSG } from '../lib/username.js';
 import { giftsCard, myGifts, type Gift } from './gifts.js';
+import { EARLY_ACCESS, RELEASE } from '../config.js';
+import { clock } from './countdown.js';
 import { accountNudge } from './nudge.js';
 import { pageHead } from './shared.js';
 
@@ -425,7 +427,8 @@ export function accountPage(): Page {
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
         h('h2', 'You own Hard Graft 3D and Online'),
-        h('p', ent.game_access ? 'Your licence is on this account, on every device you log in on. You’ll be there the day the doors open. Until then, the 2D game’s free.' : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        h('p', ent.game_access ? `You’re in for early access on ${EARLY_ACCESS.short}, and the full game’s yours when it’s out ${RELEASE}. We’ll have your key ready in time. Until then, the 2D game’s free.` : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        ent.game_access ? clock('.small') : null,
         h('p.muted', `Activated ${ent.activated_at ? fmtDate(ent.activated_at.slice(0, 10)) : ''}${ent.licence_hint ? ` \u00b7 licence ending ${ent.licence_hint}` : ''}`),
         ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null)
       : h('div.fm-card.acct-card',
@@ -433,8 +436,8 @@ export function accountPage(): Page {
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
           : nudge ? 'Tanner Road’s waiting, and so is everybody on it. Your save stays in the browser you play in.'
-            : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D with real people on them, get 3D and Online now and it’ll be on this account the day it lands.'),
-        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
+            : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D, early access opens on 15 October 2027. Buy it now and you’re in from the first day.'),
+        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get in early'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });
     const promoBtn = h('button.btn.small', { type: 'submit' }, 'Add code') as HTMLButtonElement;

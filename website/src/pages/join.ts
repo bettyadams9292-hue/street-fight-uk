@@ -16,7 +16,7 @@ interface Pitch { title: string; line: string; play?: boolean }
 
 /** What an account gets you, said for the page you're on (by its section in the menu). */
 const PITCH: Record<string, Pitch> = {
-  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, and so is the whole 2D game.', play: true },
+  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, the 2D game’s free, and you’ll know your way round by October.', play: true },
   game: { title: 'Come and play it', line: 'You’ve heard what it’s like. The 2D game and the account are both free, and it runs right here in your browser.', play: true },
   town: { title: 'Go and see it', line: 'It looks quiet from up here. Make a free account and find out what it’s like at street level.', play: true },
   phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free and so’s the 2D game.', play: true },
@@ -85,19 +85,19 @@ export function inviteVisitors(): void {
 const GETS: [string, string][] = [
   ['fist', 'The whole 2D game, in your browser'],
   ['chat', 'A say on the forum'],
-  ['edit', 'Your oar in on the 3D game'],
+  ['edit', 'Your oar in on the full 3D game'],
 ];
 
 /** The pop-up's messages. The first is for a first visit; after that the rest take turns, in order. Two short lines at most: it has to fit a phone held sideways. */
 export const INVITES: { title: string; line: string; fighter: number; street: number }[] = [
-  { title: 'First time in Brack?', line: 'You\u2019ll want a name. People round here like to know who they\u2019re talking to. It\u2019s free, and it gets you:', fighter: 2, street: 1 },
-  { title: 'Hey, you!', line: 'Why aren\u2019t you a member yet? It\u2019s free, it takes a minute, and look what you\u2019re missing:', fighter: 1, street: 2 },
-  { title: 'Mo\u2019s asking', line: 'He wants to know if you\u2019re coming or not. He\u2019s not good at waiting. Free account, and you get:', fighter: 3, street: 3 },
+  { title: 'First time in Brack?', line: 'You\u2019ll want a name. People round here like to know who they\u2019re talking to. It\u2019s free, and so\u2019s the 2D game.', fighter: 2, street: 1 },
+  { title: 'Hey, you!', line: 'Why aren\u2019t you a member yet? It\u2019s free, it takes a minute, and there\u2019s a whole game behind it.', fighter: 1, street: 2 },
+  { title: 'Mo\u2019s asking', line: 'He wants to know if you\u2019re coming or not. He\u2019s not good at waiting. The account\u2019s free and so\u2019s the 2D game.', fighter: 3, street: 3 },
   { title: 'Still just looking?', line: 'The lads by the garages have noticed. Get yourself a name before they give you one.', fighter: 4, street: 1 },
   { title: 'What do we call you?', line: 'At the moment it\u2019s \u201cthat one by the door\u201d. Pick something better. It won\u2019t cost you anything.', fighter: 5, street: 4 },
-  { title: 'You again?', line: 'Back for another look, and still no account. Go on. It\u2019s free, and it gets you:', fighter: 1, street: 3 },
+  { title: 'You again?', line: 'Back for another look, and still no account. Go on. It\u2019s free, and you can play tonight.', fighter: 1, street: 3 },
   { title: 'The kettle\u2019s on', line: 'It\u2019s Monday morning on Tanner Road and there\u2019s a cup out for you. All we need is a name.', fighter: 2, street: 1 },
-  { title: 'Got a minute?', line: 'That\u2019s all it takes. Pick a name, and all of this is yours for nothing:', fighter: 3, street: 2 },
+  { title: 'Got a minute?', line: 'That\u2019s all it takes. Pick a name and the 2D game\u2019s yours for nothing.', fighter: 3, street: 2 },
   { title: 'What\u2019s stopping you?', line: 'It\u2019s not the money, because it\u2019s free. It\u2019s not the download, because there isn\u2019t one.', fighter: 4, street: 4 },
 ];
 const inviteFor = (times: number) => INVITES[times === 0 ? 0 : 1 + ((times - 1) % (INVITES.length - 1))];
@@ -139,8 +139,8 @@ export function openInvite(): void {
     h('h2', { id: 'jn-title', tabindex: '-1', autofocus: true }, msg.title),
     h('p.invite-lede', msg.line),
     h('ul.invite-gets', GETS.map(([ic, text]) => h('li', icon(ic, 20), text))),
-    h('div.field', h('label', { for: 'jn-name' }, 'Pick a username'), input, err),
-    submit,
+    h('div.invite-go', h('div.field', h('label', { for: 'jn-name' }, 'Pick a username'), input), submit),
+    err,
     h('div.invite-foot',
       h('a.textbtn', { href: logInHref(PLAY_URL), on: { click: (e: Event) => { e.preventDefault(); leave(logInHref(PLAY_URL)); } } }, 'I\u2019ve got an account'),
       h('button.textbtn', { type: 'button', on: { click: () => dlg.close() } }, 'Not now')));

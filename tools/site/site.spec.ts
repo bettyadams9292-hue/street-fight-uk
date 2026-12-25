@@ -584,6 +584,58 @@ test.describe('the message on Your account', () => {
     await page.goto('/account');
     await expect(page.locator('.acct-grid')).toBeVisible();
     await expect(page.locator('.nudge')).toHaveCount(0);
-    await expect(page.locator('.acct-grid').getByRole('link', { name: 'Get 3D and Online' })).toBeVisible();
+    await expect(page.locator('.acct-grid').getByRole('link', { name: 'Get in early' })).toBeVisible();
   });
+});
+
+// ------------------------------------------------------------------------------------ the clock to early access
+for (const [w, hgt] of [[320, 640], [390, 700], [844, 390], [1000, 760], [1366, 768]] as const) {
+  test(`the clock shows on the homepage without scrolling, ${w}x${hgt}`, async ({ page }) => {
+    await fakeBackend(page);
+    await page.setViewportSize({ width: w, height: hgt });
+    await page.goto('/');
+    const plates = page.locator('.hero-cd .cd');
+    await expect(plates).toBeVisible();
+    await page.waitForTimeout(1800); // its arrival
+    const box = (await plates.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(hgt);
+    expect(box.x + box.width).toBeLessThanOrEqual(w);
+    // The button beside "Sign up" too, whole.
+    const login = (await page.locator('.hero-ctas .btn').last().boundingBox())!;
+    expect(login.x + login.width).toBeLessThanOrEqual(w);
+  });
+}
+
+test('the clock counts to midday in Britain on 15 October 2027, and never says the game is out by itself', async ({ page }) => {
+  await fakeBackend(page);
+  await page.clock.install({ time: new Date('2027-10-15T10:59:57Z') });
+  await page.goto('/');
+  const plates = page.locator('.hero-cd .cd');
+  await expect(plates).toHaveAttribute('aria-label', '0 days until early access');
+  await expect(plates.locator('[data-u=mins] .cd-n')).toHaveText('00');
+  await page.clock.runFor(8000);
+  await expect(plates).toHaveText('Any minute now');
+  await expect(page.locator('.footer-cd .cd-line')).toHaveText('Any minute now');
+});
+
+test('the pages about the full game have the clock and the date', async ({ page }) => {
+  await fakeBackend(page);
+  for (const path of ['/game', '/online', '/store']) {
+    await page.goto(path);
+    await expect(page.locator('main .cd, #view .cd').first()).toBeAttached();
+    await expect(page.locator('#view')).toContainText('Friday 15 October 2027');
+    await expect(page.locator('#view')).not.toContainText(/no date yet|haven.t set a date/i);
+  }
+  await page.goto('/news');
+  await expect(page.locator('.news-feature')).toContainText('Early access opens 15 October 2027');
+});
+
+test('the sign-up pop-up leaves most of a phone screen showing', async ({ page }) => {
+  await fakeBackend(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/town');
+  const pop = page.locator('.invite');
+  await expect(pop).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(700);
+  expect((await pop.boundingBox())!.height).toBeLessThan(700 * 0.42);
 });

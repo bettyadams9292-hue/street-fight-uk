@@ -1,5 +1,6 @@
 /** Pieces several pages use: PLAY NOW, Sign up, page headers, the trailer, screenshots, and in-page dialogs. */
-import { LAUNCHED, PLAY_URL } from '../config.js';
+import { EARLY_ACCESS, LAUNCHED, PLAY_URL, RELEASE } from '../config.js';
+import { clockLine, EA_NEWS, PLATFORM_WORDS } from './countdown.js';
 import { SCREENSHOTS, TRAILER, type Feature } from '../data/content.js';
 import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
@@ -147,6 +148,9 @@ export function announceBar(): HTMLElement {
     h('span.announce-long', long), h('span.announce-short', short), h('span.announce-go', go));
 }
 
+/** Beside the strip on a screen with the room for it: the clock, leading to the news about early access. */
+export const stripClock = (): HTMLElement => h('a.announce-cd', { href: EA_NEWS }, h('span', 'Early access in'), clockLine());
+
 /** The long words, the short ones for a phone, and the button. */
 function stripWords(): [string, string, string] {
   const played = hasPlayed();
@@ -163,22 +167,27 @@ function stripWords(): [string, string, string] {
 }
 
 /**
- * What's on the site now (the 2D game, free) and what's coming (the 3D game, then online). On the homepage and The
- * Game page, so nobody mistakes the side-scroller for the finished thing.
+ * What's on the site now (the 2D game, free) and what's coming (early access, then the full release). On the homepage
+ * and The Game page, so nobody mistakes the side-scroller for the finished thing.
  */
 export function nowAndNext(): HTMLElement {
   return h('section.sec.now-next', { 'aria-labelledby': 'nn-title' }, h('div.wrap',
     h('h2.h-sec', { id: 'nn-title' }, 'Start here'),
-    h('div.nn-grid',
-      h('div.nn-card.now',
-        h('span.stamp', 'Free to play'),
+    h('ol.nn-grid',
+      h('li.nn-card.now',
+        h('span.nn-when', 'Tonight'),
         h('h3', 'Brack from the side'),
-        h('p', 'The original 2D game, left to right down the main road with trouble at both ends. Twenty districts, everybody who runs them, the jobs, the Metro and the music are all in it. The game’s free, and so is the account you need for it.'),
+        h('p', 'The original 2D game, left to right down the main road with trouble at both ends. Twenty districts, everybody who runs them, the jobs, the Metro and the music. It’s free, and so’s the account.'),
         h('div.nn-acts', currentUser() ? playButton() : h('a.btn.red', { href: signUpHref(PLAY_URL) }, 'Sign up and play free'))),
-      h('div.nn-card.next',
-        h('span.stamp', 'In the works'),
+      h('li.nn-card',
+        h('span.nn-when', EARLY_ACCESS.short),
         h('h3', 'Brack from the inside'),
-        h('p', 'Same town, except now you can walk round the back of it. We’re building Hard Graft in full 3D, and online play comes with it. What you’ll see in the pictures is an early prototype. The finished thing will be fully ultra-realistic and run without a stutter. No date yet, and we won’t make one up.'),
-        h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round the 3D town'), h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
+        h('p', `Early access to the full 3D game, on ${PLATFORM_WORDS}. It won’t be finished, and you’ll be walking round it while we’re still putting bits up. Buy it here and you’re in from the first day.`),
+        h('div.nn-acts', h('a.btn', { href: '/store' }, 'Get in early'), h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round it'))),
+      h('li.nn-card',
+        h('span.nn-when', RELEASE),
+        h('h3', 'The whole thing'),
+        h('p', 'The full release. Fully ultra-realistic, and it’ll run without a stutter. The pictures you’ve seen so far are an early prototype, and it’ll look a world away from them. If you were in early, there’s nothing more to pay.'),
+        h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
     )));
 }

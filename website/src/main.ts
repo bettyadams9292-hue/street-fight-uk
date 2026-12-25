@@ -22,7 +22,8 @@ import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
 import { inviteVisitors, siteBand } from './pages/join.js';
-import { announceBar, joinButton, playButton } from './pages/shared.js';
+import { announceBar, joinButton, playButton, stripClock } from './pages/shared.js';
+import { footerClock } from './pages/countdown.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
 
@@ -95,11 +96,11 @@ function shell(): HTMLElement {
   const logOut = () => h('button.btn', { type: 'button', on: { click: async () => { await signOut(); toast('Logged out.'); go('/'); } } }, 'Log out');
   // Play and the strip lead to the game, or to Sign up first, depending on who's asking.
   const barPlay = h('span.nav-play');
-  const strip = h('div');
+  const strip = h('div.strip');
   const paintAccount = () => {
     const me = currentUser();
     barPlay.replaceChildren(playButton(true));
-    strip.replaceChildren(announceBar());
+    strip.replaceChildren(announceBar(), stripClock());
     void amAdmin().then((yes) => {
       if (!yes || currentUser()?.id !== me?.id || barActs.querySelector('.nav-cc')) return;
       barActs.prepend(h('a.btn.small.nav-cc', { href: '/admin', 'data-nav': 'admin', title: 'Admin control centre', 'aria-label': 'Admin control centre' }, icon('grid', 18), h('span.nav-uname', 'Control centre')));
@@ -186,6 +187,7 @@ function footer(): HTMLElement {
   const col = (title: string, items: [string, string][]) =>
     h('div', h('h2', title), h('ul', items.map(([label, href]) => h('li', h('a', { href }, label)))));
   return h('footer.footer', h('div.wrap',
+    footerClock(),
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
