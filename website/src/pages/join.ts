@@ -97,7 +97,7 @@ export const INVITES: { title: string; line: string; fighter: number; street: nu
   { title: 'Still just looking?', line: 'The lads by the garages have noticed. Get yourself a name before they give you one.', fighter: 4, street: 1 },
   { title: 'What do we call you?', line: 'At the moment it\u2019s \u201cthat one by the door\u201d. Pick something better. It won\u2019t cost you anything.', fighter: 5, street: 4 },
   { title: 'You again?', line: 'That\u2019s twice you\u2019ve walked past. Make a free account and come in this time.', fighter: 1, street: 3 },
-  { title: 'The kettle\u2019s on', line: 'It\u2019s Monday morning on Tanner Road. You\u2019ve got time for a brew before the first fight. All we need is a name.', fighter: 2, street: 1 },
+  { title: 'The kettle\u2019s on', line: 'Mo\u2019s on his second cup and you\u2019re still stood outside. Come in. All we need is a name.', fighter: 2, street: 1 },
   { title: 'Got a minute?', line: 'Pick a name, check your email and you\u2019re in. The original\u2019s free and there\u2019s nothing to download.', fighter: 3, street: 2 },
   { title: 'Free means free', line: 'There\u2019s nothing to pay, nothing to download and nobody wants your card number. Just a username.', fighter: 4, street: 4 },
 ];

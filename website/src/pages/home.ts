@@ -149,8 +149,8 @@ function final(): HTMLElement {
     h('div.bg', { style: { backgroundImage: streetBg(1) }, 'aria-hidden': 'true' }),
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
-      h('h2.h-sec', { id: 'final-title' }, 'Monday, eight o’clock'),
-      h('p.lede', 'That’s when it starts. There are lads by the garages already, and they’ve seen your door open.'),
+      h('h2.h-sec', { id: 'final-title' }, 'Come and have a go'),
+      h('p.lede', 'The Gaffer’s on the High Street and he’s not shifting for anybody. Get the full game early, or play the original free and have a crack at him tonight.'),
       h('div.acts', buyLink(), currentUser() ? joinButton('') : startButton('Sign up free')),
     ),
   );
