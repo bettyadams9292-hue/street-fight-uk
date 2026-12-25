@@ -11,8 +11,10 @@ import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
 import { fmtDate, h, toast } from '../lib/dom.js';
 import { PURCHASE_QUERY, purchases, type OrderRow, type Purchase } from '../lib/purchases.js';
+import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } from '../lib/join.js';
 import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
+import { nameProblem, USERNAME_MSG } from '../lib/username.js';
 import { pageHead } from './shared.js';
 
 const PENDING_PROMO = 'pendingPromo';
@@ -70,12 +72,6 @@ function strength(pw: string): { ok: boolean; text: string } {
   return { ok: true, text: 'Strength: strong.' };
 }
 
-const USERNAME_MSG: Record<string, string> = {
-  username_invalid: '3 to 20 letters, numbers or underscores.',
-  username_taken: 'That username is taken. Try another.',
-  username_reserved: 'That username is reserved. Try another.',
-};
-
 const LICENCE_MSG: Record<string, string> = {
   invalid: 'That isn\u2019t a valid licence code. Check it and try again: it looks like HG-XXXX-XXXX-XXXX-XXXX.',
   already_redeemed: 'That code has already been used. Each licence works for one account only.',
@@ -102,14 +98,36 @@ const PROMO_MSG: Record<string, string> = {
 
 const looksLikeLicence = (s: string) => s.replace(/[^0-9a-z]/gi, '').length >= 16;
 
+/** Go on to where they were heading. The game is its own page, outside the site's router. */
+const isGame = (path: string) => /^\/play(\/|$|\?)/.test(path);
+const onward = (dest: string, replace = false): void => (isGame(dest) ? location.replace(dest) : go(dest, replace));
+
+/** A button in a password box's corner to see what you've typed, instead of typing it twice. */
+function withReveal(f: { wrap: HTMLElement; input: HTMLInputElement }): void {
+  const b = h('button.pw-show', { type: 'button', 'aria-pressed': 'false', 'aria-controls': f.input.id }, 'Show') as HTMLButtonElement;
+  b.setAttribute('aria-label', 'Show what I\u2019ve typed');
+  b.addEventListener('click', () => {
+    const on = f.input.type === 'password';
+    f.input.type = on ? 'text' : 'password';
+    b.textContent = on ? 'Hide' : 'Show';
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const box = h('div.pw-box');
+  f.input.replaceWith(box);
+  box.append(f.input, b);
+}
+
 // ------------------------------------------------------------------------------------------- sign up
 export function signUpPage(): Page {
-  if (currentUser()) queueMicrotask(() => go('/account', true));
+  const dest = safeNext('/account');
+  if (currentUser()) queueMicrotask(() => onward(dest, true));
+  const toPlay = isGame(dest);
   const user = field('su-name', 'Username', { required: true, minlength: '3', maxlength: '20', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', pattern: '[A-Za-z0-9_]{3,20}' }, 'Shown on the forum. 3 to 20 letters, numbers or underscores.');
   const email = field('su-email', 'Email', { type: 'email', required: true, autocomplete: 'email' });
   const email2 = field('su-email2', 'Email again', { type: 'email', required: true, autocomplete: 'email' });
   const pw = field('su-pw', 'Password', { type: 'password', required: true, minlength: '8', autocomplete: 'new-password' }, strength('').text);
-  const pw2 = field('su-pw2', 'Password again', { type: 'password', required: true, autocomplete: 'new-password' });
+  withReveal(pw);
+  user.input.value = pickedName();
   const promo = field('su-promo', 'Promo code (optional)', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });
   const licence = field('su-licence', 'Game licence code (optional)', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '32', placeholder: 'HG-XXXX-XXXX-XXXX-XXXX' }, 'Bought the game? Add your code now, or later on the Activate page.');
   const formErr = h('p.err', { role: 'alert' });
@@ -125,12 +143,8 @@ export function signUpPage(): Page {
     const v = user.input.value.trim();
     if (!v) return;
     const n = ++nameCheck;
-    try {
-      const r = await rpc<string>('check_username', { name: v });
-      // Reserved names (the team's) aren't refused here: only the database knows whose email may have one, and it
-      // checks when the account is made.
-      if (n === nameCheck) setError(user, r === 'ok' || r === 'username_reserved' ? '' : USERNAME_MSG[r] ?? 'Try another username.');
-    } catch { /* checked again on submit */ }
+    const bad = await nameProblem(v, rpc);
+    if (n === nameCheck) setError(user, bad);
   });
 
   const root = h('div');
@@ -145,7 +159,6 @@ export function signUpPage(): Page {
     check(email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? '' : 'Enter a real email address.');
     check(email2, email2.input.value.trim().toLowerCase() === mail.toLowerCase() ? '' : 'The two emails don\u2019t match.');
     check(pw, strength(pw.input.value).ok ? '' : 'At least 8 characters.');
-    check(pw2, pw2.input.value === pw.input.value ? '' : 'The two passwords don\u2019t match.');
     const code = licence.input.value.trim();
     check(licence, !code || looksLikeLicence(code) ? '' : LICENCE_MSG.invalid);
     if (bad) return (bad as HTMLInputElement).focus();
@@ -159,6 +172,7 @@ export function signUpPage(): Page {
         return;
       }
       const res = await signUp(mail, pw.input.value, name);
+      markMember();
       const promoCode = promo.input.value.trim();
       if (promoCode) save(PENDING_PROMO, promoCode);
 
@@ -180,7 +194,7 @@ export function signUpPage(): Page {
       if (res.signedIn) {
         toast(`Welcome to Hard Graft, ${name}.`);
         if (licenceNote) toast(licenceNote);
-        go('/account');
+        onward(dest);
         return;
       }
       root.replaceChildren(shell('Check your email', `Nearly there, ${name}.`, 3,
@@ -189,7 +203,7 @@ export function signUpPage(): Page {
           licenceNote ? note(licenceNote) : null,
           promoCode ? note('Your promo code is saved in this browser. It\u2019s added when you first log in after verifying.') : null,
           h('div.controls-row', { style: { marginTop: '24px' } },
-            h('a.btn.red', { href: '/login' }, 'Log in'),
+            h('a.btn.red', { href: logInHref(toPlay ? dest : null) }, 'Log in'),
             resendButton(mail)))));
     } catch (err) {
       formErr.textContent = explain(err);
@@ -203,14 +217,14 @@ export function signUpPage(): Page {
       busy(submit, false, 'Create my account');
     }
   } } },
-    user.wrap, email.wrap, email2.wrap, pw.wrap, pw2.wrap,
+    user.wrap, email.wrap, email2.wrap, pw.wrap,
     h('details.acct-more',
       h('summary', 'Got a promo or licence code?'), promo.wrap, licence.wrap),
     formErr, submit,
     h('p.muted.acct-small', 'An account is free. It lets you play the 2D game, post on the forum, send us suggestions and keep a profile. By signing up you agree to play fair and follow the community rules.'),
-    h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: '/login' }, 'Log in')));
+    h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: logInHref(dest === '/account' ? null : dest) }, 'Log in')));
 
-  root.append(shell('Sign up', 'A free Hard Graft account: the community, your profile, and your game once you own it.', 3, h('div.acct', form)));
+  root.append(shell('Sign up', toPlay ? 'Make a free account and the 2D game is yours to play.' : 'It\u2019s free. One account for the 2D game, the forum and anything you buy later.', 3, h('div.acct', form)));
   return { el: root, meta: { title: 'Sign up', description: 'Make a free Hard Graft account: join the community, and activate the game when you own it.' } };
 }
 
@@ -233,11 +247,14 @@ function resendButton(mail: string): HTMLElement {
 
 // ------------------------------------------------------------------------------------------- log in
 export function logInPage(): Page {
-  const next = new URLSearchParams(location.search).get('next');
-  const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
-  // The game is its own page, outside the site's router.
-  const onward = (replace = false) => (/^\/play(\/|$|\?)/.test(dest) ? location.replace(dest) : go(dest, replace));
-  if (currentUser()) queueMicrotask(() => onward(true));
+  const dest = safeNext('/account');
+  if (currentUser()) queueMicrotask(() => onward(dest, true));
+  const signUpTo = signUpHref(dest === '/account' ? null : dest);
+  // The game's gate and the forum send everyone here, with an account or not.
+  const newHere = wasMember() ? null : h('div.acct-new',
+    h('h2', 'First time here?'),
+    h('p', isGame(dest) ? 'You need an account to play the 2D game. Both are free.' : 'You\u2019ll need an account for that. It\u2019s free.'),
+    h('a.btn.light', { href: signUpTo }, 'Sign up free'));
   const arrived = takeArrival();
   const email = field('li-email', 'Email', { type: 'email', required: true, autocomplete: 'email' });
   const pw = field('li-pw', 'Password', { type: 'password', required: true, autocomplete: 'current-password' });
@@ -256,7 +273,7 @@ export function logInPage(): Page {
     try {
       const u = await signIn(email.input.value.trim(), pw.input.value);
       toast(`Welcome back${u.username ? `, ${u.username}` : ''}.`);
-      onward();
+      onward(dest);
     } catch (err) {
       formErr.textContent = explain(err);
       if (err instanceof AuthError && /not.confirmed/i.test(err.code + err.message)) extra.append(resendButton(email.input.value.trim()));
@@ -265,9 +282,9 @@ export function logInPage(): Page {
     }
   } } },
     email.wrap, pw.wrap, formErr, extra, submit,
-    h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: '/signup' }, 'Make a free account')));
+    h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: signUpTo }, 'Make a free account')));
   return {
-    el: shell('Log in', 'Welcome back.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, form)),
+    el: shell('Log in', wasMember() ? 'Welcome back.' : 'Log in to your Hard Graft account.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
     meta: { title: 'Log in', description: 'Log in to your Hard Graft account.' },
   };
 }
@@ -338,7 +355,7 @@ function signedOut(title: string, lede: string, why: string, next: string): HTML
     note(why),
     h('div.controls-row', { style: { marginTop: '24px' } },
       h('a.btn.red', { href: `/login?next=${encodeURIComponent(next)}` }, 'Log in'),
-      h('a.btn', { href: '/signup' }, 'Sign up free'))));
+      h('a.btn', { href: signUpHref(next) }, 'Sign up free'))));
 }
 
 async function redeemPendingPromo(): Promise<string | null> {

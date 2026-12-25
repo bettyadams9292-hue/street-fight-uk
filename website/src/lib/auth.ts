@@ -46,6 +46,7 @@ export const currentUser = (): AuthUser | null => session?.user ?? null;
 function keep(s: Session | null): void {
   session = s;
   save(KEY, s);
+  if (s) save('member', true); // lib/join.ts: this browser's had an account, so don't ask it to make one
   passToGame(s);
   authChanged.emit(s?.user ?? null);
 }
@@ -156,6 +157,7 @@ export function init(): void {
     // The fragment has no user in it: fetch who this is.
     ready = call('/auth/v1/user').then((u) => keep({ ...session!, user: toUser(u) })).catch(() => keep(null));
   } else if (session) {
+    save('member', true);
     ready = fresh().then(() => passToGame(session));
   }
   // Another tab signed in or out.

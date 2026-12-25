@@ -3,14 +3,16 @@ import { LAUNCHED, PLAY_URL } from '../config.js';
 import { SCREENSHOTS, TRAILER, type Boss, type Feature } from '../data/content.js';
 import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
+import { playHref, signUpHref } from '../lib/join.js';
 import { fighterImg, streetBg, streetImg } from '../lib/img.js';
 
 /**
  * PLAY NOW. Until launch it's a button that says COMING SOON and does nothing but say so; it can't reach the
- * work-in-progress game. After launch (config.ts) it's a plain link to PLAY_URL.
+ * work-in-progress game. After launch (config.ts) it's a link to the game,
+ * by way of Sign up or Log in for anyone who isn't logged in (lib/join.ts playHref).
  */
 export function playButton(compact = false): HTMLElement {
-  if (LAUNCHED && PLAY_URL) return h(`a.btn.red.play-btn${compact ? '.compact' : ''}`, { href: PLAY_URL }, h('span.pn', 'Play now'));
+  if (LAUNCHED && PLAY_URL) return h(`a.btn.red.play-btn${compact ? '.compact' : ''}`, { href: playHref() }, h('span.pn', 'Play now'));
   return h(`button.btn.play-btn.soon${compact ? '.compact' : ''}`, {
     type: 'button', 'aria-disabled': 'true', 'aria-label': 'Play now: coming soon',
     on: { click: () => toast('Hard Graft isn\u2019t out yet. Launch news goes on the News page first.') },
@@ -149,10 +151,10 @@ export function featureGrid(list: Feature[]): HTMLElement {
  * 2026). One link, the whole strip, so it's an easy tap. Shorter words on a narrow screen.
  */
 export function announceBar(): HTMLElement {
-  return h('a.announce', { href: PLAY_URL ?? '/news/hard-graft-is-going-3d' },
-    h('span.announce-long', 'Make a free account and try Hard Graft in 2D before you buy the 3D and online version.'),
-    h('span.announce-short', 'Try 2D free before 3D and online.'),
-    h('span.announce-go', 'Play free'));
+  return h('a.announce', { href: playHref() ?? '/news/hard-graft-is-going-3d' },
+    h('span.announce-long', currentUser() ? 'The 2D game is free on your account. Play it before the 3D and online version.' : 'Make a free account and try Hard Graft in 2D before you buy the 3D and online version.'),
+    h('span.announce-short', currentUser() ? 'Try 2D free before 3D and online.' : 'Free account, free 2D game.'),
+    h('span.announce-go', currentUser() ? 'Play free' : 'Sign up'));
 }
 
 /**
@@ -167,11 +169,11 @@ export function nowAndNext(): HTMLElement {
         h('span.stamp', 'Free to play'),
         h('h3', 'The game on this site'),
         h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free with a Hard Graft account, the account is free too, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
-        h('div.nn-acts', playButton(), currentUser() ? null : joinButton('', 'Sign up free'))),
+        h('div.nn-acts', currentUser() ? playButton() : h('a.btn.red', { href: signUpHref(PLAY_URL) }, 'Sign up and play free'))),
       h('div.nn-card.next',
         h('span.stamp', 'In the works'),
         h('h3', 'Next, Hard Graft in 3D'),
         h('p', 'We\u2019ve started building Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. It\u2019s an early prototype for now, but the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Everything you love in the side-scroller comes with it, and online play arrives alongside. We haven\u2019t set a date yet.'),
-        h('div.nn-acts', h('a.btn', { href: '/news/hard-graft-is-going-3d' }, 'See the first look'), h('a.btn', { href: '/news/hard-graft-is-going-3d#suggest' }, 'Suggest something'))),
+        h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round the 3D town'), h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
     )));
 }

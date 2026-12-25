@@ -25,7 +25,7 @@ const PAGES: { path: string; signedIn?: boolean }[] = [
   { path: '/music' }, { path: '/music/search' }, { path: '/music/library' }, { path: '/music/artist/leeko' }, { path: '/music/playlist/the-game' },
   { path: '/cartoons' },
   { path: '/community' }, { path: '/community/c/gameplay' }, { path: `/community/t/${THREAD}`, signedIn: true },
-  { path: '/news' }, { path: '/news/hard-graft-is-going-3d' }, { path: '/news/hard-graft-is-going-3d', signedIn: true }, { path: '/store' }, { path: '/store/thanks' },
+  { path: '/news' }, { path: '/news/a-walk-round-the-3d-town' }, { path: '/news/hard-graft-is-going-3d' }, { path: '/news/hard-graft-is-going-3d', signedIn: true }, { path: '/store' }, { path: '/store/thanks' },
   { path: '/signup' }, { path: '/login' }, { path: '/forgot' }, { path: '/reset' },
   { path: '/account', signedIn: true }, { path: '/activate', signedIn: true },
   { path: '/no-such-page' },
@@ -163,10 +163,10 @@ test.describe('customer paths', () => {
     await expect(box.getByLabel('Your idea in a few words')).toHaveValue('');
   });
 
-  test('a visitor is asked to log in before suggesting, and the strip at the top goes to the free game', async ({ page }) => {
+  test('a visitor is asked to log in before suggesting, and the strip at the top goes to Sign up, then the game', async ({ page }) => {
     await open(page, '/news/hard-graft-is-going-3d');
     await expect(page.locator('#suggest').getByRole('button', { name: 'Log in' })).toBeVisible();
-    await expect(page.locator('a.announce')).toHaveAttribute('href', '/play');
+    await expect(page.locator('a.announce')).toHaveAttribute('href', '/signup?next=%2Fplay');
   });
 
   test('the phone menu opens, lists every page and closes', async ({ page }) => {
@@ -215,6 +215,90 @@ test.describe('customer paths', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/wrong turn/i);
     await expect(page.getByRole('link', { name: /Go to the homepage/i })).toBeVisible();
     await expect(page.locator('.nf-list a')).toHaveCount(8);
+  });
+});
+
+test('the 3D town scroller: arrows, jumping to a group, and every picture is there', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = await open(page, '/news/a-walk-round-the-3d-town');
+  const ps = page.locator('.ps');
+  const pressed = ps.locator('.chip[aria-pressed="true"]');
+  await expect(pressed).toHaveText('The shops');
+  await ps.getByRole('button', { name: 'Next picture' }).click();
+  await expect(ps.locator('.ps-slide').nth(1)).toBeInViewport({ ratio: 0.9 });
+  await ps.getByRole('button', { name: 'Your house' }).click();
+  await expect(pressed).toHaveText('Your house');
+  await expect(ps.getByText('The living room, before')).toBeInViewport();
+  const bad = await page.evaluate(async () => {
+    const out: string[] = [];
+    for (const n of document.querySelectorAll('.ps .chip')) { (n as HTMLElement).click(); await new Promise((r) => setTimeout(r, 150)); }
+    for (const [f, c] of Object.entries({ shops: 8, windows: 8, streets: 6, estates: 6, pub: 12, rooms: 8, tanner: 8, homes: 8, yards: 10, hedges: 12, surfaces: 14 })) {
+      for (let i = 1; i <= c; i++) { const u = `/img/news/3d-town/${f}-${String(i).padStart(2, '0')}.webp`; if (!(await fetch(u)).headers.get('content-type')?.startsWith('image')) out.push(u); }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  await expect(ps.locator('.ps-slide')).toHaveCount(100);
+  expect(errors).toEqual([]);
+});
+
+test.describe('asking for an account', () => {
+  for (const size of SIZES) {
+    test(`the first-visit pop-up fits, checks the name and hands it to Sign up (${size.name})`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      const errors = await open(page, '/');
+      const pop = page.locator('dialog.invite');
+      await expect(pop, 'not in the first moments').toHaveCount(0);
+      await expect(pop).toBeVisible({ timeout: 15_000 });
+      const fit = await pop.evaluate((d) => ({ over: d.scrollHeight - d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
+      expect(fit.over, 'all of it on the screen').toBeLessThanOrEqual(1);
+      expect(fit.wide).toBeLessThanOrEqual(1);
+      await page.getByLabel('Pick a username').fill('a b');
+      await pop.getByRole('button', { name: 'Sign up free' }).click();
+      await expect(pop.locator('.err')).toHaveText(/3 to 20 letters/);
+      await page.getByLabel('Pick a username').fill('TannerTez');
+      await pop.getByRole('button', { name: 'Sign up free' }).click();
+      await expect(page).toHaveURL(/\/signup\?next=%2Fplay$/);
+      await expect(page.getByLabel('Username', { exact: true })).toHaveValue('TannerTez');
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('closed once, the pop-up stays away; anyone who has had an account never gets it', async ({ page }) => {
+    await open(page, '/news');
+    await expect(page.locator('dialog.invite')).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await page.reload();
+    await page.waitForTimeout(9500);
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('hg.site.member', 'true'); });
+    await page.reload();
+    await page.waitForTimeout(9500);
+    await expect(page.locator('dialog.invite')).toHaveCount(0);
+    await expect(page.locator('a.announce'), 'they go to Log in').toHaveAttribute('href', '/login?next=%2Fplay');
+  });
+
+  test('every section ends on the sign-up band when logged out, and never when logged in', async ({ page, browser }) => {
+    await open(page, '/');
+    for (const path of ['/', '/game', '/town', '/phone', '/wiki', '/cartoons', '/community', '/news', '/store']) {
+      await page.goto(path);
+      await expect(page.locator('.join-band'), path).toHaveCount(1);
+    }
+    for (const path of ['/signup', '/login', '/music']) {
+      await page.goto(path);
+      await expect(page.locator('.join-band'), path).toHaveCount(0);
+    }
+    const member = await browser.newPage();
+    await open(member, '/game', true);
+    await expect(member.locator('.join-band')).toHaveCount(0);
+    await expect(member.locator('a.announce')).toHaveAttribute('href', '/play');
+    await member.close();
+  });
+
+  test('sent to Log in from the game with no account, you are offered one that leads back to the game', async ({ page }) => {
+    await open(page, '/login?next=%2Fplay');
+    await expect(page.locator('.acct-new').getByRole('link', { name: 'Sign up free' })).toHaveAttribute('href', '/signup?next=%2Fplay');
   });
 });
 

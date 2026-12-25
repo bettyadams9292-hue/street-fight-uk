@@ -3,6 +3,7 @@
  * docs/WEBSITE.md) without touching layout code. Every fact here comes from the game itself (CLAUDE.md,
  * docs/LIVING_WORLD.md, the source): nothing is promised that the game doesn't have.
  */
+import { TOWN_3D } from './town3d.js';
 
 /** The painted key art, by Leeko (responsive copies in static/img, see lib/img.ts). Streets 1–4, fighters 1–5. */
 export const ART = {
@@ -95,6 +96,9 @@ export const ONLINE_FEATURES: Feature[] = [
 // ------------------------------------------------------------------------------------------------- news
 export type NewsCategory = 'Development diary' | 'Game update' | 'Music release' | 'Cartoons' | 'Online' | 'Community' | 'Patch notes';
 
+/** Pictures that belong together in a scroller, under one name. */
+export interface PhotoSet { name: string; shots: { src: string; caption: string }[] }
+
 export interface Article {
   slug: string;
   title: string;
@@ -106,6 +110,10 @@ export interface Article {
   featured?: boolean;
   /** Pictures shown under the text, full width, each with a caption. */
   gallery?: { src: string; alt: string; caption: string }[];
+  /** A scroller of pictures after the opening paragraph (pages/photoScroller.ts). */
+  photos?: { sets: PhotoSet[]; label: string; note: string };
+  /** What the forum's copy of the post says, when it should be its own words and not the whole article. */
+  forum?: string[];
   /** A suggestions box under the article: account holders post ideas to the Community's Suggestions & Ideas board. */
   suggest?: { heading: string; intro: string };
 }
@@ -116,13 +124,37 @@ export interface Article {
  */
 export const ARTICLES: Article[] = [
   {
+    slug: "a-walk-round-the-3d-town",
+    title: "A walk round the 3D town",
+    date: "2026-12-25",
+    category: "Development diary",
+    image: "/img/news/3d-town/shops-05.webp",
+    summary: "The pub, the shops, your own house and a lot more streets. Have a look round the 3D version of Brack.",
+    featured: true,
+    body: [
+      "A few days ago we showed you the first streets of Hard Graft in 3D. This time you can have a look inside.",
+      "Weatherspoons used to be one long dark room. Now there\u2019s a proper bar, a carpet you\u2019ll swear you\u2019ve stood on before, and the Firm sat round the tables in the back waiting for somebody to hire them. JD Streets has changing rooms. The police station has a front counter, and a cell round the back that you\u2019ll want to stay out of. The Grand Gamble has a car on a stand in the middle of the floor, and no, you probably won\u2019t win it.",
+      "Your own house at 14 Tanner Road is a proper terrace now. There\u2019s a hall with stairs going up, a bedroom at the top of them, the kitchen out the back and a door under the stairs that goes down to the cellar. Do well for yourself and there are better places to buy. One\u2019s got a swimming pool.",
+      "We want Brack to look like the North East, so that\u2019s what we\u2019ve been building outside: Tyneside flats with their two front doors side by side, pit cottages, pebbledash council terraces, and yards full of scaffolding and old tyres. The baker\u2019s got stotties in. We\u2019ve even been back over the hedges, fences and brickwork, which sounds daft until you\u2019ve seen the old ones.",
+      "It\u2019s still an early prototype. These pictures are from the tools we build it with, not from somebody playing, and everything in them is a placeholder, people included. The finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play on your phone or your computer.",
+      "There\u2019s a lot more of Brack to come, and we\u2019ll keep showing you round as it goes up. Online play arrives with the 3D game, so you\u2019ll be able to walk these streets with other people on them. We haven\u2019t set a date. You\u2019ll hear it here first when we do.",
+      "Until then, the 2D game is free. Make a Hard Graft account and you can play it tonight, and tell us below what you want to find when you get to the 3D one.",
+    ],
+    photos: { sets: TOWN_3D, label: "The 3D town", note: "Early prototype, placeholder assets. Not gameplay." },
+    forum: [
+      "We\u2019ve been building the insides of the 3D town: the pub, the shops, the police station, and your own house with its stairs and its cellar. There are new streets outside too, with Tyneside flats, pit cottages and a baker that sells stotties.",
+      "There are a hundred pictures on the news page, with some befores and afters so you can see how far it\u2019s come. It\u2019s still an early prototype and everything in them is a placeholder. The finished game will look a world away from this.",
+      "Have a look round, then tell us which place you\u2019d go in first and what you\u2019d want to find there.",
+    ],
+    suggest: { heading: "Where would you go first?", intro: "Tell us which places you want to walk into and what should be in them. You need a free account to post, and your suggestion goes on the Community\u2019s Suggestions & Ideas board, where others can reply." },
+  },
+  {
     slug: "hard-graft-is-going-3d",
     title: "Hard Graft is going 3D",
     date: "2026-12-22",
     category: "Development diary",
     image: "/img/news/going-3d-hollins-high-street.webp",
     summary: "We\u2019ve started building Hard Graft in 3D. Here\u2019s a first look at a very early prototype.",
-    featured: true,
     body: [
       "Hard Graft is going 3D. Since the start it\u2019s been a side-scroller, walking left and right along one long street. Now we\u2019re building it as a full 3D town, with the camera behind your fighter and the whole street around you.",
       "This is the very beginning. The screenshots below come from our first prototype, and everything in them is a placeholder: the buildings, the cars, the people, the lot. The finished game will be fully ultra-realistic, so expect it to look a world away from what you see here.",

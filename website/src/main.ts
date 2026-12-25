@@ -19,6 +19,7 @@ import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
+import { inviteFirstTimers, siteBand } from './pages/join.js';
 import { announceBar, joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
@@ -90,8 +91,13 @@ function shell(): HTMLElement {
   const barActs = h('span.nav-account');
   const menuActs = h('div.mmenu-acts');
   const logOut = () => h('button.btn', { type: 'button', on: { click: async () => { await signOut(); toast('Logged out.'); go('/'); } } }, 'Log out');
+  // Play and the strip lead to the game, or to Sign up first, depending on who's asking.
+  const barPlay = h('span.nav-play');
+  const strip = h('div');
   const paintAccount = () => {
     const me = currentUser();
+    barPlay.replaceChildren(playButton(true));
+    strip.replaceChildren(announceBar());
     void amAdmin().then((yes) => {
       if (!yes || currentUser()?.id !== me?.id || barActs.querySelector('.nav-cc')) return;
       barActs.prepend(h('a.btn.small.nav-cc', { href: '/admin', 'data-nav': 'admin', title: 'Admin control centre', 'aria-label': 'Admin control centre' }, icon('grid', 18), h('span.nav-uname', 'Control centre')));
@@ -115,9 +121,9 @@ function shell(): HTMLElement {
   const nav = h('header.nav', h('div.wrap',
     h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })),
     h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
-    h('div.nav-acts', playButton(true), barActs),
+    h('div.nav-acts', barPlay, barActs),
     burger,
-  ), announceBar());
+  ), strip);
 
   const closeB = h('button.icon-btn', { type: 'button', 'aria-label': 'Close the menu' }, icon('close', 28));
   const mmenu = h('div.mmenu', { id: 'mmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true },
@@ -194,7 +200,7 @@ function boot(): void {
   const app = document.getElementById('app')!;
   const view = document.getElementById('view')!;
   app.prepend(shell());
-  app.append(footer());
+  app.append(siteBand(), footer());
   const playerHost = h('div');
   app.append(playerHost);
   mountPlayer(playerHost);
@@ -249,6 +255,7 @@ function boot(): void {
   if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
   else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
   countTraffic();
+  inviteFirstTimers();
   startRouter(view, notFoundPage);
 }
 
