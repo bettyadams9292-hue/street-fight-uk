@@ -25,7 +25,7 @@ export function homePage(): Page {
   const el = h('div.home', hero(disposers), intro(), fullGame(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), originalSection(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. In development in 3D for PC, Xbox and PlayStation. Early access opens 15 October 2027.' },
+    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. In development in 3D for PC, PlayStation and Xbox. Early access opens 15 October 2027.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -54,8 +54,8 @@ function hero(disposers: (() => void)[]): HTMLElement {
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Nobody owes you anything.'),
-      h('p.hero-text', 'Empty pockets, a house on Tanner Road and a whole town that’d like you to stay there. We’re building it in 3D, for PC, Xbox and PlayStation.'),
-      h('div.hero-ctas', h('a.btn.red', { href: '#full' }, 'See it in 3D'), PLAY_URL ? h('a.textbtn', { href: playHref() }, 'Play the original free') : null),
+      h('p.hero-text', 'Fight your way off Tanner Road and take Brack from the people who run it. In development for PC, PlayStation and Xbox.'),
+      h('div.hero-ctas', h('a.btn.red', { href: '#full' }, 'See the game'), PLAY_URL ? h('a.textbtn', { href: playHref() }, 'Play the original free') : null),
     ),
     heroClock(),
   );
@@ -64,7 +64,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
     h('p', 'Brack’s had the same people running it for years. They weren’t expecting you.'),
-    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree. That’s Hard Graft. It started out in a browser, going left to right down one long road, and it’s grown a bit since.'),
+    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree.'),
   ));
 }
 
@@ -116,7 +116,7 @@ function online(): HTMLElement {
     h('div.wrap',
       h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'On its way'),
       h('h2', { id: 'online-title' }, 'Then we let everyone in'),
-      h('p.lede', 'You’ve only fought the people we put there. The full game’s for everybody else as well, and you’ll be walking the same streets as they do. It isn’t ready yet. The account you make today is the one you’ll be walking in with.'),
+      h('p.lede', 'In the full game, the streets fill up with real players. Your account, your name and your reputation come with you.'),
       h('div.online-actions', currentUser() ? null : startButton('Sign up free'), h('a.btn', { href: '/online' }, 'What we’re building')),
     ),
   );

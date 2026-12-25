@@ -1,6 +1,6 @@
 /** The Game: what Hard Graft is, where it's set and how it plays. Image-led, few words. */
 import { FEATURES, type Feature } from '../data/content.js';
-import { EARLY_ACCESS } from '../config.js';
+import { EARLY_ACCESS, RELEASE } from '../config.js';
 import { clockPanel, PLATFORM_WORDS } from './countdown.js';
 import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
@@ -22,7 +22,7 @@ const SYSTEMS: Feature[] = [
 export function gamePage(): Page {
   const shots = screenshots();
   const el = h('div',
-    pageHead('The Game', 'You against Brack, in 3D, on PC and console. Brack’s had a head start.', 1),
+    pageHead('The Game', 'You against Brack. Brack’s had a head start.', 1),
     h('section.sec', h('div.wrap.split',
       h('div',
         h('h2.h-sec', 'It starts at home'),
@@ -47,8 +47,8 @@ export function gamePage(): Page {
         h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn.red', { href: '/phone' }, 'Have a go on it'))),
       h('a.cp-link', { href: '/phone', 'aria-label': 'See every app on the CaliPhone' }, phoneShowcase()))),
     shots ? h('section.sec', { 'aria-labelledby': 'shots-title' }, h('div.wrap', h('h2.h-sec', { id: 'shots-title', style: { marginBottom: '36px' } }, 'Screenshots'), shots)) : null,
-    h('div.wrap.cd-slot', clockPanel({ title: 'The doors open in October', line: `Early access starts at midday on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}. The full release is early 2028.` })),
+    h('div.wrap.cd-slot', clockPanel({ title: 'Early access', line: `Opens at midday on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}. Full release ${RELEASE}.` })),
     originalSection(),
   );
-  return { el, meta: { title: 'The Game', description: 'One road, twenty districts and somebody in charge of most of them. Hard Graft is a street-fighting game set in Brack, a British town that wasn’t expecting you. In development in 3D for PC, Xbox and PlayStation.', image: '/img/street-1-1672.webp' } };
+  return { el, meta: { title: 'The Game', description: 'One road, twenty districts and somebody in charge of most of them. Hard Graft is a street-fighting game set in Brack, a British town that wasn’t expecting you. In development in 3D for PC, PlayStation and Xbox.', image: '/img/street-1-1672.webp' } };
 }

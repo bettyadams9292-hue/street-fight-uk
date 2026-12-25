@@ -34,12 +34,12 @@ async function gameNudge(): Promise<HTMLElement | null> {
   return h('section.nudge', { 'data-nudge': 'game', 'aria-labelledby': 'nudge-title' },
     bundleArt(GAME_LICENCE.id),
     h('div.nudge-words',
-      h('h2', { id: 'nudge-title' }, played ? 'You’ve only seen it from the side' : 'There’s a way round the back'),
+      h('h2', { id: 'nudge-title' }, played ? 'You’ve only seen half of Brack' : 'Brack’s about to get bigger'),
       h('p.off-phone', played
-        ? 'You know Tanner Road left to right. In 3D you can walk round the back of the garages, and online, half the people looking at you funny are real.'
-        : 'Out of your own front door, down Tanner Road and off wherever you fancy, with other players on the same streets doing the same.'),
-      h('p', ...words(`Buy it now and you’re in from the first day of early access, ${EARLY_ACCESS.short}, with the full game yours when it’s out ${RELEASE}.`, `Buy it now: early access on ${EARLY_ACCESS.short}, and the full game ${RELEASE}.`)),
-      h('p.nudge-cd.off-phone', 'Doors open in ', clockLine()),
+        ? 'You know Tanner Road. The full game takes you off it, into a whole town in 3D.'
+        : 'The full game: a whole town in 3D, with your own front door in the middle of it.'),
+      h('p', ...words(`Early access opens ${EARLY_ACCESS.short}. The full release in ${RELEASE} is included.`, `Early access ${EARLY_ACCESS.short}. Full release included.`)),
+      h('p.nudge-cd.off-phone', 'Early access in ', clockLine()),
       h('div.nudge-acts',
         buyButton(GAME_LICENCE.id, `Get it for ${price}`, `Buy Hard Graft for ${price}`))));
 }

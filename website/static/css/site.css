@@ -1222,7 +1222,6 @@ div.cp-app { cursor: default; }
 .hero-cd h2 { margin: 0; font-size: clamp(var(--t-xl), 2.8vw, var(--t-3xl)); font-weight: 900; line-height: .95; text-transform: uppercase; }
 .hero-cd .cd-words p { display: grid; gap: 2px; margin: 8px 0 0; font-size: var(--t-m); line-height: 1.35; }
 .hero-cd .cd-words span { color: var(--bone-2); }
-.cd-go { display: grid; justify-items: start; gap: 12px; }
 .hero-copy { padding-bottom: clamp(28px, 5vh, 56px); }
 .hero-crew { bottom: 118px; height: min(76vh, 800px); }
 
@@ -1269,7 +1268,6 @@ div.cp-app { cursor: default; }
 @media (max-width: 1100px) { .nn-grid { grid-template-columns: 1fr; } .nn-card { gap: 10px; } }
 @media (max-width: 1100px) and (min-width: 761px) {
   .hero-cd .wrap { grid-template-columns: auto auto; }
-  .hero-cd .cd-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
   .hero-crew { bottom: 190px; }
 }
 @media (max-width: 860px) { .cd-panel { grid-template-columns: 1fr; gap: 20px; } }
@@ -1283,10 +1281,6 @@ div.cp-app { cursor: default; }
   .hero-cd .cd-words p span { display: none; }
   /* The plates share the width out: seven or eight or nine digits and three gaps. */
   .hero-cd .cd, .cd-panel .cd { --cd: clamp(38px, 12.4vw, 52px); justify-content: space-between; gap: 6px; }
-  .hero-cd .cd-go { gap: 12px; }
-  .hero-cd .cd-go .btn { width: 100%; }
-  .hero-cd .cd-shops { justify-content: center; width: 100%; gap: 34px; }
-  .hero-cd .plogo { height: 26px; }
   .cd-panel { padding: 20px 16px; }
   .cd-acts .btn { flex: 1 1 auto; }
   .footer-cd { flex-direction: column; }
@@ -1298,8 +1292,6 @@ div.cp-app { cursor: default; }
   .hero-cd .cd-words p { text-align: left; margin-top: 4px; font-size: var(--t-xs); }
   .hero-cd h2 { font-size: var(--t-l); }
   .hero-cd .cd { --cd: 38px; gap: 8px; }
-  .hero-cd .cd-go { grid-column: auto; display: block; }
-  .hero-cd .cd-shops { display: none; }
   .hero-cd .btn { min-height: var(--tap); padding: 0 14px; font-size: var(--t-m); }
   .hero-crew { bottom: 80px; height: 76vh; }
 }
@@ -1318,7 +1310,7 @@ div.cp-app { cursor: default; }
   .hero-ctas .btn:first-child { flex: 1 1 auto; }
   .hero-ctas .btn:last-child { flex: 0 0 auto; }
 }
-@media (max-width: 760px) and (max-height: 680px) { .hero-logo { width: 130px; margin-bottom: 8px; } .hero-text { font-size: var(--t-s); margin: 8px 0 12px; } .hero-cd .cd-shops { display: none; } }
+@media (max-width: 760px) and (max-height: 680px) { .hero-logo { width: 130px; margin-bottom: 8px; } .hero-text { font-size: var(--t-s); margin: 8px 0 12px; } }
 @media (max-height: 500px) and (orientation: landscape) {
   .hero-logo { width: 110px; margin-bottom: 2px; }
   .hero h1 { font-size: 2.1rem; max-width: none; }
@@ -1336,7 +1328,6 @@ div.cp-app { cursor: default; }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .hero-cd .wrap { grid-template-columns: auto auto auto; }
-  .hero-cd .cd-go { grid-column: auto; display: grid; justify-items: center; gap: 10px; }
 }
 @media (max-width: 760px) {
   .hero-crew { top: calc(var(--nav-h) + 10px); bottom: auto; height: 50svh; }
@@ -1363,23 +1354,6 @@ div.cp-app { cursor: default; }
 .full-shots span { position: absolute; left: 0; bottom: 0; right: 0; padding: 34px 14px 10px; background: linear-gradient(0deg, rgba(16,16,16,.88), transparent); font-weight: 600; font-size: var(--t-s); }
 .full-note { margin: 14px 0 0; color: var(--bone-3); font-size: var(--t-s); }
 
-.plates-wrap { margin-top: clamp(36px, 5vw, 64px); }
-.plates-title { margin: 0 0 18px; font-size: clamp(var(--t-xl), 3vw, var(--t-3xl)); font-weight: 900; line-height: 1; text-transform: uppercase; }
-/* A steel plate to a platform, a rivet in each top corner. */
-.plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.plate { position: relative; display: flex; flex-direction: column; align-items: center; padding: 30px 18px 20px; text-align: center; border: 1px solid var(--rule-2); border-top: 3px solid var(--red);
-  background: radial-gradient(ellipse at 50% 0, rgba(214,9,18,.2), transparent 62%), linear-gradient(180deg, #232323, #131313); box-shadow: inset 0 1px 0 rgba(241,237,232,.08); }
-.plate::before, .plate::after { content: ''; position: absolute; top: 10px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8d8a86, #3a3a3a 70%); }
-.plate::before { left: 10px; } .plate::after { right: 10px; }
-.plate-icon { display: grid; place-items: center; height: clamp(76px, 8vw, 108px); margin-bottom: 14px; }
-.plate-icon .plogo { height: clamp(52px, 6vw, 76px); }
-.plate dl { width: 100%; margin: auto 0 0; }
-.plate dl > div { padding: 9px 0; border-top: 1px solid var(--rule); }
-.plate dt { color: var(--bone-3); font-size: var(--t-xs); }
-.plate dd { margin: 0; font-weight: 700; font-size: var(--t-s); }
-.plate dd::first-letter { text-transform: uppercase; }
-.plate .full dd { font: 900 var(--t-l)/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
-
 .full-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: 26px; }
 .full-buy p { flex: 1 1 420px; margin: 0; max-width: 62ch; color: var(--bone-2); }
 
@@ -1404,16 +1378,6 @@ div.cp-app { cursor: default; }
   .full-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .full-shots li:first-child img { aspect-ratio: 16 / 9; }
   .full-shots li:not(:first-child) span { padding: 24px 8px 6px; font-size: var(--t-xs); }
-  .plate { padding: 20px 10px 12px; }
-  .plates { gap: 8px; }
-  .plate { padding: 14px 6px 8px; }
-  .plate::before, .plate::after { top: 6px; width: 5px; height: 5px; }
-  .plate::before { left: 6px; } .plate::after { right: 6px; }
-  .plate-icon { height: 60px; margin-bottom: 8px; }
-  .plate-icon .plogo { height: 42px; }
-  .plate dd { font-size: var(--t-xs); }
-  .plate .full dd { font-size: var(--t-m); }
-  .plate dl > div { padding: 7px 0; }
   .full-buy .btn { width: 100%; }
   .orig-card { grid-template-columns: 1fr; }
   .hero-ctas { flex-wrap: nowrap; gap: 18px; }
@@ -1423,3 +1387,28 @@ div.cp-app { cursor: default; }
 .full-game .sec-head .lede { margin-top: 20px; }
 @media (max-height: 500px) and (orientation: landscape) { .hero-text { max-width: 62ch; } .hero-ctas .btn { min-height: var(--tap); } }
 @media (min-width: 761px) and (max-height: 500px) { .hero-text { max-width: 62ch; } }
+
+/* The homepage's countdown box: the date, the clock, the platforms' logos beside it, the button. */
+.hero-cd .wrap { grid-template-columns: auto auto auto auto; }
+.hero-cd .cd-shops { gap: 24px; padding-left: 36px; border-left: 1px solid var(--rule-2); }
+.hero-cd .plogo { height: 40px; }
+@media (max-width: 1200px) and (min-width: 761px) { .hero-cd .wrap { gap: 10px 20px; } .hero-cd .cd-shops { gap: 14px; padding-left: 20px; } .hero-cd .plogo { height: 28px; } .hero-cd .btn { padding: 0 16px; } }
+@media (max-width: 960px) and (min-width: 761px) { .hero-cd .wrap { gap: 8px 14px; } .hero-cd .cd-shops { gap: 11px; padding-left: 14px; } .hero-cd .plogo { height: 22px; } .hero-cd .cd { --cd: 34px; gap: 6px; } .hero-cd .btn { padding: 0 11px; font-size: var(--t-s); } .hero-cd .cd-words p { font-size: var(--t-xs); } }
+@media (max-width: 760px) {
+  /* The logos and the button share the bottom line. */
+  .hero-cd .wrap { grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; }
+  .hero-cd .cd-words, .hero-cd .cd { grid-column: 1 / -1; }
+  .hero-cd .cd-shops { gap: 14px; padding: 0; border: 0; }
+  .hero-cd .plogo { height: 28px; }
+  .hero-cd .btn { width: 100%; padding: 0 8px; white-space: nowrap; }
+}
+@media (max-width: 360px) { .hero-cd .wrap { gap: 12px; } .hero-cd .cd-shops { gap: 9px; } .hero-cd .plogo { height: 23px; } .hero-cd .btn { font-size: var(--t-m); } }
+.store-cd .cd-shops { gap: 16px; }
+.store-cd .plogo { height: 26px; }
+@media (max-width: 560px) { .store-cd .cd-shops { width: 100%; justify-content: center; gap: 28px; } .store-cd .plogo { height: 22px; } }
+.cd-shops li { flex: none; }
+.plogo { max-width: none; }
+@media (max-width: 1200px) and (min-width: 761px) { .hero-cd .cd-dow { display: none; } .hero-cd .cd-words p { font-size: var(--t-s); } .hero-cd .btn { font-size: var(--t-m); } }
+@media (max-width: 960px) and (min-width: 761px) { .hero-cd .cd-words p { font-size: var(--t-xs); } .hero-cd .btn { font-size: var(--t-s); } }
+@media (max-width: 760px) and (min-width: 361px) { .hero-cd .btn { font-size: 1.15rem; } }
+@media (max-width: 760px) and (min-width: 361px) { .hero-ctas { gap: 14px; } .hero-ctas .btn:first-child { padding: 0 16px; } .hero-ctas .textbtn { white-space: nowrap; font-size: var(--t-s); } }

@@ -518,7 +518,7 @@ test.describe('the red strip goes by whether you have an account and whether you
   const words = async (page: Page) => (await page.locator('a.announce').innerText()).replace(/\s+/g, ' ').trim();
   const saved = (page: Page) => page.addInitScript(() => localStorage.setItem('sfuk.save.v3', '{"version":3}'));
   for (const [name, set, says, to] of [
-    ['a stranger', {}, 'In 3D on PC and console. LOOK', '/game'],
+    ['a stranger', {}, 'Coming to PC and console. MORE', '/game'],
     ['played before accounts, no account', { save: true }, 'Your old game’s still here. SIGN UP', '/signup?next=%2Fplay'],
     ['has an account, logged out, not played', { member: true }, 'Log in and play free. LOG IN', '/login?next=%2Fplay'],
     ['has an account, logged out, played here', { member: true, save: true }, 'Your game’s still here. LOG IN', '/login?next=%2Fplay'],
@@ -548,8 +548,8 @@ test.describe('the red strip goes by whether you have an account and whether you
 test.describe('the message on Your account', () => {
   const ON_SALE = ['game-licence', 'cash-10k', 'cash-50k', 'lives-1', 'lives-5', 'lives-12'];
   for (const size of SIZES) for (const [name, set, heading, buys] of [
-    ['not bought, not played', {}, 'There’s a way round the back', ['game-licence']],
-    ['not bought, played', { played: true }, 'You’ve only seen it from the side', ['game-licence']],
+    ['not bought, not played', {}, 'Brack’s about to get bigger', ['game-licence']],
+    ['not bought, played', { played: true }, 'You’ve only seen half of Brack', ['game-licence']],
     ['owns it, nothing else', { owns: true, wallet: { cash: 0, lives: 0 } }, 'Skint already?', ['cash-50k', 'lives-5']],
     ['owns it, with some put by', { owns: true, wallet: { cash: 55_000, lives: 1 } }, 'Got enough?', ['cash-50k', 'lives-5']],
   ] as [string, Backend, string, string[]][]) test(`${name} (${size.name})`, async ({ page }) => {
@@ -600,6 +600,13 @@ for (const [w, hgt] of [[320, 640], [390, 700], [844, 390], [1000, 760], [1366, 
     const box = (await plates.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(hgt);
     expect(box.x + box.width).toBeLessThanOrEqual(w);
+    // The platforms' logos in the box with it, on every size.
+    for (const logo of await page.locator('.hero-cd .plogo').all()) {
+      const l = (await logo.boundingBox())!;
+      expect(l.x).toBeGreaterThanOrEqual(0);
+      expect(l.x + l.width).toBeLessThanOrEqual(w);
+      expect(l.y + l.height).toBeLessThanOrEqual(hgt);
+    }
     // The button beside "Sign up" too, whole.
     const login = (await page.locator('.hero-ctas .btn').last().boundingBox())!;
     expect(login.x + login.width).toBeLessThanOrEqual(w);
@@ -644,10 +651,10 @@ test('the sign-up pop-up leaves most of a phone screen showing', async ({ page }
 test('the site sells one game: the full one leads, the original has its place', async ({ page }) => {
   await fakeBackend(page);
   await page.goto('/');
-  await expect(page.locator('.hero-ctas .btn')).toHaveText('See it in 3D');
-  await expect(page.locator('#full .plate')).toHaveCount(3);
+  await expect(page.locator('.hero-ctas .btn')).toHaveText('See the game');
+  await expect(page.locator('.hero-cd .plogo')).toHaveCount(3);
   for (const name of ['Steam', 'PlayStation', 'Xbox']) {
-    const logo = page.locator('#full .plate').getByRole('img', { name });
+    const logo = page.locator('.hero-cd').getByRole('img', { name });
     await logo.scrollIntoViewIfNeeded();
     await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth), name).toBeGreaterThan(0);
   }

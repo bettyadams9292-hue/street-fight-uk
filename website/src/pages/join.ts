@@ -16,16 +16,16 @@ interface Pitch { title: string; line: string; play?: boolean }
 
 /** What an account gets you, said for the page you're on (by its section in the menu). */
 const PITCH: Record<string, Pitch> = {
-  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, and it’s the one you’ll be walking into Brack with. You can play the original on it tonight.', play: true },
-  game: { title: 'Get your name down', line: 'A free account keeps everything in one place, and it gets you a say in what we build. The original’s free to play on it while you wait.', play: true },
+  home: { title: 'You’ve read this far', line: 'You may as well come in. Make a free account, play the original tonight and keep your name for the full game.', play: true },
+  game: { title: 'Get your name down', line: 'One free account for the original, the forum and the full game.', play: true },
   town: { title: 'Go and see it', line: 'It looks quiet from up here. Make a free account and find out what it’s like at street level.', play: true },
-  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free, and so’s the original.', play: true },
-  original: { title: 'It costs nothing', line: 'Make a free account and you’re on Tanner Road in a minute. It’s the same account you’ll use for the full game.', play: true },
+  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. Make a free account and pick it up.', play: true },
+  original: { title: 'Tanner Road’s waiting', line: 'Make a free account and start playing. The same account takes you into the full game.', play: true },
   wiki: { title: 'That’s the theory', line: 'Mo’s got a different way of teaching it. Make a free account and go and see him.', play: true },
-  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum. You can play the original on it as well.' },
+  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum.' },
   community: { title: 'Say something', line: 'You can read all of it for nothing. You can answer back for nothing as well, once you’ve got an account.' },
-  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account, tell us what you’d change, and play the original while we’re changing it.' },
-  store: { title: 'Not sure yet?', line: 'Play the original first. It’s the same town and the same people, it’s free, and it’s all on the one account.', play: true },
+  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account and tell us what you’d change.' },
+  store: { title: 'New to Brack?', line: 'Play the original for free first. Anything you buy goes on the same account.', play: true },
 };
 
 export function joinBand(section: string): HTMLElement {
@@ -86,7 +86,7 @@ export function inviteVisitors(): void {
 const GETS: [string, string][] = [
   ['fist', 'The original, free in your browser'],
   ['chat', 'A say on the forum'],
-  ['edit', 'Your oar in on what we build next'],
+  ['edit', 'Your say in the full game'],
 ];
 
 /** The pop-up's messages. The first is for a first visit; after that the rest take turns, in order. Two short lines at most: it has to fit a phone held sideways. */

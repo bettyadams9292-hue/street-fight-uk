@@ -43,16 +43,16 @@ const NAV: [string, string, string][] = [
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'In 3D', town: 'The map', phone: 'Every app', wiki: 'How to play', original: 'Play free', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
+  game: 'PC and console', town: 'The map', phone: 'Every app', wiki: 'How to play', original: 'Play free', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
 };
 
 /** The bar's Features menu: everything about the game itself, under one button. */
 const FEATURES: [string, string, string, string][] = [
-  ['game', 'The Game', '/game', 'In 3D, on PC and console'],
+  ['game', 'The Game', '/game', 'Coming to PC and console'],
   ['town', 'The Town', '/town', 'Brack, and who runs which bit'],
   ['phone', 'The CaliPhone', '/phone', 'Mo’s texted. Have a look'],
   ['wiki', 'GraftWiki', '/wiki', 'How to get by round here'],
-  ['original', 'The Original', '/original', 'Where it started. Play it free'],
+  ['original', 'The Original', '/original', 'Where it began. Free to play'],
 ];
 const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
 
@@ -193,7 +193,7 @@ function footer(): HTMLElement {
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
-        h('p.muted', 'Coming to PC, Xbox and PlayStation. Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
+        h('p.muted', 'Coming to PC, PlayStation and Xbox. Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
       col('The game', [['The Game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['The Original', '/original'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),

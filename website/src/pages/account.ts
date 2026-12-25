@@ -427,7 +427,7 @@ export function accountPage(): Page {
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
         h('h2', 'You own Hard Graft'),
-        h('p', ent.game_access ? `You’re in for early access on ${EARLY_ACCESS.short}, and the full game’s yours when it’s out ${RELEASE}. We’ll have your key ready in time. Until then, the original’s free.` : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        h('p', ent.game_access ? `Early access opens ${EARLY_ACCESS.short}, with the full release in ${RELEASE}. Your key will be ready in time.` : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
         ent.game_access ? clock('.small') : null,
         h('p.muted', `Activated ${ent.activated_at ? fmtDate(ent.activated_at.slice(0, 10)) : ''}${ent.licence_hint ? ` \u00b7 licence ending ${ent.licence_hint}` : ''}`),
         ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the original') : null)
@@ -436,7 +436,7 @@ export function accountPage(): Page {
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the original is free to play.'
           : nudge ? 'Tanner Road’s waiting, and so is everybody on it. Your save stays in the browser you play in.'
-            : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D, early access opens on 15 October 2027. Buy it now and you’re in from the first day.'),
+            : 'Tanner Road’s waiting, and so is everybody on it. Early access to the full game opens on 15 October 2027.'),
         h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the original') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get in early'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });

@@ -67,6 +67,17 @@ How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read
 - Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no made-up urgency (no "only 3 left", no sale that's always ending), no fake was-prices, and say when something isn't in the game yet.
 - Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.
 
+## Announcing the game (Leeko, 25 Dec 2026: "you would never see a professional games studio writing this")
+
+For the full game, early access, dates, platforms and anything on sale, write like a studio's own announcement: confident, short, and finished.
+
+- Say what it is, when, and where. Two sentences is usually enough. Then stop.
+- No chatty asides about our own work: not "we're still putting bits up", "it's grown a bit since", "it'll run without a stutter", "we're not getting rid of it".
+- Prototype pictures carry the industry line: "Early prototype with placeholder assets. Not representative of the final game."
+- Headings are names or statements ("Early access", "Every street has a story"), not riddles ("The whole thing", "Brack from the inside", "First, the doors").
+- Buttons say what happens ("See the game", "What's included"), not "Look round it" or "Suggest something".
+- The dry humour belongs to the town, its people and the bosses, not to the product.
+
 ## Dates (Leeko, 25 Dec 2026)
 
 - Early access for the full game opens at **midday UK time on Friday 15 October 2027**, on **Steam, PlayStation and Xbox**. The full release is **early 2028**: never a month or a day for that one.

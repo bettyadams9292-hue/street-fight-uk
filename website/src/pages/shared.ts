@@ -162,5 +162,5 @@ function stripWords(): { long: string; short: string; go: string; href: string |
     ? { long: 'Your game’s where you left it. Log in and get back to it.', short: 'Your game’s still here.', go: 'Log in', href }
     : { long: 'Your old game’s still in this browser. Make a free account and carry on.', short: 'Your old game’s still here.', go: 'Sign up', href };
   if (wasMember()) return { long: 'Log in and the original’s yours to play, free.', short: 'Log in and play free.', go: 'Log in', href };
-  return { long: 'We’re building Brack in 3D, for PC, Xbox and PlayStation.', short: 'In 3D on PC and console.', go: 'Look', href: '/game' };
+  return { long: 'Hard Graft is coming to PC, PlayStation and Xbox.', short: 'Coming to PC and console.', go: 'More', href: '/game' };
 }
