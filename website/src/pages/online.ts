@@ -3,6 +3,7 @@ import { EARLY_ACCESS, ONLINE_LIVE, RELEASE } from '../config.js';
 import { ONLINE_FEATURES } from '../data/content.js';
 import { fighterImg, streetBg } from '../lib/img.js';
 import { h } from '../lib/dom.js';
+import { rain } from '../lib/painting.js';
 import type { Page } from '../lib/router.js';
 import { clockPanel } from './countdown.js';
 import { entryList, joinButton } from './shared.js';
@@ -10,9 +11,10 @@ import { entryList, joinButton } from './shared.js';
 export function onlinePage(): Page {
   const el = h('div',
     h('section.online-band', { style: { minHeight: '100svh' }, 'aria-labelledby': 'online-h1' },
-      h('div.bg', { style: { backgroundImage: streetBg(2) }, 'aria-hidden': 'true' }),
-      fighterImg(1, '30vw', { class: 'fig b', 'aria-hidden': 'true' }),
-      fighterImg(3, '40vw', { class: 'fig', 'aria-hidden': 'true', loading: 'eager' }),
+      h('div.ob-bg', { 'aria-hidden': 'true' }, h('div.bg', { style: { backgroundImage: streetBg(2) } })),
+      h('div.ob-fig.back', { 'aria-hidden': 'true' }, fighterImg(1, '30vw', { class: 'fig b' })),
+      h('div.ob-fig', { 'aria-hidden': 'true' }, fighterImg(3, '40vw', { class: 'fig', loading: 'eager' })),
+      rain(),
       h('div.wrap', { style: { paddingTop: 'calc(var(--nav-h) + 40px)' } },
         h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'On its way'),
         h('h1', { id: 'online-h1', style: { fontSize: 'clamp(var(--t-3xl), 8vw, 7rem)', fontWeight: 900, textTransform: 'uppercase', maxWidth: '10ch', lineHeight: .88 } }, 'Hard Graft Online'),

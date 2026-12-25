@@ -36,7 +36,7 @@ export function joinBand(section: string): HTMLElement {
     h('div.join-acts',
       h('a.btn.light', { href: signUpHref(next) }, 'Sign up free'),
       h('a.btn', { href: logInHref(next) }, 'Log in')),
-    fighterImg(4, '30vw', { class: 'join-fig', 'aria-hidden': 'true' })));
+    h('div.join-figw', { 'aria-hidden': 'true' }, fighterImg(4, '30vw', { class: 'join-fig' }))));
 }
 
 /** Pages that are already about accounts, the control centre, and Spliffify (an app, with no foot to its page). */

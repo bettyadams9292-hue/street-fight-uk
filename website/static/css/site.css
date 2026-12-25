@@ -295,7 +295,9 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 
 /* ----------------------------------------------------------------------------------- the bosses: cards */
 /* A swiper panel (.town-panel) with the boss a silhouette lit red in front of their street. */
-.boss-panel > img:first-child { z-index: -4; filter: grayscale(.5) brightness(.5) contrast(1.1); }
+.boss-panel .bc-bg { position: absolute; inset: 0; z-index: -4; }
+.boss-panel .bc-lift { position: absolute; inset: 0; z-index: -2; }
+.boss-panel .bc-bg img { z-index: -4; filter: grayscale(.5) brightness(.5) contrast(1.1); }
 .boss-panel::after { content: ''; position: absolute; inset: 0; z-index: -3; background: radial-gradient(ellipse 46% 70% at 74% 52%, rgba(214,9,18,.42), transparent 72%); }
 .boss-panel .bc-fig { left: 74%; right: auto; top: auto; bottom: -4%; width: auto; height: 98%; object-fit: contain; transform: translateX(-50%); filter: brightness(0) drop-shadow(0 0 1px rgba(255,60,60,.9)) drop-shadow(0 0 14px rgba(214,9,18,.55)); }
 .boss-panel .town-cap p { max-width: min(40ch, 46vw); }
@@ -685,7 +687,7 @@ body:not(.has-player) .toasts { bottom: calc(20px + env(safe-area-inset-bottom))
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero-art img { transform: none !important; transition: opacity .2s linear; }
-  .hero-copy > *, #view.enter > * { animation: none; }
+  .hero-copy > *, .hero-cd, #view.enter > * { animation: none !important; }
   .mmenu li a { transform: none; opacity: 1; transition: color .15s; }
   .fullplayer { transform: none; transition: opacity .15s; }
   .lineup img, .news-card img, .news-feature img, .place img, .cover-play .go { transition: none; }
@@ -1556,7 +1558,7 @@ div.cp-app { cursor: default; }
 @media (min-width: 1000px) {
   .acct-split { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: clamp(48px, 7vw, 112px); align-items: stretch; }
   .acct-art { display: block; position: relative; overflow: hidden; isolation: isolate; min-height: 560px; background: var(--ink); }
-  .acct-art > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; z-index: -2; }
+  .acct-art > .pt { z-index: -2; }
   .acct-art::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--ink), rgba(16,16,16,0) 55%); }
   .acct-fig { position: absolute; left: 50%; bottom: 0; height: 90%; width: auto; max-width: none; transform: translateX(-50%); filter: drop-shadow(0 24px 40px rgba(0,0,0,.6)); }
 }

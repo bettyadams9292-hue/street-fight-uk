@@ -57,7 +57,7 @@ export function articlePage(slug: string): Page {
   const box = a.suggest ? suggestBox(a.suggest.heading, a.suggest.intro) : null;
   const el = h('div',
     h('header.page-head',
-      h('div.bg', { style: { backgroundImage: `url("${a.image}")` }, 'aria-hidden': 'true' }),
+      h('div.bg', { 'aria-hidden': 'true' }, h('div.ph-pic', { style: { backgroundImage: `url("${a.image}")` } })),
       h('div.wrap',
         h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, h('a', { href: '/news' }, 'News'), h('span', { 'aria-hidden': 'true' }, '/'), h('span', a.category)),
         h('h1', { style: { fontSize: 'clamp(var(--t-3xl), 7vw, var(--t-5xl))', maxWidth: '16ch' } }, a.title),
