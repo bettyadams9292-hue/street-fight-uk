@@ -53,9 +53,9 @@ function measure(touch: boolean): Report {
     const s = getComputedStyle(e); const b = e.getBoundingClientRect();
     if (b.right > innerWidth + 1 && s.position !== 'fixed' && !clipped(e)) r.wide.push(name(e));
     // A box holding only text whose text is wider or taller than the box, cut off or spilling, unless it's meant to
-    // end in an ellipsis or be clamped to a few lines.
+    // end in an ellipsis or be clamped to a few lines, or is clipped to nothing (words kept for screen readers only).
     const textOnly = e.children.length === 0 && (e.textContent ?? '').trim() !== '' && s.display !== 'inline';
-    const meant = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none';
+    const meant = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none' || (s.position === 'absolute' && s.clip === 'rect(0px, 0px, 0px, 0px)');
     if (textOnly && !meant && e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 2 || (s.overflowY !== 'visible' && e.scrollHeight > e.clientHeight + 3))) r.spill.push(name(e));
   }
   for (const e of document.querySelectorAll('input, select, textarea')) {
@@ -260,6 +260,43 @@ test('the store: every pack has its picture, and a gift can be bought next to th
   await expect(page.locator('.product')).toHaveCount(11);
   for (const img of await page.locator('.bundle-art img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); }
   await expect(page.locator('#gift')).toContainText('Gift it to a friend');
+  // A computer shows everything at once, with no tabs.
+  await expect(page.locator('.product:visible')).toHaveCount(11);
+  await expect(page.locator('.store-tabs')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+for (const size of [{ width: 320, height: 640 }, { width: 390, height: 700 }, { width: 844, height: 390 }]) test(`the store on a phone is three short tabs (${size.width} wide)`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const errors = await open(page, '/store', true);
+  const parts = page.locator('.store-part');
+  await expect(parts).toHaveCount(3);
+  for (const [i, [tab, packs]] of ([['The game', 2], ['Cash', 5], ['Lives', 4]] as [string, number][]).entries()) {
+    const button = page.locator('.store-tabs').getByRole('button', { name: tab });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    for (let j = 0; j < 3; j++) await expect(parts.nth(j)).toBeVisible({ visible: i === j });
+    await expect(page.locator('.product:visible')).toHaveCount(packs);
+    const seen = await page.evaluate(() => {
+      const shown = [...document.querySelectorAll<HTMLElement>('.store-part')].find((p) => p.offsetHeight)!;
+      const box = (e: Element) => e.getBoundingClientRect();
+      const bad: string[] = [];
+      for (const card of shown.querySelectorAll('.product')) {
+        const pick = card.querySelector('.product-pick'), name = card.querySelector('h3')!;
+        if (pick && box(pick).width && box(pick).bottom > box(name).top && box(pick).right > box(name).left) bad.push(`tag over ${name.textContent}`);
+        for (const b of card.querySelectorAll<HTMLElement>('.btn')) if (b.scrollWidth > b.clientWidth || box(b).right > box(card).right) bad.push(`button too wide on ${name.textContent}`);
+      }
+      return { bad, long: box(shown).bottom - box(document.querySelector('.store-tabs')!).top, wide: document.documentElement.scrollWidth > innerWidth };
+    });
+    expect(seen.bad).toEqual([]);
+    expect(seen.wide).toBe(false);
+    expect(seen.long).toBeLessThan(size.height * 1.8);
+  }
+  const more = page.getByRole('button', { name: 'Good to know' });
+  await expect(page.locator('.terms')).toBeHidden();
+  await more.click();
+  await expect(page.locator('.terms')).toBeVisible();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
   expect(errors).toEqual([]);
 });
 
