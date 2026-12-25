@@ -592,6 +592,12 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 
 ## Open questions and next steps
 
+- **Porting the bosses to 3D: Victor Hale becomes Micky W (Leeko, 25 Dec 2026).** When the boss mechanics are ported from this 2D game to the 3D one, the final boss is **Micky W**, not Victor Hale. Don't carry Hale's name across.
+  - Who he is, in Leeko's words: known all over Brack, the hardest man about, and be careful of his dogs. His line on the website is in `BOSSES`, `website/src/data/content.ts`.
+  - Where Hale is in the 2D code: the boss himself (`the_boss` in `src/ai/bosses.ts`: his phases and their lines), his fight and Hale House (`hq` in `src/world/districts.ts`), its tuning (`hq/hale` in `src/world/fightTuning.ts`), the objective (`boss_final` in `src/world/levels.ts`), the map's words (`src/ui/hub.ts`), the lines about him in `src/world/towns.ts` and `src/controllers/WorldEventsController.ts`, and his painted titles (`victor-hale`, `hale-house`).
+  - Ask Leeko before building: how his dogs work in the fight, whether Hale House and Hale Holdings are renamed too, and what happens to the towns east of Hale House, whose bosses come after Hale in the 2D game.
+  - The 2D game keeps Victor Hale unless Leeko says otherwise.
+
 - **Police: still to do (for whoever picks it up next).** Steps 1 and 2 are built (#76, #78, #80); `docs/POLICE_PLAN.md` has the full Status, the numbers and the files. Left:
   1. **Leeko to check the numbers** (all in `progress/record.ts` and `progress/cops.ts`, listed in the plan's Status): bail, court fine, settling up, bung price, how many officers are bent, Kerrigan's share of nights, his prices and his 6% risk, the crew's 25% on top. Bail, court fines and bungs are in `tools/economy/model.ts` (`policeCosts`) and `tests/economy.test.ts` holds them to the targets in `docs/ECONOMY.md` (Police).
   2. **Models** (rows added to `docs/ASSETS_NEEDED.*`, Area "Police"): an officer uniform (hi-vis, stab vest, cap or helmet; officers are code-built in a dark top now); a station front and blue lamp for Market Square no deeper than about 0.4 m (the approved `policeStationFront` is 1.9 m and stands in the walking lanes, see `tests/npc.test.ts`); a cell door that opens; desk sergeants' looks.
