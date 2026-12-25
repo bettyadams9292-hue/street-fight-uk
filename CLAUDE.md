@@ -598,6 +598,13 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 
 ## Open questions and next steps
 
+- **Game keys: needed before early access on 15 October 2027 (Leeko, 25 Dec 2026).** The website promises everybody who buys Hard Graft (£9.99) a key for Steam, PlayStation or Xbox, "in time for early access". Nothing hands them out yet: not the database, the control centre or Your account.
+  - **Who's owed one:** every account with a game licence, however they got it: bought, a gift code, a licence code, or given by an admin. One key each, for the one shop they choose.
+  - **To get first (Leeko):** developer accounts with Steam, PlayStation and Xbox, the game accepted on each, and enough keys from each. Sony and Microsoft approve developers themselves, so start early, and check each one's rules on giving out keys for copies sold on our own site.
+  - **To build:** a private store of keys in the database (never in the repo or in chat; a new migration, visitors can't read it); a way for admins to load them in and see how many are left for each shop; a "choose your shop" step on Your account that gives one key once and shows it again afterwards; an email when they're ready; and what happens to a key when the game's refunded.
+  - **Decide with Leeko:** whether somebody can swap shops after choosing, and whether the early access key carries on into the full release in early 2028 (the site says one price covers both).
+  - **Where the promise is made,** if any of it changes: the Store (`website/src/pages/store.ts`), Your account (`pages/account.ts`), the news article `early-access-october-2027` (`website/src/data/content.ts`) and `website/PRODUCT.md` (Dates).
+
 - **Porting the bosses to 3D: Victor Hale becomes Micky W (Leeko, 25 Dec 2026).** When the boss mechanics are ported from this 2D game to the 3D one, the final boss is **Micky W**, not Victor Hale. Don't carry Hale's name across.
   - Who he is, in Leeko's words: known all over Brack, the hardest man about, and be careful of his dogs. His line on the website is in `BOSSES`, `website/src/data/content.ts`.
   - Where Hale is in the 2D code: the boss himself (`the_boss` in `src/ai/bosses.ts`: his phases and their lines), his fight and Hale House (`hq` in `src/world/districts.ts`), its tuning (`hq/hale` in `src/world/fightTuning.ts`), the objective (`boss_final` in `src/world/levels.ts`), the map's words (`src/ui/hub.ts`), the lines about him in `src/world/towns.ts` and `src/controllers/WorldEventsController.ts`, and his painted titles (`victor-hale`, `hale-house`).
