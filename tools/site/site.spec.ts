@@ -8,6 +8,7 @@
  * control at least 44 px each way. Then a few things a customer does: the menu at phone size, the sign-up form's
  * errors, and a wrong link landing somewhere useful.
  */
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { fakeBackend, THREAD, type Backend } from './fakeSupabase';
 
@@ -674,4 +675,13 @@ test('the original is one press from the menu, and still goes to the game by way
   await page.goto('/original');
   await expect(page.locator('#view video')).toBeAttached();
   await expect(page.locator('#view .play-btn').first()).toHaveAttribute('href', '/signup?next=%2Fplay');
+});
+
+// The local server sends any address to the site; the deployment only sends the ones in vercel.json (/original was a 404 there, 25 Dec 2026).
+test('every page of the site opens by its own address on the deployment', () => {
+  const sources: string[] = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites.map((r: { source: string }) => r.source);
+  const routes = [...readFileSync('website/src/main.ts', 'utf8').matchAll(/^\s*route\('([^']+)'/gm)].map((m) => m[1]).filter((r) => r !== '/');
+  expect(routes.length).toBeGreaterThan(20);
+  const covered = (r: string) => sources.some((s) => s === r || (s.endsWith('/:path*') && r.startsWith(s.slice(0, -6))));
+  expect(routes.filter((r) => !covered(r)), 'missing from vercel.json rewrites').toEqual([]);
 });
