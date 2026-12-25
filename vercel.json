@@ -11,6 +11,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/original",
+      "destination": "/index.html"
+    },
+    {
       "source": "/online",
       "destination": "/index.html"
     },
