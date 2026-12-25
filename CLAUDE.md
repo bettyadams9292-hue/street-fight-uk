@@ -588,6 +588,7 @@ For the friend (and your Claude) picking this up. Everything below is merged int
 - Night skyline (to merge, same branch): Leeko's night painting, darkened, behind every page but Spliffify, Cartoons and /admin, split into the town and the sky behind it (`website/static/img/sky/`), which slide at different speeds as you scroll (`website/src/lib/skyline.ts`, `.sky` in `site.css`); still for reduced motion. Lit windows are capped so words over them read.
 - Pop-up every half hour (to merge, same branch; Leeko): anyone who isn't a member is asked again 30 minutes after the last time, that visit or the next, with nine messages in turn (`INVITES` in `website/src/pages/join.ts`, `ASK_AGAIN` in `website/src/lib/join.ts`).
 - Give a pack (to merge, same branch): on a player's page in the control centre, admins can put any Store pack or the game on an account free (`packSheet` in `website/src/pages/admin.ts`; no migration needed).
+- Phone bar and boss swiper (to merge, branch `site/phone-bar-boss-swiper`): the name and the control centre button no longer run into the menu button on a phone (`tools/site` measures it at seven widths); the bosses are the same swiper as the town's places (`website/src/pages/swiper.ts`, `townSwiper.ts`), with Micky W added last as the final boss (Leeko, 25 Dec: on the website only so far, he isn't in the game yet); the account page's control centre card has its icon; the skyline reaches under Safari's floating bar.
 
 ## Open questions and next steps
 

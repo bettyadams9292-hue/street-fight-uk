@@ -519,9 +519,9 @@ body:has(.cc-page) .footer { display: none; }
 .acct-admin { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; margin: 0 0 20px; padding: 18px 20px; border: 1px solid var(--rule-2);
   border-radius: 4px; background: radial-gradient(120% 200% at 0 0, rgba(241, 237, 232, .07), transparent 60%), #141415; color: var(--bone); text-decoration: none; transition: box-shadow .25s, transform .2s; }
 .acct-admin:hover { border-color: var(--bone-2); transform: translateY(-1px); }
-.acct-admin-mark { width: 46px; height: 42px; background: var(--bone); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.acct-admin-mark { display: grid; place-items: center; color: var(--ink); width: 46px; height: 42px; background: var(--bone); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
 .acct-admin b { display: block; font: 900 1.5rem/1 var(--display); text-transform: uppercase; }
-.acct-admin small { color: var(--bone-2); font-size: var(--t-xs); }
+.acct-admin small { display: block; margin-top: 6px; line-height: 1.45; color: var(--bone-2); font-size: var(--t-xs); }
 .acct-admin-go { font-weight: 700; font-size: var(--t-s); white-space: nowrap; }
 .nav .nav-cc { gap: 8px; }
 @media (max-width: 1400px) { .nav .nav-cc .nav-uname { display: none; } }
