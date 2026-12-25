@@ -128,11 +128,18 @@ export function confirmBox(title: string, text: string, action: string): Promise
   });
 }
 
-/** Features as cards, each with its icon in a lit ring. */
-export function featureGrid(list: Feature[]): HTMLElement {
-  return h('ul.feature-cards', list.map((f) => h('li.feature-card',
-    h('span.fc-icon', { 'aria-hidden': 'true' }, icon(f.icon ?? 'check', 26)),
-    h('h3', f.title),
+/**
+ * The ledger (website/DESIGN.md): what a list belongs to on the left, its ruled entries on the right. How it plays, the
+ * wiki, the phone's apps and the small print are all set this way.
+ */
+export function ledger(side: (Node | null)[], entries: Node, cls = ''): HTMLElement {
+  return h(`div.ledger${cls}`, h('div.lg-side', side), h('div.lg-main', entries));
+}
+
+/** Things to know as ruled entries, each with its icon beside its name. */
+export function entryList(list: Feature[]): HTMLElement {
+  return h('ul.entries', list.map((f) => h('li.entry',
+    h('h3', f.icon ? h('span.en-ic', { 'aria-hidden': 'true' }, icon(f.icon, 22)) : null, f.title),
     h('p', f.body))));
 }
 

@@ -28,13 +28,13 @@ const SHOTS: [string, string, number, number][] = [
 /** The full experience: the homepage's first big section, and The Game's. */
 export function fullGame(): HTMLElement {
   return h('section.sec.full-game', { id: 'full', 'aria-labelledby': 'full-title' }, h('div.wrap',
-    h('div.sec-head', h('div',
+    h('div.full-head', h('div',
       h('span.stamp', 'In development'),
       h('h2.h-sec', { id: 'full-title' }, 'Get in amongst it'),
       h('p.lede', 'This is Brack in 3D. You’re on the pavement with the flats above you, and when you push the door at Weatherspoons you’re stood at the bar.')),
       h('a.btn', { href: TOWN_POST }, 'See a hundred pictures')),
-    h('ul.full-shots', SHOTS.map(([src, caption, width, height]) => h('li', h('img', { src, alt: caption, width, height, loading: 'lazy', decoding: 'async' }), h('span', caption)))),
-    h('p.full-note', 'Early prototype with placeholder assets. Not representative of the final game.'),
+    h('div.full-pics', h('ul.full-shots', SHOTS.map(([src, caption, width, height]) => h('li', h('img', { src, alt: caption, width, height, loading: 'lazy', decoding: 'async' }), h('span', caption)))),
+      h('p.full-note', 'Early prototype with placeholder assets. Not representative of the final game.')),
     h('div.full-buy',
       h('p', `Early access opens ${EARLY_ACCESS.short}, while we’re still building it. The full release in ${RELEASE} is included.`),
       buyLink())));

@@ -56,6 +56,9 @@ const FEATURES: [string, string, string, string][] = [
 ];
 const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
 
+/** A place in the phone's menu. */
+const menuLink = ([id, label, href]: [string, string, string]) => h('li', h('a', { href, 'data-nav': id }, label, MENU_NOTES[id] ? h('small', MENU_NOTES[id]) : null));
+
 function featuresMenu(): HTMLElement {
   const btn = h('button.nav-feat', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'feat-menu' }, 'Features', icon('chevronDown', 16));
   const panel = h('div.feat-menu', { id: 'feat-menu', hidden: true },
@@ -136,7 +139,9 @@ function shell(): HTMLElement {
   const mmenu = h('div.mmenu', { id: 'mmenu', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Menu', hidden: true },
     h('div.mmenu-art', { style: { backgroundImage: streetBg(2) }, 'aria-hidden': 'true' }),
     h('div.mmenu-top', h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })), closeB),
-    h('nav', { 'aria-label': 'Main' }, h('ol', NAV.map(([id, label, href]) => h('li', h('a', { href, 'data-nav': id }, label, MENU_NOTES[id] ? h('small', MENU_NOTES[id]) : null))))),
+    h('nav', { 'aria-label': 'Main' },
+      h('ol.mm-main', NAV.filter(([id]) => IN_FEATURES.has(id)).map(menuLink)),
+      h('ol.mm-more', NAV.filter(([id]) => !IN_FEATURES.has(id)).map(menuLink))),
     menuActs,
   );
 
@@ -166,7 +171,15 @@ function shell(): HTMLElement {
   matchMedia('(min-width: 1160px)').addEventListener('change', (m) => m.matches && setMenu(false));
 
   // Over the home hero the bar is clear; once you scroll it goes solid.
-  const onScroll = () => nav.classList.toggle('solid', scrollY > 40);
+  // Going down the page the red strip slides up behind the bar, so a phone gets the room; back up a little and it's there again.
+  let from = scrollY;
+  const onScroll = () => {
+    const y = Math.max(0, scrollY);
+    nav.classList.toggle('solid', y > 40);
+    if (y < 160) (nav.classList.remove('tucked'), from = y);
+    else if (y > from + 24) (nav.classList.add('tucked'), from = y);
+    else if (y < from - 60) (nav.classList.remove('tucked'), from = y);
+  };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 

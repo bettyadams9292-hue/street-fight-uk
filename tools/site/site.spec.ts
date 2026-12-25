@@ -685,3 +685,19 @@ test('every page of the site opens by its own address on the deployment', () => 
   const covered = (r: string) => sources.some((s) => s === r || (s.endsWith('/:path*') && r.startsWith(s.slice(0, -6))));
   expect(routes.filter((r) => !covered(r)), 'missing from vercel.json rewrites').toEqual([]);
 });
+
+test('the red strip tucks away going down a phone and comes back going up; the menu fits the smallest phone', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hg.site.joinAsked', JSON.stringify({ at: Date.now(), n: 1 })));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, '/game');
+  await expect(page.locator('a.announce')).toBeInViewport();
+  await page.mouse.wheel(0, 900);
+  await expect(page.locator('header.nav')).toHaveClass(/tucked/);
+  await expect(page.locator('a.announce')).toBeHidden();
+  await page.mouse.wheel(0, -200);
+  await expect(page.locator('a.announce')).toBeVisible();
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu.getByRole('link', { name: 'Log in' })).toBeInViewport({ ratio: 1 });
+  expect(await menu.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+});

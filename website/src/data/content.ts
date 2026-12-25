@@ -52,15 +52,17 @@ export interface Feature {
   body: string;
   /** An icon name from lib/dom.ts. */
   icon?: string;
+  /** Which part of The Game's ledger it sits in. */
+  group?: 'fight' | 'money' | 'people';
 }
 
 export const FEATURES: Feature[] = [
-  { title: "Let him miss", icon: "fist", body: "Press the next hit as the last one lands and they run together. Hammer the buttons and you’ll flail, with no guard up and somebody stood in front of you. Block at the last second and he’s the one left open." },
-  { title: "No guns. Plenty of pub chairs", icon: "shield", body: "There are thirty-six weapons in Brack and most of them came out of somebody’s shed. Cricket bat, garden fork, scaffold pole, frying pan. Swing it until it breaks, or throw it at him." },
-  { title: "Nine quid an hour", icon: "coins", body: "That’s what Ray pays behind the bar at Weatherspoons. The casino door pays fifteen, because some nights you’ll earn it. Save up £35,000 and you can stop working for other people and buy The Codfather." },
-  { title: "Every copper has a name", icon: "siren", body: "There are six to a district, and it’s the same six every time. About one in four will take a bung. Offer one to the other three and you’ve been done for bribery as well." },
-  { title: "Friday’s payday", icon: "clock", body: "Brack runs on its own clock, and it doesn’t wait for you. Shops shut at eight, Weatherspoons at midnight. By Friday the High Street’s rammed, and on Saturday there’s a match on." },
-  { title: "They’ll remember", icon: "people", body: "Each district makes up its own mind about you. Get known on the High Street and Ray will let you have the room over the pub. Get hated and your shopping costs more." },
+  { title: "Let him miss", group: "fight", icon: "fist", body: "Press the next hit as the last one lands and they run together. Hammer the buttons and you’ll flail, with no guard up and somebody stood in front of you. Block at the last second and he’s the one left open." },
+  { title: "No guns. Plenty of pub chairs", group: "fight", icon: "shield", body: "There are thirty-six weapons in Brack and most of them came out of somebody’s shed. Cricket bat, garden fork, scaffold pole, frying pan. Swing it until it breaks, or throw it at him." },
+  { title: "Nine quid an hour", group: "money", icon: "coins", body: "That’s what Ray pays behind the bar at Weatherspoons. The casino door pays fifteen, because some nights you’ll earn it. Save up £35,000 and you can stop working for other people and buy The Codfather." },
+  { title: "Every copper has a name", group: "people", icon: "siren", body: "There are six to a district, and it’s the same six every time. About one in four will take a bung. Offer one to the other three and you’ve been done for bribery as well." },
+  { title: "Friday’s payday", group: "money", icon: "clock", body: "Brack runs on its own clock, and it doesn’t wait for you. Shops shut at eight, Weatherspoons at midnight. By Friday the High Street’s rammed, and on Saturday there’s a match on." },
+  { title: "They’ll remember", group: "people", icon: "people", body: "Each district makes up its own mind about you. Get known on the High Street and Ray will let you have the room over the pub. Get hated and your shopping costs more." },
 ];
 
 export interface Boss {
