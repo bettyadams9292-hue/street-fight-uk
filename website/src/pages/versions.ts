@@ -35,7 +35,7 @@ export function fullGame(disposers: (() => void)[]): HTMLElement {
       h('span.stamp', 'In development'),
       h('h2.h-sec', { id: 'full-title' }, 'Get in amongst it'),
       h('p.lede', 'This is Brack in 3D. You’re on the pavement with the flats above you, and when you push the door at Weatherspoons you’re stood at the bar.')),
-      h('a.btn', { href: TOWN_POST }, 'See a hundred pictures')),
+      h('a.btn', { href: TOWN_POST }, 'See more of Brack')),
     h('div.full-pics', reel(SHOTS, disposers),
       h('p.full-note', 'Early prototype with placeholder assets. Not representative of the final game.')),
     h('div.full-buy',
