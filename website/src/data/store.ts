@@ -32,16 +32,16 @@ export const GAME_LICENCE = { id: 'game-licence', name: 'Hard Graft', pricePence
 export const GAME_GIFT = { id: 'game-gift', name: 'Hard Graft for a friend', pricePence: GAME_LICENCE.pricePence };
 
 export const PRODUCTS: Product[] = [
-  { id: 'cash-10k', kind: 'cash', name: 'Pocket money', amount: 10_000, pricePence: 99, note: 'A bit of breathing room.' },
-  { id: 'cash-25k', kind: 'cash', name: 'A few quid', amount: 25_000, pricePence: 199, note: 'Some decent clothes and change for the pub.' },
-  { id: 'cash-50k', kind: 'cash', name: 'A good week', amount: 50_000, pricePence: 399, note: 'Kit, a cab or two and the rent.', bonus: 5_000 },
-  { id: 'cash-100k', kind: 'cash', name: 'Cash in hand', amount: 100_000, pricePence: 699, note: 'Enough for a lease on a business.', bonus: 15_000, highlight: true },
-  { id: 'cash-250k', kind: 'cash', name: 'The big earner', amount: 250_000, pricePence: 1499, note: 'A few leases, and somebody else behind the till.', bonus: 50_000 },
+  { id: 'cash-10k', kind: 'cash', name: 'Head start', amount: 10_000, pricePence: 99, note: 'Everybody else turns up in Brack skint. Turn up with ten grand.' },
+  { id: 'cash-25k', kind: 'cash', name: 'Launderette money', amount: 25_000, pricePence: 199, note: 'Suds Up on Hollins is \u00a318,000. That\u2019s your first business, and change for a decent coat.' },
+  { id: 'cash-50k', kind: 'cash', name: 'Chippy money', amount: 50_000, pricePence: 399, note: 'The Codfather is \u00a335,000. Buy it, then spend the rest looking like you own a chippy.', bonus: 5_000 },
+  { id: 'cash-100k', kind: 'cash', name: 'High Street money', amount: 100_000, pricePence: 699, note: 'The chippy and the tanning salon come to \u00a380,000. Two tills filling up while you\u2019re out fighting.', bonus: 15_000, highlight: true },
+  { id: 'cash-250k', kind: 'cash', name: 'Own the lot', amount: 250_000, pricePence: 1499, note: 'All five businesses in Brack cost \u00a3196,000. Buy every one and you\u2019ve still got six figures.', bonus: 50_000 },
 
-  { id: 'lives-1', kind: 'lives', name: 'One more go', amount: 1, pricePence: 49, note: 'Back on your feet once.' },
-  { id: 'lives-3', kind: 'lives', name: 'Three lives', amount: 3, pricePence: 129, note: 'Room for a couple of mistakes.' },
-  { id: 'lives-5', kind: 'lives', name: 'Five lives', amount: 5, pricePence: 199, note: 'For a hard run at a boss.', highlight: true },
-  { id: 'lives-12', kind: 'lives', name: 'Twelve lives', amount: 12, pricePence: 399, note: 'A full night out on the Neon Mile.' },
+  { id: 'lives-1', kind: 'lives', name: 'One more go', amount: 1, pricePence: 49, note: 'He had one punch left in him. So did you. Get up and prove it.' },
+  { id: 'lives-3', kind: 'lives', name: 'Best of three', amount: 3, pricePence: 129, note: 'Lose the first, work out what he\u2019s doing, then go back and do him.' },
+  { id: 'lives-5', kind: 'lives', name: 'Boss fight', amount: 5, pricePence: 199, note: 'Big Dunc has flattened better than you. Take five goes at him.', highlight: true },
+  { id: 'lives-12', kind: 'lives', name: 'Big night out', amount: 12, pricePence: 399, note: 'Start at one end of the Neon Mile and pick a fight with all of it.' },
 ];
 
 /** Off sale (25 Dec 2026), kept so an old purchase still reads properly on Your account. */

@@ -61,4 +61,5 @@ How the site talks (rewritten in this voice on 20 Dec 2026). Every new line of c
 - Straight about what isn't finished: "It isn't playable yet", "We're still building it". "Coming soon" only as a stamp label.
 - Headings are short statements or plain names ("The town", "How it plays", "Online is next").
 - The 3D game (Leeko, 22 Dec 2026): what's shown is an early prototype with placeholder assets; the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Say that plainly, player to player, and never list what we're working on next: that's internal.
+- Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no countdowns, no fake was-prices, and say when something isn't in the game yet.
 - Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.

@@ -427,7 +427,7 @@ export function accountPage(): Page {
         h('h2', 'Play the 2D game free'),
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
-          : 'This account can play the 2D game, free. A licence puts the 3D game and online play on this account, ready for the day they launch.'),
+          : 'It\u2019s all there and it\u2019s yours to play now. When you want to walk round the same town in 3D and fight real people in it, get 3D and Online. It\u2019ll be on this account the day it lands.'),
         h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });

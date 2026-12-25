@@ -6,13 +6,15 @@
 -- (website/src/data/store.ts). Safe to run twice.
 
 insert into public.products (id, kind, name, price_pence, cash_amount, lives_amount, needs_account, active, sort) values
-  ('cash-25k', 'cash', 'A few quid', 199, 25000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 11),
-  ('cash-100k', 'cash', 'Cash in hand', 699, 115000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 13),
-  ('cash-250k', 'cash', 'The big earner', 1499, 300000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 14),
-  ('lives-3', 'lives', 'Three lives', 129, 0, 3, true, coalesce((select active from public.products where id = 'lives-1'), false), 21)
+  ('cash-25k', 'cash', 'Launderette money', 199, 25000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 11),
+  ('cash-100k', 'cash', 'High Street money', 699, 115000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 13),
+  ('cash-250k', 'cash', 'Own the lot', 1499, 300000, 0, true, coalesce((select active from public.products where id = 'cash-10k'), false), 14),
+  ('lives-3', 'lives', 'Best of three', 129, 0, 3, true, coalesce((select active from public.products where id = 'lives-1'), false), 21)
 on conflict (id) do nothing;
 
-update public.products set sort = 12 where id = 'cash-50k';
-update public.products set sort = 22 where id = 'lives-5';
-update public.products set sort = 23 where id = 'lives-12';
+-- The names on the Store page.
+update public.products set name = 'Head start' where id = 'cash-10k';
+update public.products set name = 'Chippy money', sort = 12 where id = 'cash-50k';
+update public.products set name = 'Boss fight', sort = 22 where id = 'lives-5';
+update public.products set name = 'Big night out', sort = 23 where id = 'lives-12';
 update public.products set active = false, sort = 90, updated_at = now() where id in ('cash-150k', 'cash-500k');
