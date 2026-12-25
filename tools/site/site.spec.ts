@@ -151,6 +151,43 @@ for (const size of SIZES) {
   });
 }
 
+for (const size of SIZES) test(`the control centre gives a Store pack, free (${size.name})`, async ({ page }) => {
+  await page.setViewportSize({ width: size.width, height: size.height });
+  const sent: { fn: string; args: Record<string, unknown> }[] = [];
+  const id = '99999999-9999-4999-8999-999999999999';
+  await open(page, '/admin', true, true);
+  await page.route(/\/rest\/v1\/rpc\/admin_(user_detail|adjust_wallet|issue_licence)/, (route) => {
+    const fn = new URL(route.request().url()).pathname.split('/').pop()!;
+    if (fn !== 'admin_user_detail') sent.push({ fn, args: route.request().postDataJSON() });
+    const body = fn === 'admin_user_detail'
+      ? { profile: { id, username: 'BevO', status: 'active', status_reason: null, created_at: '2026-12-02T10:00:00Z', last_login_at: null }, email: 'bev@example.com', email_verified: true, roles: [], wallet: { cash: 1000, lives: 2 }, licence: null, transactions: [], orders: [], promos: [], audit: [] }
+      : { ok: true };
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  });
+  await page.goto(`/admin/players/${id}`);
+  const sheet = page.locator('dialog.cc-sheet');
+  const give = sheet.locator('button[type="submit"]');
+  await page.getByRole('button', { name: /Give a pack/ }).click();
+  await expect(sheet.locator('.cc-pack')).toHaveCount(10);
+  await expect(give).toBeDisabled();
+  await sheet.locator('.cc-pack', { hasText: 'High Street money' }).click();
+  await expect(sheet.locator('.cc-preview')).toContainText('\u00a3116,000');
+  await expect(give, 'a reason is needed').toBeDisabled();
+  await sheet.getByRole('button', { name: 'Competition prize' }).click();
+  expect(await sheet.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(1);
+  if (process.env.SITE_SHOTS) await page.screenshot({ path: `${process.env.SITE_SHOTS}/pack-${size.name}.png` });
+  await give.click();
+  await expect(sheet).toHaveCount(0);
+  expect(sent[0].fn).toBe('admin_adjust_wallet');
+  expect(sent[0].args).toMatchObject({ p_user: id, p_currency: 'cash', p_amount: 115_000, reason: 'High Street money pack: Competition prize' });
+  await page.getByRole('button', { name: /Give a pack/ }).click();
+  await sheet.locator('.cc-pack', { hasText: 'The game' }).click();
+  await sheet.getByRole('button', { name: 'Giveaway' }).click();
+  await give.click();
+  await expect(sheet).toHaveCount(0);
+  expect(sent[1]).toMatchObject({ fn: 'admin_issue_licence', args: { p_user: id, p_source: 'complimentary', reason: 'Giveaway' } });
+});
+
 test.describe('customer paths', () => {
   test('a member posts a suggestion under the 3D article and sees it listed', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
@@ -229,6 +266,9 @@ test('the store: every pack has its picture, and a gift can be bought next to th
 for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and names move it, one place at a time`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   const errors = await open(page, path);
+  // A first visit brings up the sign-up pop-up, which covers the page until it's closed.
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.locator('dialog.invite').getByRole('button', { name: 'Not now' }).click({ timeout: 20_000 });
   const town = page.locator('.town-swipe');
   const pressed = town.locator('.town-tab[aria-pressed="true"]');
   await expect(pressed).toHaveText('Tanner Road Estate');
@@ -241,7 +281,26 @@ for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and 
   await page.waitForTimeout(700);
   await expect(pressed).toHaveText('The Neon Mile');
   await expect(town.getByRole('button', { name: 'Next place' })).toBeDisabled();
-  expect(errors()).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the skyline slides one way as you scroll down, settles, and stays off the music and cartoons', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = await open(page, '/wiki');
+  const moves = await page.evaluate(async () => {
+    const row = document.querySelector('.sky-layer.town')!, xs: number[] = [];
+    for (let i = 0; i < 150; i++) {
+      if (i < 40) scrollTo({ top: i * 14, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      xs.push(new DOMMatrix(getComputedStyle(row).transform).m41);
+    }
+    return xs.slice(1).map((v, i) => v - xs[i]);
+  });
+  expect(moves.filter((d) => d > 0.01)).toEqual([]);
+  expect(Math.min(...moves)).toBeLessThan(-0.2);
+  expect(Math.abs(moves.at(-1)!)).toBeLessThan(0.05);
+  for (const path of ['/music', '/cartoons']) { await page.goto(path); await expect(page.locator('.sky')).toBeHidden(); }
+  expect(errors).toEqual([]);
 });
 
 test('the 3D town scroller: arrows, jumping to a group, and every picture is there', async ({ page }) => {
@@ -290,7 +349,42 @@ test.describe('asking for an account', () => {
     });
   }
 
-  test('closed once, the pop-up stays away; anyone who has had an account never gets it', async ({ page }) => {
+  test('not a member: the pop-up is back every half hour and on the next visit, never with the same words twice running', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = await open(page, '/news');
+    const pop = page.locator('dialog.invite');
+    const ago = (minutes: number) => page.evaluate((m) => {
+      const a = JSON.parse(localStorage.getItem('hg.site.joinAsked')!);
+      localStorage.setItem('hg.site.joinAsked', JSON.stringify({ ...a, at: Date.now() - m * 60_000 }));
+    }, minutes);
+    const titles: string[] = [];
+    const read = async () => {
+      await expect(pop).toBeVisible({ timeout: 15_000 });
+      titles.push((await pop.locator('h2').textContent())!);
+      for (const size of SIZES) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        expect(await pop.evaluate((d) => d.scrollHeight - d.clientHeight), `${titles.at(-1)} (${size.name})`).toBeLessThanOrEqual(1);
+      }
+      await pop.getByRole('button', { name: 'Not now' }).click();
+      await expect(pop).toHaveCount(0);
+    };
+    await read();
+    await ago(29);
+    await page.waitForTimeout(2500);
+    await expect(pop, 'not before the half hour').toHaveCount(0);
+    // Still here half an hour on: the same page asks again.
+    for (let i = 0; i < 8; i++) { await ago(31); await read(); }
+    // Gone, and back a day later.
+    await ago(24 * 60);
+    await page.reload();
+    await read();
+    expect(titles[0]).toBe('First time in Brack?');
+    expect(new Set(titles.slice(0, 9)).size, 'nine different messages').toBe(9);
+    expect(titles[9]).toBe(titles[1]);
+    expect(errors).toEqual([]);
+  });
+
+  test('closed, the pop-up leaves them be for now; anyone who has had an account never gets it', async ({ page }) => {
     await open(page, '/news');
     await expect(page.locator('dialog.invite')).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press('Escape');

@@ -10,6 +10,8 @@
 import { AuthError, currentUser, explain, ready, rpc, select } from '../lib/auth.js';
 import { h, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
+import { GAME_LICENCE, PRODUCTS, gbp as pounds } from '../data/store.js';
+import { bundleArt } from './storeArt.js';
 
 export type Section = 'home' | 'traffic' | 'players' | 'licences' | 'promos' | 'store' | 'forum' | 'audit';
 
@@ -421,7 +423,7 @@ async function homeView(): Promise<HTMLElement> {
       gauge('Suspended', o.suspended, n, o.suspended ? 'Locked out of the game and forum' : 'Nobody is suspended', o.suspended ? 'warn' : 'dim')),
     h('div.cc-grid',
       tile({ icon: 'traffic', title: 'Traffic', text: 'Who\u2019s on now, how busy it\u2019s been and where people come from.', href: '/admin/traffic', stat: traffic ? n(traffic.now.site + traffic.now.game) : undefined, badge: traffic ? 'on now' : undefined }),
-      tile({ icon: 'players', title: 'Players', text: 'Find anyone, give or take cash and lives, suspend, change roles.', href: '/admin/players', stat: n(o.users) }),
+      tile({ icon: 'players', title: 'Players', text: 'Find anyone, give them a pack, cash or lives, suspend, change roles.', href: '/admin/players', stat: n(o.users) }),
       tile({ icon: 'licence', title: 'Licences', text: 'Give someone the game, make codes to hand out, take one back.', href: '/admin/licences', stat: n(o.licences_available), badge: 'ready' }),
       tile({ icon: 'promo', title: 'Promo codes', text: 'Make codes that give cash, lives, a discount or an unlock.', href: '/admin/promos', stat: n(promos.filter((p) => p.active).length), badge: 'live' }),
       tile({ icon: 'store', title: 'Store', text: o.payments_enabled ? 'Orders, payments and refunds.' : 'Payments are switched off. See what\u2019s needed to open.', href: '/admin/store', tone: o.payments_enabled ? undefined : 'warn' }),
@@ -692,6 +694,7 @@ async function playerView(id: string, refresh: () => void): Promise<[Node, strin
       h('div', ico('licence', 20), h('b', owns ? 'Owned' : 'Free'), h('small', owns ? `Licence \u2026${d.licence!.hint}` : 'No licence'))));
 
   const acts = h('div.cc-grid.acts',
+    tile({ icon: 'gift', title: 'Give a pack', text: 'Anything from the Store, on us.', tone: 'ok', onClick: () => packSheet(ctx, owns) }),
     tile({ icon: 'cash', title: 'Give or take cash', text: `They have ${gbp(cash)}.`, onClick: () => walletSheet(ctx, 'cash') }),
     tile({ icon: 'lives', title: 'Give or take lives', text: `They have ${lives(lv)}.`, onClick: () => walletSheet(ctx, 'lives') }),
     owns
@@ -768,6 +771,56 @@ function walletSheet(c: PlayerCtx, currency: 'cash' | 'lives'): void {
         const n = amount.value * (dir === 'give' ? 1 : -1);
         await rpc('admin_adjust_wallet', { p_user: c.id, p_currency: currency, p_amount: n, reason: reason.value, p_key: key });
         toast(dir === 'give' ? `Gave ${c.name} ${money(currency, amount.value)}.` : `Took ${money(currency, amount.value)} from ${c.name}.`);
+        c.refresh();
+      },
+    };
+  });
+}
+
+/**
+ * A Store pack, free: the same cash or lives (the extra included) a buyer gets, or the game itself. The pack's name goes
+ * in the reason, so the player's history and the audit log say which it was. No order is made: nothing was bought.
+ */
+function packSheet(c: PlayerCtx, owns: boolean): void {
+  sheet({ icon: 'gift', title: `Give ${c.name} a pack`, sub: 'Straight from the Store, free. It\u2019s on their account as soon as you press the button.' }, ({ setLabel, setReady }) => {
+    const game = { id: GAME_LICENCE.id, name: 'The game', what: owns ? 'They already own it' : 'Hard Graft 3D and Online', price: GAME_LICENCE.pricePence, kind: 'game' as const, total: 0 };
+    const packs = [game, ...PRODUCTS.map((p) => {
+      const total = p.amount + (p.bonus ?? 0);
+      return { id: p.id, name: p.name, what: `${money(p.kind, total)}${p.bonus ? ' with the extra' : ''}`, price: p.pricePence as number | null, kind: p.kind, total };
+    })];
+    let picked: (typeof packs)[number] | null = null;
+    const after = h('div.cc-preview', { hidden: true });
+    const reason = reasonField(['Competition prize', 'Giveaway', 'Sorry for a bug', 'Thank-you gift', 'Content creator']);
+    const update = () => {
+      after.hidden = !picked || picked.kind === 'game';
+      if (picked && picked.kind !== 'game') {
+        const have = picked.kind === 'cash' ? c.cash : c.lives;
+        after.replaceChildren(h('span', h('small', 'Now'), h('b', money(picked.kind, have))), ico('chevron', 20), h('span.ok', h('small', 'After'), h('b', money(picked.kind, have + picked.total))));
+      }
+      setLabel(picked ? `Give ${c.name} ${picked.kind === 'game' ? 'the game' : picked.name}` : 'Give the pack');
+      setReady(!!picked && reason.value.length >= 3, !picked ? 'Pick a pack.' : reason.value && reason.value.length < 3 ? 'A few more words in the reason, please.' : '');
+    };
+    const list = h('fieldset.cc-packs', h('legend', 'Which one?'), packs.map((p) => {
+      const input = h('input', { type: 'radio', name: 'cc-pack', value: p.id, disabled: p.kind === 'game' && owns }) as HTMLInputElement;
+      input.addEventListener('change', () => { picked = p; update(); });
+      return h('label.cc-pack', input, bundleArt(p.id), h('b', p.name), h('small', p.what), p.price != null ? h('small.dim', `${pounds(p.price)} in the Store`) : null);
+    }));
+    reason.input.addEventListener('input', update);
+    queueMicrotask(update);
+    // A second press after a dropped connection can't give the same pack twice.
+    const key = `admin:pack:${crypto.randomUUID()}`;
+    return {
+      label: '',
+      body: [list, after, reason.el, h('p.cc-note', 'It shows on their account and in the audit log with your name and the pack\u2019s.')],
+      run: async () => {
+        const p = picked!;
+        if (p.kind === 'game') {
+          const r = await rpc<{ ok: boolean; error?: string }>('admin_issue_licence', { p_user: c.id, p_source: 'complimentary', reason: reason.value });
+          if (!r.ok) throw new Error(r.error === 'already_owned' ? `${c.name} already owns the game.` : 'The licence couldn\u2019t be made.');
+        } else {
+          await rpc('admin_adjust_wallet', { p_user: c.id, p_currency: p.kind, p_amount: p.total, reason: `${p.name} pack: ${reason.value}`, p_key: `${key}:${p.id}` });
+        }
+        toast(p.kind === 'game' ? `${c.name} now owns the game.` : `Gave ${c.name} ${p.name}: ${money(p.kind, p.total)}.`);
         c.refresh();
       },
     };

@@ -267,8 +267,20 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 .town-tab:hover { color: var(--bone); }
 .town-tab[aria-pressed='true'] { color: var(--bone); border-color: var(--red); }
 .town-tab:focus-visible { outline-offset: -4px; }
-.town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); background: var(--ink); }
+.town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); }
 @media (max-width: 640px) { .town-panel { flex-basis: 88%; } .town-panel img { object-position: 28% 50%; } }
+
+/* ------------------------------------------------------------------------------------- the night skyline */
+/* Behind everything, fixed to the bottom of the screen (lib/skyline.ts slides the layers). The painting is wider than
+   the screen, so there's somewhere to slide to; its top fades into the page's own black. */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: linear-gradient(var(--ink), #010101 20vh); }
+.no-sky .sky { display: none; }
+.sky-layer { --h: max(70vw, 78vh); position: absolute; left: 0; bottom: 0; height: var(--h); width: calc(var(--h) * 1.7768); background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.sky-layer.back { background-image: url('/img/sky/sky.webp'); }
+.sky-layer.town { background-image: url('/img/sky/town.webp'); }
+
+/* The top pictures melt into the sky instead of ending on a line. */
+.hero-art, .hero::before, .page-head > .bg, .page-head::before { -webkit-mask-image: linear-gradient(#000 calc(100% - clamp(120px, 24vh, 220px)), transparent); mask-image: linear-gradient(#000 calc(100% - clamp(120px, 24vh, 220px)), transparent); }
 
 /* --------------------------------------------------------------------------------------- the fighters */
 .crew-sec { overflow: hidden; }

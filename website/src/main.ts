@@ -1,4 +1,5 @@
 /** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
+import { skyline } from './lib/skyline.js';
 import { h, icon, toast } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
 import { go, onNavigate, route, startRouter } from './lib/router.js';
@@ -19,7 +20,7 @@ import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
-import { inviteFirstTimers, siteBand } from './pages/join.js';
+import { inviteVisitors, siteBand } from './pages/join.js';
 import { announceBar, joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
@@ -166,6 +167,7 @@ function shell(): HTMLElement {
   onNavigate((_, current) => {
     document.body.classList.toggle('on-home', current === 'home');
     document.body.classList.toggle('in-sp', current === 'music');
+    document.body.classList.toggle('no-sky', current === 'music' || current === 'cartoons' || current === 'admin');
     document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => {
       if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -199,6 +201,7 @@ function footer(): HTMLElement {
 function boot(): void {
   const app = document.getElementById('app')!;
   const view = document.getElementById('view')!;
+  document.body.prepend(skyline());
   app.prepend(shell());
   app.append(siteBand(), footer());
   const playerHost = h('div');
@@ -255,7 +258,7 @@ function boot(): void {
   if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
   else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
   countTraffic();
-  inviteFirstTimers();
+  inviteVisitors();
   startRouter(view, notFoundPage);
 }
 

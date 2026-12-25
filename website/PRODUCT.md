@@ -19,7 +19,7 @@ Before launch (confirmed by Leeko, 19 Dec 2026), every kind of visitor arrives:
 
 The official home of Hard Graft, a street-fighting game set in a British town, made by Cali Labs. It lets visitors discover the game, stream its original music (Spliffify), follow development news, talk in the community, and later buy in-game cash and lives.
 
-**Primary action:** join the Community. Every page should lead a first-time visitor towards making a free account (Leeko, 25 Dec 2026): a pop-up on the first visit, a red band at the foot of each page, and Play going by way of Sign up.
+**Primary action:** join the Community. Every page should lead a first-time visitor towards making a free account (Leeko, 25 Dec 2026): a pop-up on the first visit and every 30 minutes after until they join (a different message each time), a red band at the foot of each page, and Play going by way of Sign up.
 
 ## Positioning
 
