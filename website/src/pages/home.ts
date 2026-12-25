@@ -1,8 +1,8 @@
 /**
- * The homepage. Cinematic and image-led: the reveal, a few words, the town as stacked full-screen panels, the
+ * The homepage. Cinematic and image-led: the reveal, a few words, the town in a swiper, the
  * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join.
  */
-import { ARTICLES, BOSSES, FEATURES, PLACES } from '../data/content.js';
+import { ARTICLES, BOSSES, FEATURES } from '../data/content.js';
 import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
 import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
@@ -10,6 +10,7 @@ import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
 import { PLAY_URL } from '../config.js';
 import { logInHref, signUpHref } from '../lib/join.js';
+import { townSwiper } from './townSwiper.js';
 import { joinBand } from './join.js';
 import { bossGrid, featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
 
@@ -69,16 +70,14 @@ function intro(): HTMLElement {
   ));
 }
 
-/** The town: each district a full-width picture with its name. */
+/** The town: a swiper of its places. */
 function town(): HTMLElement {
   return h('section.town', { id: 'town', 'aria-labelledby': 'town-title' },
     h('div.town-intro', h('div.wrap.sec-head', { style: { marginBottom: 0 } },
       h('div', h('h2.h-sec', { id: 'town-title' }, 'Welcome to Brack'),
         h('p.lede', { style: { marginTop: '20px' } }, 'Get out there and learn the streets. You’ll soon know which ones not to walk down at night, and why you’ll end up doing it anyway.')),
       h('a.btn', { href: '/town' }, icon('mapPin', 18), 'Unfold the map'))),
-    PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } },
-      streetImg(p.art, ''),
-      h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
+    townSwiper(),
   );
 }
 

@@ -250,14 +250,25 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 
 /* ------------------------------------------------------------- the town: stacked panels (signature) */
 .town { position: relative; }
-.town-panel { position: relative; height: min(86svh, 860px); min-height: 460px; overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
+.town-track { position: relative; display: flex; gap: clamp(10px, 1.2vw, 18px); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 var(--gut); scroll-padding: 0 var(--gut); }
+.town-track::-webkit-scrollbar { display: none; }
+.town-track:focus-visible { outline-offset: -4px; }
+.town-panel { flex: 0 0 90%; margin: 0; scroll-snap-align: start; position: relative; height: clamp(270px, 66svh, 640px); overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
+.town-panel:not(.on) { cursor: pointer; }
 .town-panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.town-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(16,16,16,.92) 0%, rgba(16,16,16,.35) 40%, rgba(16,16,16,0) 70%), linear-gradient(180deg, rgba(16,16,16,.55), rgba(16,16,16,0) 22%); }
-.town-cap { padding-bottom: clamp(40px, 9vh, 110px); }
-.town-cap h3 { font-size: clamp(var(--t-4xl), 9vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; max-width: 12ch; }
-.town-cap p { margin: 16px 0 0; font-size: var(--t-l); color: var(--bone); max-width: 40ch; }
+.town-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(16,16,16,.92) 0%, rgba(16,16,16,.35) 45%, rgba(16,16,16,0) 75%); }
+.town-cap { padding: clamp(20px, 3.4vw, 48px); }
+.town-cap h3 { font-size: clamp(var(--t-3xl), 7vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; max-width: 14ch; }
+.town-cap p { margin: 14px 0 0; font-size: var(--t-l); color: var(--bone); max-width: 40ch; }
+.town-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 10px; }
+.town-tabs { position: relative; display: flex; gap: clamp(18px, 2.4vw, 34px); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.town-tabs::-webkit-scrollbar { display: none; }
+.town-tab { flex: none; min-height: var(--tap); padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--bone-2); font: inherit; font-weight: 600; font-size: var(--t-s); cursor: pointer; }
+.town-tab:hover { color: var(--bone); }
+.town-tab[aria-pressed='true'] { color: var(--bone); border-color: var(--red); }
+.town-tab:focus-visible { outline-offset: -4px; }
 .town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); background: var(--ink); }
-@media (max-width: 640px) { .town-panel img { object-position: 28% 50%; } }
+@media (max-width: 640px) { .town-panel { flex-basis: 88%; } .town-panel img { object-position: 28% 50%; } }
 
 /* --------------------------------------------------------------------------------------- the fighters */
 .crew-sec { overflow: hidden; }

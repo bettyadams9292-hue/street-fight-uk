@@ -1,8 +1,9 @@
 /** The Game: what Hard Graft is, where it's set and how it plays. Image-led, few words. */
-import { BOSSES, FEATURES, PLACES, type Feature } from '../data/content.js';
+import { BOSSES, FEATURES, type Feature } from '../data/content.js';
 import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
-import { fighterImg, streetImg } from '../lib/img.js';
+import { fighterImg } from '../lib/img.js';
+import { townSwiper } from './townSwiper.js';
 import type { Page } from '../lib/router.js';
 import { bossGrid, featureGrid, joinButton, nowAndNext, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
 
@@ -29,7 +30,7 @@ export function gamePage(): Page {
     )),
     h('section.sec', { 'aria-labelledby': 'trailer-title', style: { paddingTop: 0 } }, h('div.wrap', h('h2.sr', { id: 'trailer-title' }, 'Trailer'), trailerBlock())),
     nowAndNext(),
-    PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } }, streetImg(p.art, ''), h('figcaption.wrap.town-cap', h('h3', p.name), h('p', p.line)))),
+    h('section.town', { 'aria-label': 'Places in Brack' }, townSwiper()),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'What you’re in for'),
       featureGrid(FEATURES.concat(SYSTEMS)),

@@ -226,6 +226,24 @@ test('the store: every pack has its picture, and a gift can be bought next to th
   expect(errors).toEqual([]);
 });
 
+for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and names move it, one place at a time`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = await open(page, path);
+  const town = page.locator('.town-swipe');
+  const pressed = town.locator('.town-tab[aria-pressed="true"]');
+  await expect(pressed).toHaveText('Tanner Road Estate');
+  await expect(town.getByRole('button', { name: 'Previous place' })).toBeDisabled();
+  await town.getByRole('button', { name: 'Next place' }).click();
+  await expect(pressed).toHaveText('The Back Alleys');
+  await expect(town.locator('.town-panel').nth(1)).toBeInViewport({ ratio: 0.8 });
+  await town.getByRole('button', { name: 'The Neon Mile' }).click();
+  await expect(town.locator('.town-panel').nth(3)).toBeInViewport({ ratio: 0.8 });
+  await page.waitForTimeout(700);
+  await expect(pressed).toHaveText('The Neon Mile');
+  await expect(town.getByRole('button', { name: 'Next place' })).toBeDisabled();
+  expect(errors()).toEqual([]);
+});
+
 test('the 3D town scroller: arrows, jumping to a group, and every picture is there', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   const errors = await open(page, '/news/a-walk-round-the-3d-town');
