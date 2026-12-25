@@ -16,9 +16,9 @@ import { giftCode, myGifts } from './gifts.js';
 import { bundleArt } from './storeArt.js';
 
 /** The same thing said twice: in full, and short enough for a phone. */
-const words = (full: string, phone: string) => [h('span.off-phone', full), h('span.on-phone', phone)];
+export const words = (full: string, phone: string) => [h('span.off-phone', full), h('span.on-phone', phone)];
 /** "Buy for £1.99", or just the price on a phone's small tile. */
-const priced = (verb: string, pence: number) => [h('span.off-phone', `${verb} `), gbp(pence)];
+export const priced = (verb: string, pence: number) => [h('span.off-phone', `${verb} `), gbp(pence)];
 
 const CLOSED = 'Online purchases aren\u2019t open yet. Nothing has been charged.';
 
@@ -29,14 +29,14 @@ const storeOpen = () => (openCheck ??= rpc<boolean>('payments_enabled').catch(()
 /** What the database will sell. A pack it hasn't got yet (a migration still to run) says Coming soon, not Buy. */
 let saleCheck: Promise<Set<string>> | null = null;
 const onSale = () => (saleCheck ??= select<{ id: string }>('products', 'select=id&active=eq.true').then((r) => new Set(r.map((p) => p.id))).catch(() => new Set<string>()));
-const canBuy = async (id: string) => (await storeOpen()) && (await onSale()).has(id);
+export const canBuy = async (id: string) => (await storeOpen()) && (await onSale()).has(id);
 
 async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
   if (!(await storeOpen())) return toast(CLOSED);
   if (!(await canBuy(id))) return toast('That one isn\u2019t on sale yet. Nothing has been charged.');
   if (!currentUser()) {
     toast('Log in, or make a free account, to buy.');
-    return go(`/login?next=${encodeURIComponent('/store')}`);
+    return go(`/login?next=${encodeURIComponent(location.pathname)}`);
   }
   const label = [...btn.childNodes];
   btn.disabled = true;
@@ -62,7 +62,7 @@ async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
   }
 }
 
-function buyButton(id: string, label: string | (string | Node)[], aria: string): HTMLElement {
+export function buyButton(id: string, label: string | (string | Node)[], aria: string): HTMLElement {
   const b = h('button.btn.store-buy', { type: 'button', 'aria-label': aria }, label) as HTMLButtonElement;
   b.addEventListener('click', () => void buy(id, b));
   void canBuy(id).then((open) => {

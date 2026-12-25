@@ -1130,6 +1130,35 @@ div.cp-app { cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { .invite[open] { animation: none; } }
 
+/* The little message on Your account: the game, or some cash and lives (pages/nudge.ts). The Store's glow, on one card. */
+.nudge { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 8px 28px; align-items: center; margin: 0 0 20px; padding: 24px 28px; border: 1px solid rgba(214,9,18,.7);
+  background: radial-gradient(ellipse at 12% 30%, rgba(214,9,18,.26), transparent 58%), linear-gradient(180deg, #1a1a1a, #121212); box-shadow: 0 0 30px rgba(214,9,18,.16); }
+.nudge .bundle-art { margin: 0; }
+.nudge h2 { margin: 0 0 10px; font-size: var(--t-xl); font-weight: 900; line-height: 1; text-transform: uppercase; }
+.nudge p { margin: 0 0 10px; max-width: 62ch; color: var(--bone-2); font-size: var(--t-s); line-height: 1.5; }
+.nudge-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin-top: 16px; }
+.nudge-link { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--bone); font-weight: 600; font-size: var(--t-s); }
+.nudge.packs { grid-template-columns: 1fr; }
+.nudge-packs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 28px; }
+.nudge-packs li { position: relative; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 18px; align-items: center; }
+.nudge-packs li > div { display: flex; flex-direction: column; align-items: flex-start; height: 100%; }
+.nudge-packs h3 { margin: 0 0 6px; font-size: var(--t-l); text-transform: uppercase; }
+.nudge-packs .btn { margin-top: auto; }
+/* Phones, upright or sideways: small enough to flick past. */
+@media (max-width: 560px), (max-width: 1000px) and (max-height: 500px) {
+  .nudge { grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; margin-bottom: 16px; padding: 12px 14px; }
+  .nudge h2 { margin-bottom: 5px; font-size: var(--t-l); }
+  .nudge p { margin: 0; line-height: 1.4; }
+  .nudge .off-phone { display: none; }
+  .nudge-acts { margin-top: 10px; }
+  .nudge .btn { min-height: 44px; padding: 0 16px; font-size: var(--t-m); }
+  .nudge-packs { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .nudge-packs li { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+  .nudge-packs li > div { height: auto; }
+  .nudge-packs h3, .nudge-packs p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .nudge-packs .btn { width: 100%; margin: 0; padding: 0 6px; }
+}
+
 /* Log in, for somebody sent there who hasn't got an account yet; and the password box's Show button. */
 .acct-new { padding: 22px 24px 24px; margin-bottom: 32px; background: var(--blood); }
 .acct-new h2 { font-size: var(--t-xl); font-weight: 900; text-transform: uppercase; }

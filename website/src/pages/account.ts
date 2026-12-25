@@ -16,6 +16,7 @@ import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
 import { nameProblem, USERNAME_MSG } from '../lib/username.js';
 import { giftsCard, myGifts, type Gift } from './gifts.js';
+import { accountNudge } from './nudge.js';
 import { pageHead } from './shared.js';
 
 const PENDING_PROMO = 'pendingPromo';
@@ -416,6 +417,10 @@ export function accountPage(): Page {
       [wallet] = await select<{ cash: number; lives: number }>('wallets', `select=cash,lives&user_id=eq.${me.id}`).catch(() => [wallet]);
     }
     const name = profile?.username ?? me.username;
+    const nudge = await accountNudge({
+      owns: ent.owns_game, reserved: ent.reserved, restricted: (profile?.status ?? ent.status) === 'suspended',
+      cash: Number(wallet?.cash ?? 0), lives: Number(wallet?.lives ?? 0),
+    }).catch(() => null);
 
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
@@ -427,8 +432,9 @@ export function accountPage(): Page {
         h('h2', 'Play the 2D game free'),
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
-          : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D with real people on them, get 3D and Online now and it’ll be on this account the day it lands.'),
-        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
+          : nudge ? 'Tanner Road’s waiting, and so is everybody on it. Your save stays in the browser you play in.'
+            : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D with real people on them, get 3D and Online now and it’ll be on this account the day it lands.'),
+        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });
     const promoBtn = h('button.btn.small', { type: 'submit' }, 'Add code') as HTMLButtonElement;
@@ -462,6 +468,7 @@ export function accountPage(): Page {
             h('span', h('b', 'Control centre'), h('small', 'You\u2019re an admin. Players, licences, codes, the store and reports.')),
             h('span.acct-admin-go', 'Open \u2192'))
           : null,
+        nudge,
         h('div.acct-grid',
           game,
           giftsCard(gifts),

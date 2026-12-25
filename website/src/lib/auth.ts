@@ -14,6 +14,8 @@ export interface AuthUser {
   email: string;
   verified: boolean;
   username: string;
+  /** They've started the 2D game on some device (lib/played.ts). Missing from a login kept before 25 Dec 2026. */
+  played?: boolean;
 }
 
 interface Session {
@@ -76,6 +78,7 @@ function toUser(u: Record<string, any>): AuthUser {
     email: u.email ?? '',
     verified: !!u.email_confirmed_at,
     username: u.user_metadata?.username ?? '',
+    played: u.user_metadata?.played === true,
   };
 }
 
@@ -222,6 +225,12 @@ export async function resendVerification(email: string): Promise<void> {
 export async function setPassword(password: string): Promise<void> {
   const u = await call('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password }) });
   if (session) keep({ ...session, user: toUser(u) });
+}
+
+/** Note on the account that they've played the 2D game (lib/played.ts). */
+export async function markPlayed(): Promise<void> {
+  const u = await call('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ data: { played: true } }) });
+  if (session && u?.id === session.user.id) keep({ ...session, user: toUser(u) });
 }
 
 /** The signed-in session's token, refreshed if it's nearly out, for the site's own server functions (api/). */

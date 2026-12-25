@@ -3,8 +3,11 @@
  * API keeps (api/_lib/game.js) and the game's own start-up check (src/platform/account.ts), with no network.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as site from '../website/src/config';
 import * as counter from '../src/platform/traffic';
+import { alreadyPlayed } from '../src/platform/played';
+import { SAVE_KEYS } from '../website/src/lib/played';
 import { bootVerdict, gateMessage, siteToken, SITE_SESSION_KEY } from '../src/platform/account';
 // @ts-ignore plain JavaScript, run by Vercel as it is
 import gate, { cookie, makePass, passValid, PASS_SECONDS, config as gateConfig } from '../middleware.js';
@@ -65,6 +68,18 @@ ok('the game reads the site\u2019s login, and ignores one that\u2019s missing, b
   assert.equal(siteToken(store('{not json'), now), null);
   assert.equal(siteToken(store(JSON.stringify({ expires_at: 9e9 })), now), null);
   assert.equal(siteToken(null, now), null);
+});
+
+ok('the website knows a save when it sees one, and the game only notes "played" on an account that lacks it', () => {
+  const store = readFileSync(new URL('../src/save/SaveStore.ts', import.meta.url), 'utf8');
+  assert.match(store, /slot === 1 \? 'sfuk\.save\.v3' : `sfuk\.save\.v3\.s\$\{slot\}`/);
+  assert.match(store, /V2_MAIN = 'sfuk\.save\.v2'/);
+  assert.deepEqual(SAVE_KEYS, ['sfuk.save.v3', 'sfuk.save.v3.s2', 'sfuk.save.v3.s3', 'sfuk.save.v2']);
+  const has = (v: string | null) => alreadyPlayed({ getItem: () => v });
+  assert.equal(has(JSON.stringify({ user: { played: true } })), true);
+  assert.equal(has(JSON.stringify({ user: { username: 'BevO' } })), false);
+  assert.equal(has('{broken'), false);
+  assert.equal(has(null), false);
 });
 
 ok('the game starts unless the gate is on and the server says otherwise', () => {

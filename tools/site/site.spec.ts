@@ -9,7 +9,7 @@
  * errors, and a wrong link landing somewhere useful.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { fakeBackend, THREAD } from './fakeSupabase';
+import { fakeBackend, THREAD, type Backend } from './fakeSupabase';
 
 interface Size { name: string; width: number; height: number; touch: boolean }
 const SIZES: Size[] = [
@@ -512,4 +512,78 @@ test('visits are counted on the live address only: a page once, never the admin 
   expect(pings.map((p) => [p.p_path, p.p_view])).toEqual([['/news', true], ['/town', true], ['/not-found', true]]);
   expect(new Set(pings.map((p) => p.p_visit)).size, 'one visit').toBe(1);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /traffic|visit/.test(k))), 'nothing kept on the device').toEqual([]);
+});
+
+test.describe('the red strip goes by whether you have an account and whether you have played', () => {
+  const words = async (page: Page) => (await page.locator('a.announce').innerText()).replace(/\s+/g, ' ').trim();
+  const saved = (page: Page) => page.addInitScript(() => localStorage.setItem('sfuk.save.v3', '{"version":3}'));
+  for (const [name, set, says, to] of [
+    ['a stranger', {}, 'Free account, free 2D game. SIGN UP', '/signup?next=%2Fplay'],
+    ['played before accounts, no account', { save: true }, 'Your old game’s still here. SIGN UP', '/signup?next=%2Fplay'],
+    ['has an account, logged out, not played', { member: true }, 'Log in and play free. LOG IN', '/login?next=%2Fplay'],
+    ['has an account, logged out, played here', { member: true, save: true }, 'Your game’s still here. LOG IN', '/login?next=%2Fplay'],
+    ['logged in, not played', { in: true }, 'Not been to Brack yet? PLAY FREE', '/play'],
+    ['logged in, played here', { in: true, save: true }, 'Back to Brack? PLAY FREE', '/play'],
+    ['logged in on a new phone, played elsewhere', { in: true, played: true }, 'Back to Brack? PLAY FREE', '/play'],
+  ] as [string, { in?: boolean; save?: boolean; member?: boolean; played?: boolean }, string, string][]) test(name, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    if (set.save) await saved(page);
+    if (set.member) await page.addInitScript(() => localStorage.setItem('hg.site.member', 'true'));
+    const told: unknown[] = [];
+    page.on('request', (r) => r.method() === 'PUT' && r.url().endsWith('/auth/v1/user') && told.push(r.postDataJSON()));
+    await fakeBackend(page, { signedIn: set.in, played: set.played });
+    await page.goto('/news');
+    await page.waitForTimeout(700);
+    expect((await words(page)).toUpperCase()).toBe(says.toUpperCase());
+    await expect(page.locator('a.announce')).toHaveAttribute('href', to);
+    const short = page.locator('.announce-short');
+    expect(await short.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'not cut off at 320').toBe(true);
+    // Played here before the account kept a note of it: noted once, and only for somebody logged in.
+    expect(told).toEqual(set.in && set.save ? [{ data: { played: true } }] : []);
+    await page.setViewportSize({ width: 1366, height: 860 });
+    expect(await page.locator('.announce-long').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  });
+});
+
+test.describe('the message on Your account', () => {
+  const ON_SALE = ['game-licence', 'cash-10k', 'cash-50k', 'lives-1', 'lives-5', 'lives-12'];
+  for (const size of SIZES) for (const [name, set, heading, buys] of [
+    ['not bought, not played', {}, 'There’s a way round the back', ['game-licence']],
+    ['not bought, played', { played: true }, 'You’ve only seen it from the side', ['game-licence']],
+    ['owns it, nothing else', { owns: true, wallet: { cash: 0, lives: 0 } }, 'Skint already?', ['cash-50k', 'lives-5']],
+    ['owns it, with some put by', { owns: true, wallet: { cash: 55_000, lives: 1 } }, 'Got enough?', ['cash-50k', 'lives-5']],
+  ] as [string, Backend, string, string[]][]) test(`${name} (${size.name})`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await fakeBackend(page, { signedIn: true, selling: ON_SALE, ...set });
+    const asked: string[] = [];
+    await page.route('**/api/checkout', (r) => { asked.push(r.request().postDataJSON().product); return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"Closed for the test."}' }); });
+    await page.goto('/account');
+    const box = page.locator('.nudge');
+    await expect(box.getByRole('heading', { level: 2 })).toHaveText(heading);
+    const buttons = box.locator('.btn.red');
+    await expect(buttons).toHaveCount(buys.length);
+    for (const b of await buttons.all()) {
+      await b.click();
+      await expect(b).toBeEnabled();
+      const r = await b.evaluate((e) => ({ fits: e.scrollWidth <= e.clientWidth + 1, tall: e.getBoundingClientRect().height }));
+      expect(r.fits).toBe(true);
+      expect(r.tall).toBeGreaterThanOrEqual(44);
+    }
+    // A phone's is a small card: a flick to get past, not half the screen.
+    if (size.touch) expect((await box.boundingBox())!.height).toBeLessThan(size.height > size.width ? 215 : 190);
+    expect(asked, 'straight to the checkout').toEqual(buys);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+    expect(errors).toEqual([]);
+    if (process.env.SHOTS) { await page.evaluate(() => { document.querySelectorAll('.toasts').forEach((t) => t.remove()); scrollTo(0, 0); }); await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOTS}/${size.width}-${name.replace(/\W+/g, '-')}.png`, fullPage: true }); }
+  });
+
+  test('nothing to buy, nothing said', async ({ page }) => {
+    await fakeBackend(page, { signedIn: true });
+    await page.goto('/account');
+    await expect(page.locator('.acct-grid')).toBeVisible();
+    await expect(page.locator('.nudge')).toHaveCount(0);
+    await expect(page.locator('.acct-grid').getByRole('link', { name: 'Get 3D and Online' })).toBeVisible();
+  });
 });

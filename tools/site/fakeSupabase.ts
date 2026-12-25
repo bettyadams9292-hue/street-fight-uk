@@ -86,22 +86,37 @@ function rpc(fn: string, args: Record<string, string> = {}): { status: number; b
 }
 
 /** Answer everything that isn't the site itself; signed in, the browser holds a member's session. */
-export async function fakeBackend(page: Page, { signedIn = false, admin = false } = {}): Promise<void> {
+export interface Backend {
+  signedIn?: boolean;
+  admin?: boolean;
+  /** Owns the 3D game. */
+  owns?: boolean;
+  /** Their account says they've played the 2D game. */
+  played?: boolean;
+  /** What's on sale, payments on; left out, payments are off. */
+  selling?: string[];
+  wallet?: { cash: number; lives: number };
+}
+export async function fakeBackend(page: Page, { signedIn = false, admin = false, owns = false, played = false, selling, wallet }: Backend = {}): Promise<void> {
   if (signedIn) {
-    await page.addInitScript((me) => {
+    await page.addInitScript(({ me, played }) => {
       localStorage.setItem('hg.site.auth', JSON.stringify({
         access_token: 'x', refresh_token: 'y', expires_at: Math.floor(Date.now() / 1000) + 86_400,
-        user: { id: me, email: 'player@example.com', verified: true, username: 'TannerTerry' },
+        user: { id: me, email: 'player@example.com', verified: true, username: 'TannerTerry', played },
       }));
-    }, ME);
+    }, { me: ME, played });
   }
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, async (route) => {
     const url = new URL(route.request().url());
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: body == null ? '' : JSON.stringify(body) });
     if (url.hostname.endsWith('.supabase.co')) {
+      if (owns && url.pathname.endsWith('/rpc/my_entitlement')) return json(200, { owns_game: true, game_access: true, status: 'active', activated_at: '2026-12-22T10:00:00Z', licence_hint: 'AB12', reserved: false });
+      if (selling && url.pathname.endsWith('/rpc/payments_enabled')) return json(200, true);
+      if (selling && url.pathname === '/rest/v1/products') return json(200, selling.map((id) => ({ id })));
+      if (wallet && url.pathname === '/rest/v1/wallets') return json(200, [wallet]);
       if (url.pathname.startsWith('/rest/v1/rpc/')) { const fn = url.pathname.split('/').pop()!; const args = (route.request().postDataJSON() ?? {}) as Record<string, string>; const a = admin ? adminRpc(fn, args) : undefined; const r = a === undefined ? rpc(fn, args) : { status: 200, body: a }; return json(r.status, r.body); }
       if (url.pathname.startsWith('/rest/v1/')) return json(200, rest(url.pathname.split('/').pop()!, url.search.slice(1)));
-      if (url.pathname === '/auth/v1/user') return signedIn ? json(200, { id: ME, email: 'player@example.com', email_confirmed_at: '2026-12-01', user_metadata: { username: 'TannerTerry' } }) : json(401, {});
+      if (url.pathname === '/auth/v1/user') return signedIn ? json(200, { id: ME, email: 'player@example.com', email_confirmed_at: '2026-12-01', user_metadata: { username: 'TannerTerry', played: played || route.request().method() === 'PUT' } }) : json(401, {});
       return json(404, {});
     }
     // Pictures and embeds from elsewhere (YouTube thumbnails): an empty answer, so nothing fails to load.
