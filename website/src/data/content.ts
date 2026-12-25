@@ -84,7 +84,7 @@ export const BOSSES: Boss[] = [
   { name: "Simone", where: "The Neon Mile", art: 3, line: "“You’ve caused a lot of trouble in my clubs. Let’s settle it on the dance floor.”" },
   { name: "The Underground King", where: "The Deep Line", art: 4, line: "“Down here there’s no daylight and no rules. Just me.”" },
   { name: "Big Dunc", where: "The Pit", art: 1, line: "“Took you long enough. Let’s see what all the fuss is about.”" },
-  { name: "Micky W", where: "Known all over Brack", art: 4, line: "Hardest man about. Be careful of his dogs!", final: true },
+  { name: "Micky W", where: "All over Brack", art: 4, line: "“I’m the hardest man in Brack, son. And it’s the dogs you want to worry about.”", final: true },
 ];
 
 export const ONLINE_FEATURES: Feature[] = [

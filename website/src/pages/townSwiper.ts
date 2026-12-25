@@ -11,7 +11,7 @@ export const townSwiper = (): HTMLElement => swiper(PLACES.map((p) => ({
   el: h('figure.town-panel', streetImg(p.art, '', SIZES), h('figcaption.town-cap', h('h3', p.name), h('p', p.line))),
 })), 'place', 'Places in Brack');
 
-/** Each boss a silhouette lit red in front of the street they hold, saying their own line from the game (Micky W is Leeko's words, 25 Dec 2026). */
+/** Each boss a silhouette lit red in front of the street they hold, saying their own line from the game (Micky W's was written for the site, to Leeko's brief). */
 export const bossSwiper = (): HTMLElement => swiper(BOSSES.map((b, i) => ({
   name: b.name,
   el: h('figure.town-panel.boss-panel',
