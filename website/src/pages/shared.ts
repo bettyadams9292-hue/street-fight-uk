@@ -145,7 +145,7 @@ export function featureGrid(list: Feature[]): HTMLElement {
 export function announceBar(): HTMLElement {
   const { long, short, go, href } = stripWords();
   return h('a.announce', { href: href ?? '/news' },
-    h('span.announce-long', long), h('span.announce-short', short), h('span.announce-go', go));
+    h('span.announce-long', long), h('span.announce-short', short), h('span.announce-go', go, go === 'Look' ? h('span.announce-long', '\u00a0around') : null));
 }
 
 /** Beside the strip on a screen with the room for it: the clock, leading to the news about early access. */

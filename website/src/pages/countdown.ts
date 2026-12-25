@@ -9,8 +9,8 @@ import { GAME_LICENCE, gbp } from '../data/store.js';
 import { h, reducedMotion } from '../lib/dom.js';
 
 export const EA_NEWS = '/news/early-access-october-2027';
-/** "Steam, the Microsoft Store and Xbox" */
-export const PLATFORM_WORDS = PLATFORMS.map((p) => p.words).join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** "Steam, PlayStation and Xbox" */
+export const PLATFORM_WORDS = PLATFORMS.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 export interface Left { days: number; hours: number; mins: number; secs: number }
 /** What's left till then, never below nought. */
@@ -87,7 +87,9 @@ export function clockLine(): HTMLElement {
   return el;
 }
 
-const shops = () => h('ul.cd-shops', { 'aria-label': 'Where it\u2019ll be' }, PLATFORMS.map((p) => h('li', p.name)));
+/** A platform's own logo, in white. Its name is there for screen readers. */
+export const platformLogo = (p: (typeof PLATFORMS)[number]): HTMLElement => h('img.plogo', { src: p.logo, alt: p.name, title: p.name, width: 32, height: 32, decoding: 'async' });
+const shops = () => h('ul.cd-shops', { 'aria-label': 'Where it\u2019ll be' }, PLATFORMS.map((p) => h('li', platformLogo(p))));
 const price = () => (GAME_LICENCE.pricePence == null ? '' : ` for ${gbp(GAME_LICENCE.pricePence)}`);
 
 /** Across the foot of the homepage's hero. */
@@ -114,5 +116,5 @@ export function clockPanel({ title, line, id = 'cd-panel', buy = true, news = tr
 /** In the footer, on every page. */
 export function footerClock(): HTMLElement {
   return h('a.footer-cd', { href: EA_NEWS },
-    h('span', `Early access, ${EARLY_ACCESS.short}`), clockLine(), h('span.cd-where', PLATFORMS.map((p) => p.name).join(' \u00b7 ')));
+    h('span', `Early access, ${EARLY_ACCESS.short}`), clockLine(), h('span.cd-where', PLATFORMS.map(platformLogo)));
 }

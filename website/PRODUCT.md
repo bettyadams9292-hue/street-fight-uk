@@ -69,7 +69,7 @@ How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read
 
 ## Dates (Leeko, 25 Dec 2026)
 
-- Early access for the full game opens at **midday UK time on Friday 15 October 2027**, on **Steam, the Microsoft Store and Xbox**. The full release is **early 2028**: never a month or a day for that one.
+- Early access for the full game opens at **midday UK time on Friday 15 October 2027**, on **Steam, PlayStation and Xbox**. The full release is **early 2028**: never a month or a day for that one.
 - The licence sold here covers both, and we give the buyer a key for one of those shops. Say "in time for early access" for when the key comes, nothing closer.
 - Early access is the unfinished game. Say so wherever somebody can buy it, and keep saying the pictures are an early prototype.
 - Say "online comes with the full game". Don't say the servers are on for early access: nobody has decided that.
@@ -80,10 +80,10 @@ How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read
 
 There is one game, Hard Graft. It started as a side-scroller in a browser and it's being built in 3D. Not a sequel, not a second game, not a paid version of a free one.
 
-- **The full experience** is the 3D game, for PC (Steam and the Microsoft Store), Xbox and PlayStation. It leads: the homepage's first screen and first big section, the red buttons, the bar's button, the strip. In running copy: "the full game", or just Hard Graft "in 3D".
+- **The full experience** is the 3D game, for PC (on Steam), PlayStation and Xbox. It leads: the homepage's first screen and first big section, the red buttons, the bar's button, the strip. In running copy: "the full game", or just Hard Graft "in 3D".
 - **The original experience** is the browser game: free, playable, where it started. It has its own page (`/original`), a card low on the homepage and The Game, and a place in the Features menu. Its buttons are plain, never red, except on its own page. In running copy: "the original".
 - Never "Hard Graft 2D", "Hard Graft 3D", "3D and Online", a free or premium edition, or the two side by side as a choice.
 - Don't tell the history on every page. The homepage's intro, the original's card and `/original` do it.
-- PlayStation gets the full release, early 2028. It isn't in early access and our keys don't cover it: say so where people buy.
-- Platform pictures are our own icons. Valve's, Microsoft's and Sony's logos go in only as their own files, with their permission (`FULL_PLATFORMS` in `config.ts`, `logo`).
+- Early access, the full release and our keys all cover the same three: Steam, PlayStation and Xbox. No Microsoft Store (Leeko, 25 Dec 2026).
+- Platforms are shown by their real logos, not their names (`PLATFORMS` in `config.ts`): plain white, never redrawn, stretched or recoloured.
 - Lines that are Leeko's own: "Life's a fight. Get used to it.", "Every street has a story.", "Your streets are waiting."

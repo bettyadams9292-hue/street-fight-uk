@@ -18,17 +18,11 @@ export const ONLINE_LIVE = false;
  */
 export const EARLY_ACCESS = { at: Date.parse('2027-10-15T11:00:00Z'), day: 'Friday 15 October 2027', short: '15 October 2027', live: false };
 export const RELEASE = 'early 2028';
-export const PLATFORMS = [{ name: 'Steam', words: 'Steam' }, { name: 'Microsoft Store', words: 'the Microsoft Store' }, { name: 'Xbox', words: 'Xbox' }];
-/**
- * Every platform the full game's coming to (Leeko, 25 Dec 2026). PlayStation gets the full release, not early access, and
- * our licence keys don't cover it. `icon` is one of ours (lib/dom.ts); `logo` is for a shop's own artwork once we've
- * permission to use it.
- */
-export const FULL_PLATFORMS: { name: string; icon: string; early: boolean; logo?: string }[] = [
-  { name: 'Steam', icon: 'monitor', early: true },
-  { name: 'Microsoft Store', icon: 'laptop', early: true },
-  { name: 'Xbox', icon: 'pad', early: true },
-  { name: 'PlayStation', icon: 'padTwin', early: false },
+/** Where it's coming out, early access and the full release alike (Leeko, 25 Dec 2026). Logos: static/img/SOURCES.md. */
+export const PLATFORMS = [
+  { name: 'Steam', logo: '/img/platforms/steam.svg' },
+  { name: 'PlayStation', logo: '/img/platforms/playstation.svg' },
+  { name: 'Xbox', logo: '/img/platforms/xbox.svg' },
 ];
 
 /**

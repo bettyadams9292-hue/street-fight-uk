@@ -645,14 +645,18 @@ test('the site sells one game: the full one leads, the original has its place', 
   await fakeBackend(page);
   await page.goto('/');
   await expect(page.locator('.hero-ctas .btn')).toHaveText('See it in 3D');
-  await expect(page.locator('#full .plate')).toHaveCount(4);
-  await expect(page.locator('#full .plate', { hasText: 'PlayStation' })).toContainText('Not on this one');
+  await expect(page.locator('#full .plate')).toHaveCount(3);
+  for (const name of ['Steam', 'PlayStation', 'Xbox']) {
+    const logo = page.locator('#full .plate').getByRole('img', { name });
+    await logo.scrollIntoViewIfNeeded();
+    await expect.poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth), name).toBeGreaterThan(0);
+  }
   const top = (sel: string) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().top);
   expect(await top('#full')).toBeLessThan(await top('.orig'));
   for (const path of ['/', '/game', '/online', '/original', '/town', '/phone', '/wiki', '/store', '/signup', '/login?next=%2Fplay']) {
     await page.goto(path);
     await expect(page.locator('#view h1').first()).toBeVisible();
-    expect(await page.locator('body').innerText(), path).not.toMatch(/2D|3D and Online|premium|free edition/i);
+    expect(await page.locator('body').innerText(), path).not.toMatch(/Microsoft Store|2D|3D and Online|premium|free edition/i);
     // Red is the full game's, except on the original's own page.
     if (path !== '/original') await expect(page.locator('.play-btn.red'), path).toHaveCount(0);
   }

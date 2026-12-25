@@ -3,12 +3,12 @@
  * Hard Graft in 3D, on PC and console: it leads everywhere. The original experience is the side-scroller it began as,
  * free in the browser: always easy to find, never beside the full game as if it were another product.
  */
-import { EARLY_ACCESS, FULL_PLATFORMS, RELEASE } from '../config.js';
+import { EARLY_ACCESS, PLATFORMS, RELEASE } from '../config.js';
 import { TRAILER } from '../data/content.js';
 import { GAME_LICENCE, gbp } from '../data/store.js';
-import { h, icon } from '../lib/dom.js';
+import { h } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
-import { clockPanel, PLATFORM_WORDS } from './countdown.js';
+import { clockPanel, PLATFORM_WORDS, platformLogo } from './countdown.js';
 import { pageHead, playButton, trailerBlock } from './shared.js';
 
 const TOWN_POST = '/news/a-walk-round-the-3d-town';
@@ -17,19 +17,14 @@ const TOWN_POST = '/news/a-walk-round-the-3d-town';
 export const buyLink = (cls = '.red'): HTMLElement =>
   h(`a.btn${cls}`, { href: '/store' }, `Get in early${GAME_LICENCE.pricePence == null ? '' : ` for ${gbp(GAME_LICENCE.pricePence)}`}`);
 
-/**
- * Where it's coming out, a plate each: what lands there and when. The pictures are our own (a monitor, a laptop, two
- * controllers), not the shops' logos: Valve, Microsoft and Sony each want theirs used with permission, in their own
- * artwork. When we have those files, put them in static/img/platforms and name them in FULL_PLATFORMS (`logo`).
- */
+/** Where it's coming out, a plate each: the logo, and when. */
 export function platformPlates(): HTMLElement {
   return h('div.plates-wrap',
     h('h3.plates-title', { id: 'plates' }, 'Where it’s coming out'),
-    h('ul.plates', { 'aria-labelledby': 'plates' }, FULL_PLATFORMS.map((p) => h('li.plate',
-      h('span.plate-icon', { 'aria-hidden': 'true' }, p.logo ? h('img', { src: p.logo, alt: '' }) : icon(p.icon, 44)),
-      h('b.plate-name', p.name),
+    h('ul.plates', { 'aria-labelledby': 'plates' }, PLATFORMS.map((p) => h('li.plate',
+      h('span.plate-icon', platformLogo(p)),
       h('dl',
-        h('div', h('dt', 'Early access'), h('dd', p.early ? EARLY_ACCESS.short : 'Not on this one')),
+        h('div', h('dt', 'Early access'), h('dd', EARLY_ACCESS.short)),
         h('div.full', h('dt', 'Full release'), h('dd', RELEASE)))))));
 }
 
