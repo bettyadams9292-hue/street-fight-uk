@@ -109,11 +109,12 @@ function shell(): HTMLElement {
     void amAdmin().then((yes) => {
       if (!yes || currentUser()?.id !== me?.id || barActs.querySelector('.nav-cc')) return;
       barActs.prepend(h('a.btn.small.nav-cc', { href: '/admin', 'data-nav': 'admin', title: 'Admin control centre', 'aria-label': 'Admin control centre' }, icon('grid', 18), h('span.nav-uname', 'Control centre')));
-      menuActs.prepend(h('a.btn', { href: '/admin' }, 'Control centre'));
+      menuActs.querySelector('a[href="/account"]')?.before(h('a.btn', { href: '/admin' }, 'Control centre'));
     });
     barActs.replaceChildren(...(me
       ? [h('a.btn.small', { href: '/account', 'data-nav': 'account', 'aria-label': `Your account: ${me.username || me.email}` }, icon('user', 18), h('span.nav-uname', me.username || 'Account'))]
       : [h('a.btn.small.nav-login', { href: '/login', 'data-nav': 'login' }, 'Log in'), joinButton('.small.nav-join', 'Sign up')]));
+    menuActs.classList.toggle('member', !!me);
     menuActs.replaceChildren(...(me
       ? [buyLink(), h('a.btn', { href: '/account' }, 'Your account'), h('a.btn', { href: '/activate' }, 'Activate licence'), logOut()]
       : [buyLink(), joinButton('', 'Sign up'), h('a.btn', { href: '/login' }, 'Log in')]));
