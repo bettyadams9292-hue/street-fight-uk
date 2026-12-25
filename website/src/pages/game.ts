@@ -1,11 +1,11 @@
 /** The Game: what Hard Graft is, where it's set and how it plays. Image-led, few words. */
-import { BOSSES, FEATURES, type Feature } from '../data/content.js';
+import { FEATURES, type Feature } from '../data/content.js';
 import { phoneShowcase } from './phoneShow.js';
 import { h } from '../lib/dom.js';
 import { fighterImg } from '../lib/img.js';
-import { townSwiper } from './townSwiper.js';
+import { bossSwiper, townSwiper } from './townSwiper.js';
 import type { Page } from '../lib/router.js';
-import { bossGrid, featureGrid, joinButton, nowAndNext, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
+import { featureGrid, joinButton, nowAndNext, pageHead, playButton, screenshots, trailerBlock } from './shared.js';
 
 const SYSTEMS: Feature[] = [
   { title: 'Put the hours in', icon: 'fist', body: 'Mo gets you as far as not falling over. After that it’s the pads at the gym, or the heavy bag at home until the neighbours complain. It’s all timing. You can’t buy it, and you can tell who’s tried.' },
@@ -36,9 +36,8 @@ export function gamePage(): Page {
       featureGrid(FEATURES.concat(SYSTEMS)),
     )),
     h('section.sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
-      h('div.sec-head', h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who you’ll be dealing with'), h('p.lede', { style: { marginTop: '20px' } }, 'You can’t go round them. Beat one and the shutters go up on another Metro station, the map gets a bit bigger, and somebody further down the road hears your name.'))),
-      bossGrid(BOSSES),
-    )),
+      h('div.sec-head', h('div', h('h2.h-sec', { id: 'boss-title' }, 'Who you’ll be dealing with'), h('p.lede', { style: { marginTop: '20px' } }, 'You can’t go round them. Beat one and the shutters go up on another Metro station, the map gets a bit bigger, and somebody further down the road hears your name.')))),
+      bossSwiper()),
     h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
       h('div',
         h('h2.h-sec', { id: 'phone-title' }, 'The CaliPhone'),

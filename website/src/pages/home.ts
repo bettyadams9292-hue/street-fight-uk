@@ -2,7 +2,7 @@
  * The homepage. Cinematic and image-led: the reveal, a few words, the town in a swiper, the
  * fighters, how it plays, who runs the town, online, the radio, then the one red field asking you to join.
  */
-import { ARTICLES, BOSSES, FEATURES } from '../data/content.js';
+import { ARTICLES, FEATURES } from '../data/content.js';
 import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
 import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
@@ -10,9 +10,9 @@ import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
 import { PLAY_URL } from '../config.js';
 import { logInHref, signUpHref } from '../lib/join.js';
-import { townSwiper } from './townSwiper.js';
+import { bossSwiper, townSwiper } from './townSwiper.js';
 import { joinBand } from './join.js';
-import { bossGrid, featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
+import { featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
 
 /** Logged out, the homepage's main button: an account first, then the game. */
 const startButton = (label: string, cls = '.red') => h(`a.btn${cls}`, { href: signUpHref(PLAY_URL) }, label);
@@ -96,9 +96,8 @@ function bosses(): HTMLElement {
   return h('section.sec.boss-sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
     h('div.sec-head',
       h('div', h('h2.h-sec', { id: 'boss-title' }, 'They’ve heard about you'),
-        h('p.lede', { style: { marginTop: '20px' } }, 'Every part of Brack answers to somebody. Put one down and the next street opens up. So does the next problem.'))),
-    bossGrid(BOSSES),
-  ));
+        h('p.lede', { style: { marginTop: '20px' } }, 'Every part of Brack answers to somebody. Put one down and the next street opens up. So does the next problem.')))),
+    bossSwiper());
 }
 
 function plays(): HTMLElement {

@@ -273,9 +273,10 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 /* ------------------------------------------------------------------------------------- the night skyline */
 /* Behind everything, fixed to the bottom of the screen (lib/skyline.ts slides the layers). The painting is wider than
    the screen, so there's somewhere to slide to; its top fades into the page's own black. */
-.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: linear-gradient(var(--ink), #010101 20vh); }
+/* It reaches past the bottom of the screen: on iPhone, Safari's floating bar has page showing round and below it. */
+.sky { --under: 160px; position: fixed; inset: 0 0 calc(var(--under) * -1); z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: linear-gradient(var(--ink), #010101 20vh); }
 .no-sky .sky { display: none; }
-.sky-layer { --h: max(70vw, 78vh); position: absolute; left: 0; bottom: 0; height: var(--h); width: calc(var(--h) * 1.7768); background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.sky-layer { --h: max(70vw, 78vh); position: absolute; left: 0; bottom: var(--under); height: var(--h); width: calc(var(--h) * 1.7768); background: 0 0 / 100% 100% no-repeat; will-change: transform; }
 .sky-layer.back { background-image: url('/img/sky/sky.webp'); }
 .sky-layer.town { background-image: url('/img/sky/town.webp'); }
 
@@ -312,27 +313,19 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 }
 
 /* ----------------------------------------------------------------------------------- the bosses: cards */
-.boss-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 22px); }
-.boss-card { position: relative; min-height: clamp(400px, 34vw, 500px); overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; border: 1px solid var(--rule); background: #0c0c0c; transition: border-color .3s, box-shadow .4s; }
-.bc-art { position: absolute; inset: 0; z-index: -3; }
-.bc-art img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(.5) brightness(.42) contrast(1.1); transform: scale(1.04); transition: transform 1.2s var(--ease), filter .6s; }
-.boss-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0c0c0c 0%, rgba(12,12,12,.92) 34%, rgba(12,12,12,.1) 70%), radial-gradient(ellipse at 50% 46%, rgba(214,9,18,.32), transparent 58%); }
-.bc-fig { position: absolute; z-index: -2; left: 50%; bottom: 26%; height: 70%; width: auto; transform: translateX(-50%); filter: brightness(0) drop-shadow(0 0 1px rgba(255,60,60,.9)) drop-shadow(0 0 14px rgba(214,9,18,.55)); opacity: .95; }
-.bc-text { padding: 22px 22px 24px; }
-.bc-where { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font: 700 var(--t-xs)/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #ff5a5f; }
-.boss-card h3 { font-size: clamp(var(--t-2xl), 2.4vw, var(--t-3xl)); text-transform: uppercase; font-weight: 900; }
-.bc-line { margin: 10px 0 0; font-size: var(--t-s); line-height: 1.5; color: var(--bone-2); }
-.boss-card:hover { border-color: rgba(214,9,18,.6); box-shadow: 0 0 0 1px rgba(214,9,18,.3), 0 24px 50px rgba(0,0,0,.5); }
-.boss-card:hover .bc-art img { transform: scale(1.1); filter: grayscale(.2) brightness(.5) contrast(1.1); }
-@media (max-width: 1100px) { .boss-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rail-hint { display: none; }
-/* Phones: one swipeable row, the next card peeking in. */
+/* A swiper panel (.town-panel) with the boss a silhouette lit red in front of their street. */
+.boss-panel > img:first-child { z-index: -4; filter: grayscale(.5) brightness(.5) contrast(1.1); }
+.boss-panel::after { content: ''; position: absolute; inset: 0; z-index: -3; background: radial-gradient(ellipse 46% 70% at 74% 52%, rgba(214,9,18,.42), transparent 72%); }
+.boss-panel .bc-fig { left: 74%; right: auto; top: auto; bottom: -4%; width: auto; height: 98%; object-fit: contain; transform: translateX(-50%); filter: brightness(0) drop-shadow(0 0 1px rgba(255,60,60,.9)) drop-shadow(0 0 14px rgba(214,9,18,.55)); }
+.boss-panel .town-cap p { max-width: min(40ch, 46vw); }
+.boss-panel .stamp { margin-bottom: 18px; }
+.bc-where { display: flex; align-items: center; gap: 6px; }
+.town-cap .bc-where { margin: 0 0 10px; font: 700 var(--t-xs)/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #ff5a5f; }
 @media (max-width: 640px) {
-  .boss-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 calc(var(--gut) * -1); padding: 0 var(--gut) 8px; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .boss-cards::-webkit-scrollbar { display: none; }
-  .boss-card { flex: 0 0 78%; min-height: 440px; scroll-snap-align: start; scroll-margin-left: var(--gut); }
-  .rail-hint { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: var(--t-s); color: var(--bone-3); }
-  .rail-hint .ic { transform: scaleX(-1); color: var(--red); }
+  .boss-panel::after { background: radial-gradient(ellipse 90% 46% at 50% 36%, rgba(214,9,18,.42), transparent 72%); }
+  .boss-panel::before { background: linear-gradient(0deg, #0c0c0c 0%, rgba(12,12,12,.92) 34%, rgba(12,12,12,0) 66%); }
+  .boss-panel .town-cap p { max-width: none; }
+  .boss-panel .bc-fig { left: 50%; bottom: 24%; height: 73%; }
 }
 
 /* ----------------------------------------------------------------------------------------- online */
@@ -935,7 +928,17 @@ div.cp-app { cursor: default; }
 .acct-inline .btn { flex: none; min-height: calc(var(--t-m) * 1.6 + 26px); margin-top: calc(var(--t-s) * 1.6 + 8px); }
 .nav-account { display: flex; gap: 10px; align-items: center; }
 .nav-uname { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 520px) { .nav-login { display: none; } .nav-account .btn .ic + .nav-uname { max-width: 9ch; } }
+/* A phone's bar: the account shrinks before anything meets the menu button, and an admin's two are icons (names are in the menu). */
+.nav-account { min-width: 0; }
+.nav-account .btn { min-width: 0; }
+.nav-account .btn .ic { flex: none; }
+@media (max-width: 520px) {
+  .nav .wrap { gap: 12px; }
+  .nav-login { display: none; }
+  .nav-account:has(.nav-cc) .nav-uname { display: none; }
+  .nav-account:has(.nav-cc) .btn { width: var(--tap); padding: 0; flex: none; }
+}
+@media (max-width: 350px) { .nav .nav-logo { width: 88px; } .nav .wrap { gap: 10px; } }
 
 /* ---------------------------------------------------------------------------------- admin (layout only)
    /admin reuses the account pages' layout, .chips for its sections and .fm-card for panels. Tables take the

@@ -9,7 +9,7 @@
 import { amAdmin } from '../lib/staff.js';
 import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
-import { fmtDate, h, toast } from '../lib/dom.js';
+import { fmtDate, h, icon, toast } from '../lib/dom.js';
 import { PURCHASE_QUERY, purchases, type OrderRow, type Purchase } from '../lib/purchases.js';
 import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } from '../lib/join.js';
 import { go, type Page } from '../lib/router.js';
@@ -458,7 +458,7 @@ export function accountPage(): Page {
         !me.verified ? note(h('b', 'Verify your email. '), 'Follow the link we sent to ', me.email, ' to use codes and post on the forum.') : null,
         await amAdmin()
           ? h('a.acct-admin', { href: '/admin' },
-            h('span.acct-admin-mark', { 'aria-hidden': 'true' }),
+            h('span.acct-admin-mark', { 'aria-hidden': 'true' }, icon('grid', 20)),
             h('span', h('b', 'Control centre'), h('small', 'You\u2019re an admin. Players, licences, codes, the store and reports.')),
             h('span.acct-admin-go', 'Open \u2192'))
           : null,

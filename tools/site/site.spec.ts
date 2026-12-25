@@ -269,7 +269,7 @@ for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and 
   // A first visit brings up the sign-up pop-up, which covers the page until it's closed.
   await page.evaluate(() => scrollTo(0, 900));
   await page.locator('dialog.invite').getByRole('button', { name: 'Not now' }).click({ timeout: 20_000 });
-  const town = page.locator('.town-swipe');
+  const town = page.locator('.town-swipe').first();
   const pressed = town.locator('.town-tab[aria-pressed="true"]');
   await expect(pressed).toHaveText('Tanner Road Estate');
   await expect(town.getByRole('button', { name: 'Previous place' })).toBeDisabled();
@@ -282,6 +282,36 @@ for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and 
   await expect(pressed).toHaveText('The Neon Mile');
   await expect(town.getByRole('button', { name: 'Next place' })).toBeDisabled();
   expect(errors).toEqual([]);
+});
+
+test('the bosses are a swiper too: nine of them, by arrow or by name', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = await open(page, '/', true);
+  const bosses = page.locator('.boss-sec .town-swipe');
+  await expect(bosses.locator('.boss-panel')).toHaveCount(9);
+  await bosses.getByRole('button', { name: 'Next boss' }).click();
+  await expect(bosses.locator('.town-tab[aria-pressed="true"]')).toHaveText('Sully Kane');
+  await expect(bosses.locator('.boss-panel').nth(1)).toBeInViewport({ ratio: 0.8 });
+  await bosses.getByRole('button', { name: 'Micky W' }).click();
+  await expect(bosses.locator('.boss-panel').nth(8)).toBeInViewport({ ratio: 0.8 });
+  await expect(bosses.locator('.boss-panel').nth(8)).toContainText('Final boss');
+  expect(errors).toEqual([]);
+});
+
+for (const who of ['member', 'admin'] as const) test(`the top bar never runs into the menu button (${who})`, async ({ page }) => {
+  await open(page, '/', true, who === 'admin');
+  if (who === 'admin') await expect(page.locator('.nav-cc')).toBeVisible();
+  for (const name of ['Leeko', 'ALongUsername_20Char']) for (const width of [320, 360, 390, 430, 540, 844, 1159]) {
+    await page.setViewportSize({ width, height: 700 });
+    const r = await page.evaluate((n) => {
+      document.querySelector('.nav-account [data-nav="account"] .nav-uname')!.textContent = n;
+      const boxes = [...document.querySelectorAll('.nav .nav-logo, .nav-account > *, .nav-burger')].map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+      return { gaps: boxes.slice(1).map((b, i) => Math.round(b.left - boxes[i].right)), right: boxes.at(-1)!.right, spill: [...document.querySelectorAll('.nav-account .btn')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+    }, name);
+    expect(Math.min(...r.gaps), `${name} at ${width}: ${r.gaps}`).toBeGreaterThanOrEqual(6);
+    expect(r.right).toBeLessThanOrEqual(width);
+    expect(r.spill, `${name} at ${width}: words inside their button`).toBe(false);
+  }
 });
 
 test('the skyline slides one way as you scroll down, settles, and stays off the music and cartoons', async ({ page }) => {
