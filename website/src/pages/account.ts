@@ -10,6 +10,7 @@ import { amAdmin } from '../lib/staff.js';
 import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
 import { fmtDate, h, icon, toast } from '../lib/dom.js';
+import { fighterImg, streetImg } from '../lib/img.js';
 import { PURCHASE_QUERY, purchases, type OrderRow, type Purchase } from '../lib/purchases.js';
 import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } from '../lib/join.js';
 import { go, type Page } from '../lib/router.js';
@@ -35,6 +36,12 @@ interface Entitlement {
 // ------------------------------------------------------------------------------------------- pieces
 function shell(title: string, lede: string, street: number, ...body: (HTMLElement | null)[]): HTMLElement {
   return h('div', pageHead(title, lede, street), h('section.sec.acct-sec', h('div.wrap', ...body)));
+}
+
+/** Sign up and Log in on a wide screen: the form on the left, a street and somebody stood in it on the right. */
+function besideStreet(form: HTMLElement, street: number, fighter: number): HTMLElement {
+  return h('div.acct-split', form, h('div.acct-art', { 'aria-hidden': 'true' },
+    streetImg(street, '', '50vw'), fighterImg(fighter, '30vw', { class: 'acct-fig' })));
 }
 
 function field(id: string, label: string, attrs: Record<string, unknown>, hint?: string): { wrap: HTMLElement; input: HTMLInputElement; err: HTMLElement } {
@@ -228,7 +235,7 @@ export function signUpPage(): Page {
     h('p.muted.acct-small', 'It’s free, and it covers the original game, the forum and anything you buy later. By signing up you agree to play fair and follow the community rules.'),
     h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: logInHref(dest === '/account' ? null : dest) }, 'Log in')));
 
-  root.append(shell('Sign up', toPlay ? 'Pick a name. Brack’s through the next door.' : 'It’s free, and it takes less time than the walk to Weatherspoons.', 3, h('div.acct', form)));
+  root.append(shell('Sign up', toPlay ? 'Pick a name. Brack’s through the next door.' : 'It’s free, and it takes less time than the walk to Weatherspoons.', 3, besideStreet(h('div.acct', form), 1, 2)));
   return { el: root, meta: { title: 'Sign up', description: 'Get a free Hard Graft account and you can be on Tanner Road in a couple of minutes.' } };
 }
 
@@ -288,7 +295,7 @@ export function logInPage(): Page {
     email.wrap, pw.wrap, formErr, extra, submit,
     h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: signUpTo }, 'Make a free account')));
   return {
-    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Who is it?', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
+    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Who is it?', 2, besideStreet(h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form), 2, 3)),
     meta: { title: 'Log in', description: 'Log in to your Hard Graft account.' },
   };
 }

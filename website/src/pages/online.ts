@@ -5,7 +5,7 @@ import { fighterImg, streetBg } from '../lib/img.js';
 import { h } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
 import { clockPanel } from './countdown.js';
-import { joinButton } from './shared.js';
+import { entryList, joinButton } from './shared.js';
 
 export function onlinePage(): Page {
   const el = h('div',
@@ -23,7 +23,7 @@ export function onlinePage(): Page {
     h('div.wrap.cd-slot', clockPanel({ title: 'Early access', line: `The full game opens in early access on ${EARLY_ACCESS.day}, with the full release in ${RELEASE}. We’ll announce when the servers open.` })),
     h('section.sec', { 'aria-labelledby': 'planned-title' }, h('div.wrap',
       h('div.sec-head', h('h2.h-sec', { id: 'planned-title' }, 'How it’ll work'), h('p.muted', 'These are plans. We’re still building it, and some of it will change.')),
-      h('div.features', ONLINE_FEATURES.map((f) => h('article.feature', h('h3', f.title), h('p', f.body)))),
+      entryList(ONLINE_FEATURES),
     )),
     h('section.sec', { 'aria-labelledby': 'status-title' }, h('div.wrap.split',
       h('div', h('h2.h-sub', { id: 'status-title' }, 'Server status')),

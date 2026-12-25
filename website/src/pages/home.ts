@@ -14,7 +14,7 @@ import { playHref, signUpHref } from '../lib/join.js';
 import { bossSwiper, townSwiper } from './townSwiper.js';
 import { heroClock } from './countdown.js';
 import { joinBand } from './join.js';
-import { featureGrid, joinButton } from './shared.js';
+import { entryList, joinButton, ledger } from './shared.js';
 import { buyLink, fullGame, originalSection } from './versions.js';
 
 /** Sign up, then on to the original, for anyone logged out. */
@@ -100,12 +100,11 @@ function bosses(): HTMLElement {
 
 function plays(): HTMLElement {
   return h('section.sec', { 'aria-labelledby': 'plays-title' }, h('div.wrap',
-    h('div.sec-head', h('div',
+    ledger([
       h('h2.h-sec', { id: 'plays-title' }, 'Don’t mash the buttons'),
-      h('p.lede', { style: { marginTop: '20px' } }, 'It’s a proper fighting game, so timing wins. The rest of the week’s up to you.')),
-      h('a.textbtn', { href: '/wiki' }, 'How to play')),
-    featureGrid(FEATURES),
-  ));
+      h('p.lede', 'It’s a proper fighting game, so timing wins. The rest of the week’s up to you.'),
+      h('a.textbtn', { href: '/wiki' }, 'How to play'),
+    ], entryList(FEATURES))));
 }
 
 function online(): HTMLElement {
@@ -135,7 +134,7 @@ export function newsCard(a: (typeof ARTICLES)[number]): HTMLElement {
 }
 
 function phone(): HTMLElement {
-  return h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
+  return h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid.phone-first',
     h('div',
       h('h2.h-sec', { id: 'phone-title' }, 'You’ve got a text from Mo'),
       h('p.lede', { style: { marginTop: '24px' } }, 'He wants to know if you’ve eaten. Under that there’s a job with a clock on it, and the Evening Echo’s run a story you’d rather they hadn’t. This is the phone your fighter carries, and you can use it here.'),

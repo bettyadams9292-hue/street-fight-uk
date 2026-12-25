@@ -2,7 +2,7 @@
 import { CONTROLS, WIKI, wikiArticle, type WikiArticle } from '../data/wiki.js';
 import { h, icon } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
-import { pageHead, playButton } from './shared.js';
+import { ledger, pageHead, playButton } from './shared.js';
 
 const art = (a: WikiArticle, size = 56) => h('img.wk-ic', { src: `/icons/hg/${a.icon}.webp`, alt: '', width: size, height: size, loading: 'lazy' });
 const GROUPS: WikiArticle['group'][] = ['Basics', 'Fighting', 'Getting on', 'Around town'];
@@ -17,8 +17,8 @@ export function wikiPage(): Page {
     list.replaceChildren(...GROUPS.flatMap((g) => {
       const items = WIKI.filter((a) => a.group === g && hit(a));
       shown += items.length;
-      return items.length ? h('section.wk-group', h('h2.h-sub', g), h('ul.wk-cards', items.map((a) => h('li', h('a.wk-card', { href: `/wiki/${a.id}` },
-        art(a), h('span', h('b', a.title), h('span', a.blurb))))))) : [];
+      return items.length ? ledger([h('h2.lg-name', g)], h('ul.wk-cards', items.map((a) => h('li', h('a.wk-card', { href: `/wiki/${a.id}` },
+        art(a), h('span', h('b', a.title), h('span', a.blurb)))))), '.part') : [];
     }));
     empty.hidden = shown > 0;
   };

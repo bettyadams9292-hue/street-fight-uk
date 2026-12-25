@@ -4,7 +4,7 @@
  */
 import { h, icon } from '../lib/dom.js';
 import type { Page } from '../lib/router.js';
-import { pageHead, playButton } from './shared.js';
+import { ledger, pageHead, playButton } from './shared.js';
 import { appIcon, PHONE_APPS, phoneShowcase, type PhoneApp } from './phoneShow.js';
 
 const USES: { icon: string; title: string; body: string }[] = [
@@ -38,9 +38,8 @@ export function phonePage(): Page {
     h('section.sec.pa-apps', { 'aria-labelledby': 'apps-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'apps-title' }, 'Have a nose'),
       h('p.lede', { style: { marginTop: '20px', maxWidth: '62ch' } }, `All ${PHONE_APPS.length} apps work here the way they do in the game. Tap one to open it.`),
-      h('div.pa-groups', GROUPS.map((g) => h('div.pa-group',
-        h('h3', g.title), h('p.muted', g.body),
-        h('ul.pa-list', PHONE_APPS.filter((a) => a.group === g.id).map(row))))))),
+      h('div.pa-groups', GROUPS.map((g) => ledger([h('h3.lg-name', g.title), h('p.muted', g.body)],
+        h('ul.pa-list', PHONE_APPS.filter((a) => a.group === g.id).map(row)), '.part'))))),
     h('section.sec.pa-spliff', { 'aria-labelledby': 'spliff-title' }, h('div.wrap.pa-spliff-in',
       h('img', { src: '/img/brand/spliffify-mark-192.webp', alt: '', width: 96, height: 96, loading: 'lazy' }),
       h('div',

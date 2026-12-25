@@ -109,11 +109,17 @@ The scale is a perfect fourth from 17 px; display text is capped at 6rem. Body t
 
 ## Layout
 
-- The content column is 1320 px wide with a fluid gutter (20–56 px), left-aligned throughout. Only the closing call to action is centred.
-- Sections breathe: 88–176 px apart. Images run full-bleed whenever they're the subject.
-- **The signature: the town's stacked panels.** Each district is a full-screen painting that the next slides over as you scroll (pure CSS `position: sticky`). They appear on the homepage and on The Game.
-- Lists are ruled rows (how it plays, the bosses, the forum boards, track lists), never grids of identical cards.
-- Breakpoints: 1240 px (the navigation collapses to the full-screen menu), 860 px (two-column blocks stack), 760 px (phone hero), 640 px (track rows simplify), and short landscape (max-height 500 px) for phones held sideways.
+The page system is **scenes and ledgers** (Leeko's UI/UX brief, 25 Dec 2026; the end of `site.css`).
+
+- **A scene** is a painting, the fighters or a swiper. It runs wide and keeps the huge type (up to 6rem). The hero, the town and boss swipers, the online band, the red join band and the close are scenes. No more than two in a row.
+- **A ledger** (`ledger()` and `entryList()` in `pages/shared.ts`) is anything you'd look something up in: what it belongs to on the left, ruled entries on the right, no boxes. How it plays, GraftWiki's index, the phone's apps, online's plans and the Store's small print are all set this way. Several under one heading are `.part`s, split by a rule.
+- **Three sizes of heading:** a scene's name (6rem), a section's (`.h-sec`, up to 4.5rem) and a list's (`.lg-name`, `.h-sub`, about 2.4rem). An entry's title is the smallest. If two things on a screen are the same size, one of them is wrong.
+- **Page titles** have the name on the left and what the page is beside it, then go straight to the page. No empty first screen.
+- The content column is 1320 px with a fluid gutter (20 to 56 px), left-aligned. Only the close is centred. On very wide screens the bar keeps to the same column.
+- `--sec` (44 to 80 px) is above and below each section, so neighbours sit twice that apart.
+- Boxes are for things you buy or fill in (packs, forms, the clock's panel), never for reading. No grids of identical cards with an icon on top.
+- Phones are their own layout: body text a step quieter, news as rows with a thumbnail, the picture beside the words when the phone's sideways, the footer in two level columns.
+- Breakpoints: 1160 px (the bar becomes the menu), 1000 px (ledgers stand side by side), 700 px (pictures go beside words), 560 px (phone).
 
 ## Elevation & Depth
 
@@ -127,7 +133,9 @@ Square corners everywhere, avatars included. The only round things are the play 
 
 - **Buttons:** 56 px tall, Big Shoulders uppercase. There are three kinds: red (the primary action, usually Join the community), light (the primary action on the red band) and ghost (2 px border at 26% bone, solid bone on hover). Small buttons are 44 px tall.
 - **PLAY NOW:** a ghost button with "Play now" struck through in red and "Coming soon" in stencil underneath, until `LAUNCHED` in `src/config.ts`.
-- **Navigation:** clear over the home hero with the logo hidden (the hero logo is the brand), solid ink once you scroll and on every other page. A red Join button always shows; below 1240 px a full-screen menu has huge stacked links.
+- **Navigation:** clear over the home hero with the logo hidden (the hero logo is the brand), solid ink once you scroll and on every other page. Going down the page, the red strip slides up behind the bar; scroll back up a little and it returns (`.nav.tucked`). Below 1160 px a full-screen menu: the game's own pages big, everything else in two columns under a rule, and the buttons at the foot. It fits a 320 x 568 phone without scrolling.
+- **Swipers:** the panel you're on is lit and the others wait at 42%.
+- **Motion:** one arrival (the hero's), one quick fade between pages (0.28s), and otherwise only answers to what somebody does: the bar's underline draws in, a button gives when pressed, a row's icon lifts. No reveals on scroll, no parallax beyond the skyline, all of it still for reduced motion.
 - **Track rows:** play button, 48 px thumbnail, title and artist, duration, favourite, a ⋯ menu. The playing row gets a red-tinted ground and a red play button.
 - **The player:** a fixed bar with a 2 px red progress line along its top edge, and a full-screen player with a blurred-art backdrop and a queue pane.
 - **Notes** (preview and closed notices): a full 1 px border on a faint bone tint with a leading lock icon. Never a coloured bar down one side.

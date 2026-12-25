@@ -6,17 +6,20 @@ import { h } from '../lib/dom.js';
 import { fighterImg } from '../lib/img.js';
 import { bossSwiper } from './townSwiper.js';
 import type { Page } from '../lib/router.js';
-import { featureGrid, joinButton, pageHead, screenshots } from './shared.js';
+import { entryList, joinButton, ledger, pageHead, screenshots } from './shared.js';
 import { buyLink, fullGame, originalSection } from './versions.js';
 
 const SYSTEMS: Feature[] = [
-  { title: 'Seven ways to fight', icon: 'fist', body: 'Street, boxing, kickboxing, Muay Thai, karate, wrestling and jiu-jitsu. Mo teaches you enough to get by. Mrs Okafor at Fists First teaches you why your shins hurt.' },
-  { title: 'Ten for hire', icon: 'people', body: 'They drink in Weatherspoons. Shaz Patel’s yours for £250. Old Reg wants £1,800 and won’t entertain you until you’ve beaten the Ratcatcher. If you get arrested, one of them can put up your bail. You’ll owe them a quarter on top.' },
-  { title: 'The biscuit tin', icon: 'coins', body: 'Go down in the street and you’ll lose cash out of your pocket. Put it in the bank, or in the tin at home. Nobody in Brack has ever robbed the tin.' },
-  { title: 'Wyvern Hall has six bedrooms', icon: 'home', body: 'You start in a terrace with somebody else’s sofa in it. Wrongmove has twenty more places on its books, from a studio flat on your own estate to mansions behind the gates of Ashcombe Park. Live in them or let them out.' },
-  { title: 'Train every ninety seconds', icon: 'mapPin', body: 'That’s the Metro, once you’ve got the station open. A Duber’s £2.40 a mile. You can walk for nothing, and there’s a small chance on every street that you’ll wish you hadn’t.' },
-  { title: 'Under Hard Knocks', icon: 'shield', body: 'Sully’s gym has a cellar called the Scrap Yard. There’s one fight a night and six names on the card. Get through all six and Iron Mick Doherty puts his belt up, with £3,000 on top.' },
+  { title: 'Seven ways to fight', group: 'fight', icon: 'fist', body: 'Street, boxing, kickboxing, Muay Thai, karate, wrestling and jiu-jitsu. Mo teaches you enough to get by. Mrs Okafor at Fists First teaches you why your shins hurt.' },
+  { title: 'Ten for hire', group: 'people', icon: 'people', body: 'They drink in Weatherspoons. Shaz Patel’s yours for £250. Old Reg wants £1,800 and won’t entertain you until you’ve beaten the Ratcatcher. If you get arrested, one of them can put up your bail. You’ll owe them a quarter on top.' },
+  { title: 'The biscuit tin', group: 'money', icon: 'coins', body: 'Go down in the street and you’ll lose cash out of your pocket. Put it in the bank, or in the tin at home. Nobody in Brack has ever robbed the tin.' },
+  { title: 'Wyvern Hall has six bedrooms', group: 'money', icon: 'home', body: 'You start in a terrace with somebody else’s sofa in it. Wrongmove has twenty more places on its books, from a studio flat on your own estate to mansions behind the gates of Ashcombe Park. Live in them or let them out.' },
+  { title: 'Train every ninety seconds', group: 'people', icon: 'mapPin', body: 'That’s the Metro, once you’ve got the station open. A Duber’s £2.40 a mile. You can walk for nothing, and there’s a small chance on every street that you’ll wish you hadn’t.' },
+  { title: 'Under Hard Knocks', group: 'fight', icon: 'shield', body: 'Sully’s gym has a cellar called the Scrap Yard. There’s one fight a night and six names on the card. Get through all six and Iron Mick Doherty puts his belt up, with £3,000 on top.' },
 ];
+
+/** How it plays, in three parts (the ledger, shared.ts). */
+const PARTS: [NonNullable<Feature['group']>, string][] = [['fight', 'The fighting'], ['money', 'The money'], ['people', 'The town']];
 
 export function gamePage(): Page {
   const shots = screenshots();
@@ -33,7 +36,7 @@ export function gamePage(): Page {
     fullGame(),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
-      featureGrid(FEATURES.concat(SYSTEMS)),
+      PARTS.map(([id, name]) => ledger([h('h3.lg-name', name)], entryList(FEATURES.concat(SYSTEMS).filter((f) => f.group === id)), '.part')),
     )),
     h('section.sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
       h('div.sec-head', h('div', h('h2.h-sec', { id: 'boss-title' }, 'They all fight differently'), h('p.lede', { style: { marginTop: '20px' } }, 'Simone kicks, Dean Pryce boxes and the Underground King does jiu-jitsu. Beat one and the next part of town opens up.')))),
