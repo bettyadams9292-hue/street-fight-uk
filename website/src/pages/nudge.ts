@@ -2,12 +2,13 @@
  * The little message at the top of Your account (Leeko, 25 Dec 2026): the 3D game for somebody who hasn't bought it,
  * some cash or lives for somebody who has. Its buttons go straight to the checkout, so it only ever offers what can be
  * bought today: with payments off, or nothing on sale, there's no message. Nothing for a restricted account, or one
- * with a licence code already waiting on it.
+ * with a licence code already waiting on it. On a phone it's a small card: a short line and a normal button, so it's
+ * a flick to get past (Leeko, 25 Dec 2026).
  */
 import { GAME_LICENCE, gbp, inGame, PRODUCTS, type Product, type ProductKind } from '../data/store.js';
 import { h } from '../lib/dom.js';
 import { hasPlayed } from '../lib/played.js';
-import { buyButton, canBuy } from './store.js';
+import { buyButton, canBuy, priced, words } from './store.js';
 import { bundleArt } from './storeArt.js';
 
 /** Our pick of a kind if it's on sale, or the nearest one to it that is. */
@@ -32,10 +33,10 @@ async function gameNudge(): Promise<HTMLElement | null> {
     bundleArt(GAME_LICENCE.id),
     h('div.nudge-words',
       h('h2', { id: 'nudge-title' }, played ? 'You’ve only seen it from the side' : 'There’s a way round the back'),
-      h('p', played
+      h('p.off-phone', played
         ? 'You know Tanner Road left to right. In 3D you can walk round the back of the garages, and online, half the people looking at you funny are real.'
         : 'Out of your own front door, down Tanner Road and off wherever you fancy, with other players on the same streets doing the same.'),
-      h('p', `We’re still building Hard Graft 3D and Online, and there’s no date yet. Buy it now and it’s on this account the day it lands.`),
+      h('p', ...words('We’re still building Hard Graft 3D and Online, and there’s no date yet. Buy it now and it’s on this account the day it lands.', 'We’re still building the 3D and online game, no date yet. Buy it now and it’s yours the day it lands.')),
       h('div.nudge-acts',
         buyButton(GAME_LICENCE.id, `Get it for ${price}`, `Buy Hard Graft 3D and Online for ${price}`))));
 }
@@ -51,12 +52,12 @@ async function packsNudge(cash: number, lives: number): Promise<HTMLElement | nu
   return h('section.nudge.packs', { 'data-nudge': 'packs', 'aria-labelledby': 'nudge-title' },
     h('div.nudge-words',
       h('h2', { id: 'nudge-title' }, !cash && !lives ? 'Skint already?' : 'Got enough?'),
-      h('p', `${has} Top up now and it’ll be sat on this account, ready for when we switch cash and lives on in the game.`)),
+      h('p', ...words(`${has} Top up now and it’ll be sat on this account, ready for when we switch cash and lives on in the game.`, 'Get some cash and lives put by, ready for when we switch them on in the game.'))),
     h('ul.nudge-packs', offers.map((p) => h('li',
       bundleArt(p.id),
       h('div',
         h('h3', p.name),
         h('p', p.note),
-        buyButton(p.id, `Buy for ${gbp(p.pricePence)}`, `${p.name}, ${p.kind === 'cash' ? `${inGame(p.amount)} in-game cash` : many(p.amount)}, ${gbp(p.pricePence)}`))))),
-    h('a.nudge-link', { href: '/store' }, 'See everything in the Store'));
+        buyButton(p.id, priced('Buy for', p.pricePence), `${p.name}, ${p.kind === 'cash' ? `${inGame(p.amount)} in-game cash` : many(p.amount)}, ${gbp(p.pricePence)}`))))),
+    h('a.nudge-link.off-phone', { href: '/store' }, 'See everything in the Store'));
 }

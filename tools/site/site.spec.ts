@@ -571,6 +571,8 @@ test.describe('the message on Your account', () => {
       expect(r.fits).toBe(true);
       expect(r.tall).toBeGreaterThanOrEqual(44);
     }
+    // A phone's is a small card: a flick to get past, not half the screen.
+    if (size.touch) expect((await box.boundingBox())!.height).toBeLessThan(size.height > size.width ? 215 : 190);
     expect(asked, 'straight to the checkout').toEqual(buys);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
     expect(errors).toEqual([]);

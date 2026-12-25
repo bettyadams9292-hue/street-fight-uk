@@ -16,9 +16,9 @@ import { giftCode, myGifts } from './gifts.js';
 import { bundleArt } from './storeArt.js';
 
 /** The same thing said twice: in full, and short enough for a phone. */
-const words = (full: string, phone: string) => [h('span.off-phone', full), h('span.on-phone', phone)];
+export const words = (full: string, phone: string) => [h('span.off-phone', full), h('span.on-phone', phone)];
 /** "Buy for £1.99", or just the price on a phone's small tile. */
-const priced = (verb: string, pence: number) => [h('span.off-phone', `${verb} `), gbp(pence)];
+export const priced = (verb: string, pence: number) => [h('span.off-phone', `${verb} `), gbp(pence)];
 
 const CLOSED = 'Online purchases aren\u2019t open yet. Nothing has been charged.';
 
