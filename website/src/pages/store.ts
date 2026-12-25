@@ -3,6 +3,9 @@
  * server (api/checkout.js) to Stripe, and only Stripe's signed webhook marks anything paid (docs/PLATFORM.md,
  * Store and payments). While payments are off (the database's payments_enabled and the server's PAYMENTS_ENABLED)
  * every button says so and nothing is charged.
+ *
+ * On a phone (upright or sideways) it's three tabs, one kind of thing at a time, with small tiles and the small print
+ * folded away; `.on-phone` and `.off-phone` pick the shorter or the full words (site.css, store). A computer shows it all.
  */
 import { GAME_GIFT, GAME_LICENCE, gbp, inGame, PRODUCTS, type Product } from '../data/store.js';
 import { bearer, currentUser, ready, rpc, select } from '../lib/auth.js';
@@ -11,6 +14,11 @@ import { go, type Page } from '../lib/router.js';
 import { pageHead } from './shared.js';
 import { giftCode, myGifts } from './gifts.js';
 import { bundleArt } from './storeArt.js';
+
+/** The same thing said twice: in full, and short enough for a phone. */
+const words = (full: string, phone: string) => [h('span.off-phone', full), h('span.on-phone', phone)];
+/** "Buy for £1.99", or just the price on a phone's small tile. */
+const priced = (verb: string, pence: number) => [h('span.off-phone', `${verb} `), gbp(pence)];
 
 const CLOSED = 'Online purchases aren\u2019t open yet. Nothing has been charged.';
 
@@ -30,7 +38,7 @@ async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
     toast('Log in, or make a free account, to buy.');
     return go(`/login?next=${encodeURIComponent('/store')}`);
   }
-  const label = btn.textContent ?? '';
+  const label = [...btn.childNodes];
   btn.disabled = true;
   btn.textContent = 'Opening checkout\u2026';
   try {
@@ -50,11 +58,11 @@ async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
     toast('We couldn\u2019t open the checkout. Nothing has been charged.');
   } finally {
     btn.disabled = false;
-    btn.textContent = label;
+    btn.replaceChildren(...label);
   }
 }
 
-function buyButton(id: string, label: string, aria: string): HTMLElement {
+function buyButton(id: string, label: string | (string | Node)[], aria: string): HTMLElement {
   const b = h('button.btn.store-buy', { type: 'button', 'aria-label': aria }, label) as HTMLButtonElement;
   b.addEventListener('click', () => void buy(id, b));
   void canBuy(id).then((open) => {
@@ -76,6 +84,7 @@ function gameCard(): HTMLElement {
     await ready;
     const me = currentUser();
     const owns = me ? await rpc<{ owns_game: boolean }>('my_entitlement').then((e) => e.owns_game).catch(() => false) : false;
+    act.closest('.product')?.classList.toggle('is-owned', owns);
     act.replaceChildren(owns
       ? h('a.btn.red', { href: '/account' }, 'You own it')
       : buyButton(GAME_LICENCE.id, price != null ? `Buy for ${gbp(price)}` : 'Buy 3D and Online', 'Buy Hard Graft 3D and Online'));
@@ -87,7 +96,7 @@ function gameCard(): HTMLElement {
     bundleArt(GAME_LICENCE.id),
     h('h3', 'Hard Graft 3D and Online'),
     h('p.product-amount', h('b', 'Yours'), h('span', 'for good')),
-    h('p.product-note', 'Step out of 14 Tanner Road into the whole town in 3D, then take the fighter you\u2019ve built online and see how good you really are. We\u2019re still building it and there\u2019s no date yet. Buy it now and it\u2019s on your account the day it lands.'),
+    h('p.product-note', ...words('Step out of 14 Tanner Road into the whole town in 3D, then take the fighter you\u2019ve built online and see how good you really are. We\u2019re still building it and there\u2019s no date yet. Buy it now and it\u2019s on your account the day it lands.', 'The whole town in 3D, then streets full of other players. We\u2019re still building it and there\u2019s no date yet. Buy it now and it\u2019s yours the day it lands.')),
     h('p.product-price', price != null ? gbp(price) : 'Price soon'),
     act);
 }
@@ -98,7 +107,7 @@ function giftCard(): HTMLElement {
     bundleArt(GAME_GIFT.id),
     h('h3', 'Gift it to a friend'),
     h('p.product-amount', h('b', 'Theirs'), h('span', 'for good')),
-    h('p.product-note', 'You know somebody who thinks they could have you in a fight. Get them the game and find out. We\u2019ll give you a code to send them, and it\u2019s theirs as soon as they put it in. You don\u2019t need to own it yourself.'),
+    h('p.product-note', ...words('You know somebody who thinks they could have you in a fight. Get them the game and find out. We\u2019ll give you a code to send them, and it\u2019s theirs as soon as they put it in. You don\u2019t need to own it yourself.', 'Know somebody who thinks they could have you in a fight? Get them the game and find out. We\u2019ll give you a code to send them.')),
     h('p.product-price', price != null ? gbp(price) : 'Price soon'),
     h('div.store-game-acts',
       buyButton(GAME_GIFT.id, price != null ? `Gift it for ${gbp(price)}` : 'Gift it', 'Buy Hard Graft 3D and Online for a friend'),
@@ -119,37 +128,51 @@ export function storePage(): Page {
     if (!open) notice.append(h('div.note', { role: 'note' },
       h('p', h('b', 'The Store isn\u2019t open yet. '), 'You can look round, but you can\u2019t buy anything yet and we won\u2019t ask for your payment details. Packs and prices may still change. When it opens, what you buy goes on your account and follows you to every device you play on.')));
   });
-  const el = h('div',
+  const parts: [string, string][] = [['game', 'The game'], ['cash', 'Cash'], ['lives', 'Lives']];
+  const show = (part: string) => {
+    el.dataset.show = part;
+    for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.part === part));
+  };
+  const tabs = parts.map(([part, label]) => h('button.store-tab', { type: 'button', 'data-part': part, on: { click: () => show(part) } }, label));
+  const terms = h('ul.terms', { id: 'store-terms' });
+  terms.append(
+    h('li', icon('tag', 22), h('div', h('b', 'Prices include VAT'), h('span', 'Everything is in pounds sterling, with VAT already added.'))),
+    h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account straight away: no code to type in. One game licence per account; it can\u2019t be moved to another account. A game bought as a gift comes as a code instead, and goes on the account of whoever puts it in. If you somehow pay for the game twice, the second payment is given back automatically.'))),
+    h('li', icon('lock', 22), h('div', h('b', 'Only for Hard Graft'), h('span', 'In-game cash and lives aren\u2019t real money. They can\u2019t be swapped back, sold or moved to another account.'))),
+    h('li', icon('shield', 22), h('div', h('b', 'Paid means paid'), h('span', 'Payments are taken by Stripe, who email your receipt. Nothing is added to your account until the payment is confirmed, and your purchases are listed on your account page. A refunded game licence or pack is taken back off the account.'))),
+    h('li', icon('user', 22), h('div', h('b', 'Under 18?'), h('span', 'Ask a parent or guardian before you buy anything.'))),
+    h('li', icon('fist', 22), h('div', h('b', 'Always optional'), h('span', 'Everything in the story can be earned by playing. You never have to buy cash or lives.'))),
+    h('li', icon('chat', 22), h('div', h('b', 'Need a hand?'), h('span', 'Post in Bug Reports and we\u2019ll sort it out.'))),
+  );
+  const more = h('button.store-more', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'store-terms' }, 'Good to know', icon('chevronDown', 20));
+  more.addEventListener('click', () => more.setAttribute('aria-expanded', String(terms.classList.toggle('is-open'))));
+  const el: HTMLElement = h('div.store',
     pageHead('Store', 'Get the 3D game, get one for a mate, and get some money behind you before you set foot in Brack.', 4),
     notice,
-    h('section.sec', { 'aria-labelledby': 'game-title' }, h('div.wrap',
+    h('div.wrap.store-tabs', { role: 'group', 'aria-label': 'What are you after?' }, tabs),
+    h('section.sec.store-part', { 'data-part': 'game', 'aria-labelledby': 'game-title' }, h('div.wrap',
       h('div.sec-head',
-        h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, 'You\u2019ve seen the town from the side. This is the one you walk round, with your own front door, a pub you can get thrown out of and, once you go online, streets full of other players. Pay once and you\u2019ve got both. If you haven\u2019t played the 2D game yet, it\u2019s free, so start there.'))),
+        h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, ...words('You\u2019ve seen the town from the side. This is the one you walk round, with your own front door, a pub you can get thrown out of and, once you go online, streets full of other players. Pay once and you\u2019ve got both. If you haven\u2019t played the 2D game yet, it\u2019s free, so start there.', 'Pay once and you\u2019ve got 3D and online play, both yours for good.')))),
       h('ul.store-grid.two', gameCard(), giftCard()),
     )),
-    h('section.sec', { 'aria-labelledby': 'cash-title' }, h('div.wrap',
+    h('section.sec.store-part', { 'data-part': 'cash', 'aria-labelledby': 'cash-title' }, h('div.wrap',
       h('div.sec-head',
-        h('div', h('h2.h-sec', { id: 'cash-title' }, 'In-game cash'), h('p.muted', { style: { marginTop: '14px' } }, 'Brack\u2019s a different town when you\u2019ve got money. Get some in now and it\u2019ll be sat on your account, ready for when we switch it on in the game.'))),
+        h('div', h('h2.h-sec', { id: 'cash-title' }, 'In-game cash'), h('p.muted', { style: { marginTop: '14px' } }, ...words('Brack\u2019s a different town when you\u2019ve got money. Get some in now and it\u2019ll be sat on your account, ready for when we switch it on in the game.', 'It\u2019ll be sat on your account, ready for when we switch it on in the game.')))),
       h('ul.store-grid.five', cash.map(card)),
     )),
-    h('section.sec', { 'aria-labelledby': 'lives-title' }, h('div.wrap',
+    h('section.sec.store-part', { 'data-part': 'lives', 'aria-labelledby': 'lives-title' }, h('div.wrap',
       h('div.sec-head',
-        h('div', h('h2.h-sec', { id: 'lives-title' }, 'Lives'), h('p.muted', { style: { marginTop: '14px' } }, 'Lives arrive in a future update, and when they do, running out in front of a boss is going to hurt. Have a few put by.'))),
+        h('div', h('h2.h-sec', { id: 'lives-title' }, 'Lives'), h('p.muted', { style: { marginTop: '14px' } }, ...words('Lives arrive in a future update, and when they do, running out in front of a boss is going to hurt. Have a few put by.', 'Lives arrive in a future update. Have a few put by for when they do.')))),
       h('ul.store-grid', lives.map(card)),
     )),
-    h('section.sec', { 'aria-labelledby': 'terms-title' }, h('div.wrap',
+    h('section.sec.store-terms', { 'aria-labelledby': 'terms-title' }, h('div.wrap',
       h('h2.h-sub', { id: 'terms-title', style: { marginBottom: '28px' } }, 'Good to know'),
-      h('ul.terms',
-        h('li', icon('tag', 22), h('div', h('b', 'Prices include VAT'), h('span', 'Everything is in pounds sterling, with VAT already added.'))),
-        h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account straight away: no code to type in. One game licence per account; it can\u2019t be moved to another account. A game bought as a gift comes as a code instead, and goes on the account of whoever puts it in. If you somehow pay for the game twice, the second payment is given back automatically.'))),
-        h('li', icon('lock', 22), h('div', h('b', 'Only for Hard Graft'), h('span', 'In-game cash and lives aren\u2019t real money. They can\u2019t be swapped back, sold or moved to another account.'))),
-        h('li', icon('shield', 22), h('div', h('b', 'Paid means paid'), h('span', 'Payments are taken by Stripe, who email your receipt. Nothing is added to your account until the payment is confirmed, and your purchases are listed on your account page. A refunded game licence or pack is taken back off the account.'))),
-        h('li', icon('user', 22), h('div', h('b', 'Under 18?'), h('span', 'Ask a parent or guardian before you buy anything.'))),
-        h('li', icon('fist', 22), h('div', h('b', 'Always optional'), h('span', 'Everything in the story can be earned by playing. You never have to buy cash or lives.'))),
-        h('li', icon('chat', 22), h('div', h('b', 'Need a hand?'), h('span', 'Post in Bug Reports and we\u2019ll sort it out.'))),
-      ),
+      more,
+      h('p.store-kid.on-phone', 'Prices include VAT. Under 18? Ask a parent or guardian before you buy anything.'),
+      terms,
     )),
   );
+  show('game');
   return { el, meta: { title: 'Store', description: 'Play the 2D game free, then get Hard Graft 3D and Online, and in-game cash and lives for your account.' } };
 }
 
@@ -164,7 +187,7 @@ function card(p: Product): HTMLElement {
     p.bonus ? h('p.product-bonus', `+ ${inGame(p.bonus)} extra`) : null,
     h('p.product-note', p.note),
     h('p.product-price', gbp(p.pricePence)),
-    buyButton(p.id, `Buy for ${gbp(p.pricePence)}`, `${p.name}, ${gbp(p.pricePence)}`),
+    buyButton(p.id, priced('Buy for', p.pricePence), `${p.name}, ${gbp(p.pricePence)}`),
   );
 }
 
