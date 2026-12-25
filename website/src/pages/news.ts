@@ -28,7 +28,7 @@ export function newsPage(): Page {
   render();
 
   const el = h('div',
-    pageHead('News', 'What we’ve built, what we’ve broken and what’s out this week.', 3),
+    pageHead('News', 'New streets, new records, new cartoons and how the full game’s coming on.', 3),
     h('section.sec', h('div.wrap',
       h('a.news-feature', { href: `/news/${featured.slug}` },
         h('div.img', img(featured.image, '', { width: 1200, height: 750 })),

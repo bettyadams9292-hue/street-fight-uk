@@ -49,8 +49,8 @@ const MENU_NOTES: Record<string, string> = {
 /** The bar's Features menu: everything about the game itself, under one button. */
 const FEATURES: [string, string, string, string][] = [
   ['game', 'The Game', '/game', 'Coming to PC and console'],
-  ['town', 'The Town', '/town', 'Brack, and who runs which bit'],
-  ['phone', 'The CaliPhone', '/phone', 'Mo’s texted. Have a look'],
+  ['town', 'The Town', '/town', 'The map, and who runs each street'],
+  ['phone', 'The CaliPhone', '/phone', 'Pick it up and have a go'],
   ['wiki', 'GraftWiki', '/wiki', 'How to get by round here'],
   ['original', 'The Original', '/original', 'Where it began. Free to play'],
 ];

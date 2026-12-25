@@ -25,7 +25,7 @@ export function wikiPage(): Page {
   const search = h('input.search-input.wk-search', { type: 'search', placeholder: 'Search GraftWiki', 'aria-label': 'Search GraftWiki', on: { input: (e: Event) => draw((e.target as HTMLInputElement).value) } });
   draw('');
   const el = h('div',
-    pageHead('GraftWiki', 'What Mo would tell you if he could sit still long enough. It’s on your phone in the game as well.', 2),
+    pageHead('GraftWiki', 'How Brack works, from which button blocks to why you should keep your money in a biscuit tin. It’s on your phone in the game too.', 2),
     h('section.sec.wk-sec', h('div.wrap',
       h('div.wk-searchrow', icon('search', 22), search),
       list, empty,

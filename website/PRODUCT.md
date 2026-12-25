@@ -63,6 +63,10 @@ How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read
 - Clear beats clever for anything about money, licences, passwords, email, refunds, errors and forum rules. GraftWiki's leads have the voice; its facts stay plain.
 - Straight about what isn't finished: "It isn't playable yet", "We're still building it". "Coming soon" only as a stamp label.
 - Headings are short and sound said, not titled ("It never stops", "Who are you, then?").
+- Lead with something only this game has: a name, a price, a rule, a thing that happens. "Jonno won't take money: put him on his back and he's yours" sells it; "The Firm are for hire" doesn't. Read each section and ask whether it could sit on another game's site.
+- Watch the rhythm. The habit to break is setup, setup, dry punchline, over and over ("Bail's expensive. The cells are free."). Most paragraphs should just tell you something good and stop. No lists of three as a default.
+- The site sells the game and the town, never the site. Don't say what a page is for or what a section will show.
+- Say each thing once. The town's swiper is on the homepage, the phone has its own page: The Game doesn't repeat them.
 - The 3D game (Leeko, 22 Dec 2026): what's shown is an early prototype with placeholder assets; the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Say that plainly, player to player, and never list what we're working on next: that's internal.
 - Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no made-up urgency (no "only 3 left", no sale that's always ending), no fake was-prices, and say when something isn't in the game yet.
 - Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.
@@ -74,7 +78,7 @@ For the full game, early access, dates, platforms and anything on sale, write li
 - Say what it is, when, and where. Two sentences is usually enough. Then stop.
 - No chatty asides about our own work: not "we're still putting bits up", "it's grown a bit since", "it'll run without a stutter", "we're not getting rid of it".
 - Prototype pictures carry the industry line: "Early prototype with placeholder assets. Not representative of the final game."
-- Headings are names or statements ("Early access", "Every street has a story"), not riddles ("The whole thing", "Brack from the inside", "First, the doors").
+- Headings are names or statements ("Early access", "Get in amongst it"), not riddles ("The whole thing", "Brack from the inside", "First, the doors").
 - Buttons say what happens ("See the game", "What's included"), not "Look round it" or "Suggest something".
 - The dry humour belongs to the town, its people and the bosses, not to the product.
 
@@ -97,4 +101,4 @@ There is one game, Hard Graft. It started as a side-scroller in a browser and it
 - Don't tell the history on every page. The homepage's intro, the original's card and `/original` do it.
 - Early access, the full release and our keys all cover the same three: Steam, PlayStation and Xbox. No Microsoft Store (Leeko, 25 Dec 2026).
 - Platforms are shown by their real logos, not their names (`PLATFORMS` in `config.ts`): plain white, never redrawn, stretched or recoloured.
-- Lines that are Leeko's own: "Life's a fight. Get used to it.", "Every street has a story.", "Your streets are waiting."
+- Leeko's reference lines set the tone and aren't used on the site (his copy brief, 25 Dec 2026): "Life's a fight. Get used to it.", "Every street has a story.", "Your streets are waiting." Write our own.

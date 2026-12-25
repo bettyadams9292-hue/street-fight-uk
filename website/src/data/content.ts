@@ -41,10 +41,10 @@ export interface Place {
 }
 
 export const PLACES: Place[] = [
-  { name: "Tanner Road Estate", line: "You grew up here. So did the lads by the garages, and they’ve not forgotten you either.", art: 1 },
-  { name: "The Back Alleys", line: "The quick way to the canal, if you don’t mind who else is using it.", art: 2 },
-  { name: "Canal Docks", line: "Big Lenny lifts containers for a living. Bear that in mind before you go asking what’s in one.", art: 4 },
-  { name: "The Neon Mile", line: "You’ll need a pass to get in and a good story to get home.", art: 3 },
+  { name: "Tanner Road Estate", line: "Low-rise flats, a playground and a row of garages. You grew up here, and the lads by the garages remember you.", art: 1 },
+  { name: "The Back Alleys", line: "The short way from the High Street to Canal Side. Nails and Dodgy Del both do business down here, and neither gives receipts.", art: 2 },
+  { name: "Canal Docks", line: "Big Lenny Shaw’s night shift carry hooks and metal bars. They use some of them for work.", art: 4 },
+  { name: "The Neon Mile", line: "No VIP pass, no entry. Simone owns After Hours, and she’s been told about you.", art: 3 },
 ];
 
 export interface Feature {
@@ -55,12 +55,12 @@ export interface Feature {
 }
 
 export const FEATURES: Feature[] = [
-  { title: "Keep your hands up", icon: "fist", body: "You’ll feel it when one lands, whichever end of it you’re on. Time yours and they’ll run together. Hammer the buttons and you’ll be stood there flailing while he picks his spot. If it all goes wrong, there’s usually something lying about to hit him with." },
-  { title: "Eight o’clock, Monday morning", icon: "clock", body: "That’s when it starts, and the town won’t wait for you. Shops shut. The street lamps come on. By two in the morning the only people out are the ones you’d cross the road to avoid. Friday’s payday, and it shows." },
-  { title: "Earn it or take it", icon: "coins", body: "Ray pays nine quid an hour behind the bar. Dodgy Del’s work comes with fewer questions. Sooner or later you’ll want your own name over a door, and The Codfather comes up at £35,000." },
-  { title: "Word gets round", icon: "people", body: "Help somebody on Hollins and they’ll shout you by name next time. Rob somebody on the High Street and the price of a pint goes up. They’ve got long memories round here." },
-  { title: "Blue lights", icon: "siren", body: "Every copper in Brack has a name, and some of them have a price. Pick the wrong one to bribe and you’re explaining that as well. Bail’s expensive. The cells are free." },
-  { title: "Check your phone", icon: "phone", body: "Mo’s texted. There’s a job going by the garages, a cab’s four minutes away and the Evening Echo has written something about you. It isn’t flattering." },
+  { title: "Let him miss", icon: "fist", body: "Press the next hit as the last one lands and they run together. Hammer the buttons and you’ll flail, with no guard up and somebody stood in front of you. Block at the last second and he’s the one left open." },
+  { title: "No guns. Plenty of pub chairs", icon: "shield", body: "There are thirty-six weapons in Brack and most of them came out of somebody’s shed. Cricket bat, garden fork, scaffold pole, frying pan. Swing it until it breaks, or throw it at him." },
+  { title: "Nine quid an hour", icon: "coins", body: "That’s what Ray pays behind the bar at Weatherspoons. The casino door pays fifteen, because some nights you’ll earn it. Save up £35,000 and you can stop working for other people and buy The Codfather." },
+  { title: "Every copper has a name", icon: "siren", body: "There are six to a district, and it’s the same six every time. About one in four will take a bung. Offer one to the other three and you’ve been done for bribery as well." },
+  { title: "Friday’s payday", icon: "clock", body: "The clock starts on Monday morning and keeps going whether you’re ready or not. Shops shut at eight, Weatherspoons at midnight. By Friday the High Street’s rammed, and on Saturday there’s a match on." },
+  { title: "They’ll remember", icon: "people", body: "Each district makes up its own mind about you. Get known on the High Street and Ray will let you have the room over the pub. Get hated and your shopping costs more." },
 ];
 
 export interface Boss {
@@ -88,12 +88,12 @@ export const BOSSES: Boss[] = [
 ];
 
 export const ONLINE_FEATURES: Feature[] = [
-  { title: "One town, everybody in it", body: "The lad outside Weatherspoons might be a real person. So might the one behind you. It’ll all run on our own servers." },
-  { title: "Bring who you’ve built", body: "Same fighter, same coat, same name. Everything you earned in the story walks in with you." },
+  { title: "Real people on the High Street", body: "You’ll see other players out in Brack, on servers we run ourselves. You won’t know which of them want a fight until one starts." },
+  { title: "Bring who you’ve built", body: "Same fighter, same coat, same name. What you earned in the story comes in with you." },
   { title: "They learn", body: "You know that trick you do every time? Real people will spot it by the second round." },
-  { title: "Get your mates in", body: "Start a crew. Then go and find somebody else’s." },
-  { title: "Rank you can’t buy", body: "It only goes up one way: beat somebody who was trying to beat you." },
-  { title: "Big nights", body: "Some nights the whole server gets dragged into something. You’ll want to be on." },
+  { title: "Start a crew", body: "Get your mates in, give it a name, then go and find somebody else’s." },
+  { title: "Rank you can’t buy", body: "The Store doesn’t sell it. You go up by beating people who are trying to beat you." },
+  { title: "Big nights", body: "Every so often the whole server gets pulled into the same thing. Clear your evening." },
 ];
 
 // ------------------------------------------------------------------------------------------------- news
@@ -132,14 +132,14 @@ export const ARTICLES: Article[] = [
     date: "2026-12-25",
     category: "Game update",
     image: "/img/street-3-1672.webp",
-    summary: "Hard Graft opens in early access on Steam, PlayStation and Xbox on Friday 15 October 2027. The full release follows in early 2028.",
+    summary: "Friday, midday, on Steam, PlayStation and Xbox. What you get, what it costs and what won\u2019t be finished yet.",
     featured: true,
     body: [
-      "Hard Graft opens in early access at midday, UK time, on Friday 15 October 2027. It\u2019s coming to Steam, PlayStation and Xbox, and the full release follows in early 2028.",
-      "This is Brack in full 3D: the estate, the High Street, the docks and everybody who thinks they own them. Early access puts you on those streets while the game is still in development. There will be bugs and there will be changes, and we want to hear about both.",
-      "One licence covers both. It\u2019s \u00a39.99 from our Store, and it includes early access from the first day, the full release, and a key for Steam, PlayStation or Xbox. If you already own Hard Graft, you\u2019re covered. Your key will be ready before early access opens.",
-      "Everything we\u2019ve shown so far comes from an early prototype with placeholder assets. The final game will be fully ultra-realistic, and we\u2019ll be showing you more of it between now and October.",
-      "Until then, the original is free to play here with a Hard Graft account. The Gaffer\u2019s already on the High Street. Go and introduce yourself.",
+      "You can walk into Brack on Friday 15 October 2027. Early access to Hard Graft opens at midday, UK time, on Steam, PlayStation and Xbox.",
+      "It\u2019s the full 3D game, and it won\u2019t be finished. You\u2019ll find bugs, and some of what you play in October will have changed by the time we\u2019re done. That\u2019s the point of letting you in early: you can still talk us out of something. The full release follows in early 2028.",
+      "It\u2019s \u00a39.99 from our Store, and you only pay once. That gets you early access from the first day, the full release, and a key for Steam, PlayStation or Xbox. Already own Hard Graft? You\u2019re covered. Your key will be ready before early access opens.",
+      "The pictures we\u2019ve put out so far are from an early prototype, with placeholder assets. The final game will be fully ultra-realistic, and you\u2019ll see more of it before October.",
+      "If that\u2019s too long to wait, the original is free to play here with a Hard Graft account. The Gaffer\u2019s on the High Street. He\u2019ll want paying.",
     ],
     forum: [
       "Hard Graft opens in early access at midday, UK time, on Friday 15 October 2027, on Steam, PlayStation and Xbox. The full release follows in early 2028.",
@@ -213,9 +213,9 @@ export const ARTICLES: Article[] = [
     image: "/img/street-3-1024.webp",
     summary: "The game’s got a proper home at last. Come in, mind the step.",
     body: [
-      "We’ve been sending people links to a half-built game for weeks, so it’s about time there was a front door. There’s a map of Brack to get lost in, every song from the game on Spliffify and the cartoons on DopeTV.",
-      "Press Play now and you’re on Tanner Road, straight in your browser. We’re still building it, so if a wall’s moved since last week, that was us.",
-      "The Community forum is open in preview too. You can already post and reply, but until player accounts go live, your posts are only saved in your own browser.",
+      "We’d been sending people links to a half-built game for weeks, so it was about time there was a front door. You’ll find a map of Brack in here, every song off CaliLabs FM on Spliffify, and the cartoons on DopeTV.",
+      "The original game’s on here too, free with a Hard Graft account. It runs in your browser, so there’s nothing to install.",
+      "There’s a forum as well. The same account gets you on it, and we read what gets posted.",
     ],
   },
   {

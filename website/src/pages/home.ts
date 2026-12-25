@@ -25,7 +25,7 @@ export function homePage(): Page {
   const el = h('div.home', hero(disposers), intro(), fullGame(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), originalSection(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Empty pockets, a house on Tanner Road and a town full of people who’d like you to stay there. Hard Graft is a British street-fighting game from Cali Labs. In development in 3D for PC, PlayStation and Xbox. Early access opens 15 October 2027.' },
+    meta: { title: 'Hard Graft', description: 'The Gaffer says the High Street’s his, and you’ll pay to walk it. Hard Graft is a British street-fighting game from Cali Labs, in development in 3D for PC, PlayStation and Xbox. Early access opens 15 October 2027.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -53,8 +53,8 @@ function hero(disposers: (() => void)[]): HTMLElement {
     crew,
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
-      h('h1', { id: 'hero-title' }, 'Nobody owes you anything.'),
-      h('p.hero-text', 'Fight your way off Tanner Road and take Brack from the people who run it. In development for PC, PlayStation and Xbox.'),
+      h('h1', { id: 'hero-title' }, 'Whose street is it?'),
+      h('p.hero-text', 'The Gaffer says it’s his, and you’ll pay to walk down it. Hard Graft is a British street-fighting game, in development for PC, PlayStation and Xbox.'),
       h('div.hero-ctas', h('a.btn.red', { href: '#full' }, 'See the game'), PLAY_URL ? h('a.textbtn', { href: playHref() }, 'Play the original free') : null),
     ),
     heroClock(),
@@ -62,9 +62,9 @@ function hero(disposers: (() => void)[]): HTMLElement {
 }
 
 function intro(): HTMLElement {
-  return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
-    h('p', 'Brack’s had the same people running it for years. They weren’t expecting you.'),
-    h('p.muted', 'You could keep your head down, pull pints for Ray and get the last bus home. Plenty do. Or you could walk down the High Street like you’ve every right to be there, and see who comes out to disagree.'),
+  return h('section.sec.intro', { 'aria-label': 'About Hard Graft' }, h('div.wrap',
+    h('p', 'You’ve got a terraced house, a cousin called Mo and a fight to get to by dinnertime.'),
+    h('p.muted', 'The house is on Tanner Road, at the wrong end of a town called Brack. Every street past yours has somebody in charge of it. Beat them and you can walk through. Lose, and whoever put you down goes through your pockets.'),
   ));
 }
 
@@ -72,9 +72,9 @@ function intro(): HTMLElement {
 function town(): HTMLElement {
   return h('section.town', { id: 'town', 'aria-labelledby': 'town-title' },
     h('div.town-intro', h('div.wrap.sec-head', { style: { marginBottom: 0 } },
-      h('div', h('h2.h-sec', { id: 'town-title' }, 'Welcome to Brack'),
-        h('p.lede', { style: { marginTop: '20px' } }, 'Get out there and learn the streets. You’ll soon know which ones not to walk down at night, and why you’ll end up doing it anyway.')),
-      h('a.btn', { href: '/town' }, icon('mapPin', 18), 'Unfold the map'))),
+      h('div', h('h2.h-sec', { id: 'town-title' }, 'Know your way round'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Twenty districts, starting with the garages at the end of your road. The pub’s only round the corner, if nobody stops you.')),
+      h('a.btn', { href: '/town' }, icon('mapPin', 18), 'See the whole map'))),
     townSwiper(),
   );
 }
@@ -83,9 +83,9 @@ function fighters(): HTMLElement {
   return h('section.sec.crew-sec', { 'aria-labelledby': 'crew-title' }, h('div.wrap.crew-grid',
     h('div',
       h('h2.h-sec', { id: 'crew-title' }, 'Who are you, then?'),
-      h('p.lede', { style: { marginTop: '24px' } }, 'Pick the face, the haircut, the coat. Get something regrettable done at Ink & Iron. By the time you’ve been round the block a few times, people will know it when they see it.'),
-      h('p.muted', 'Mo’ll show you how to throw a punch. Mrs Okafor will show you how to do it properly. When you’re tired of getting jumped on your own, go and see who’s drinking in Weatherspoons. Some of them are for hire.'),
-      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.textbtn', { href: '/game' }, 'What you’re in for'))),
+      h('p.lede', { style: { marginTop: '24px' } }, 'You choose the face. Vinny at Peaky Barbers sorts the hair, and Shaz at Ink & Iron will put a full sleeve on you if you’ve got the money. What people call you after that depends on what you do.'),
+      h('p.muted', 'You won’t have to do it on your own, either. Ten of the regulars in Weatherspoons are for hire. Tank Riley wants £1,200 up front. Jonno won’t take money: put him on his back and he’s yours.'),
+      h('div.controls-row', { style: { marginTop: '28px' } }, h('a.textbtn', { href: '/game' }, 'More about the game'))),
     h('div.lineup', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 14vw'))),
   ));
 }
@@ -93,16 +93,16 @@ function fighters(): HTMLElement {
 function bosses(): HTMLElement {
   return h('section.sec.boss-sec', { 'aria-labelledby': 'boss-title' }, h('div.wrap',
     h('div.sec-head',
-      h('div', h('h2.h-sec', { id: 'boss-title' }, 'They’ve heard about you'),
-        h('p.lede', { style: { marginTop: '20px' } }, 'Every part of Brack answers to somebody. Put one down and the next street opens up. So does the next problem.')))),
+      h('div', h('h2.h-sec', { id: 'boss-title' }, 'Nine people who’d rather you stayed in'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Sully Kane was a champion once and still moves like one. The Ratcatcher wants you on the floor. Big Lenny brings a chain, and when that’s not working he rings the night shift.')))),
     bossSwiper());
 }
 
 function plays(): HTMLElement {
   return h('section.sec', { 'aria-labelledby': 'plays-title' }, h('div.wrap',
     h('div.sec-head', h('div',
-      h('h2.h-sec', { id: 'plays-title' }, 'What you’ll get up to'),
-      h('p.lede', { style: { marginTop: '20px' } }, 'Nobody’s going to hand you a list of things to do. These are the sort of days you’ll have.')),
+      h('h2.h-sec', { id: 'plays-title' }, 'Don’t mash the buttons'),
+      h('p.lede', { style: { marginTop: '20px' } }, 'It’s a proper fighting game, so timing wins. The rest of the week’s up to you.')),
       h('a.textbtn', { href: '/wiki' }, 'How to play')),
     featureGrid(FEATURES),
   ));
@@ -116,8 +116,8 @@ function online(): HTMLElement {
     h('div.wrap',
       h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'On its way'),
       h('h2', { id: 'online-title' }, 'Then we let everyone in'),
-      h('p.lede', 'In the full game, the streets fill up with real players. Your account, your name and your reputation come with you.'),
-      h('div.online-actions', currentUser() ? null : startButton('Sign up free'), h('a.btn', { href: '/online' }, 'What we’re building')),
+      h('p.lede', 'Online play comes with the full game. The lad squaring up to you outside Weatherspoons could be sat at home in Leeds.'),
+      h('div.online-actions', currentUser() ? null : startButton('Sign up free'), h('a.btn', { href: '/online' }, 'How online will work')),
     ),
   );
 }
@@ -138,7 +138,7 @@ function phone(): HTMLElement {
   return h('section.sec.phone-sec', { 'aria-labelledby': 'phone-title' }, h('div.wrap.phone-grid',
     h('div',
       h('h2.h-sec', { id: 'phone-title' }, 'You’ve got a text from Mo'),
-      h('p.lede', { style: { marginTop: '24px' } }, 'It’ll be about a job, or he’ll want feeding. Everything in Brack goes through your CaliPhone: the cab home, the bail money, the houses you can’t afford yet and whatever the paper’s saying about you.'),
+      h('p.lede', { style: { marginTop: '24px' } }, 'He wants to know if you’ve eaten. Under that there’s a job with a clock on it, and the Evening Echo’s run a story you’d rather they hadn’t. This is the phone your fighter carries, and you can use it here.'),
       h('div.controls-row', { style: { marginTop: '28px' } }, h('a.btn.red', { href: '/phone' }, 'Have a go on it'))),
     h('a.cp-link', { href: '/phone', 'aria-label': 'See every app on the CaliPhone' }, phoneShowcase()),
   ));
@@ -149,8 +149,8 @@ function final(): HTMLElement {
     h('div.bg', { style: { backgroundImage: streetBg(1) }, 'aria-hidden': 'true' }),
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
-      h('h2.h-sec', { id: 'final-title' }, 'Your streets are waiting'),
-      h('p.lede', 'It’s eight o’clock on Monday morning, the kettle’s on and there are some lads by the garages who want a word.'),
+      h('h2.h-sec', { id: 'final-title' }, 'Monday, eight o’clock'),
+      h('p.lede', 'That’s when it starts. There are lads by the garages already, and they’ve seen your door open.'),
       h('div.acts', buyLink(), currentUser() ? joinButton('') : startButton('Sign up free')),
     ),
   );

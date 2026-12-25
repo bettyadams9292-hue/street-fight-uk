@@ -30,13 +30,13 @@ export function fullGame(): HTMLElement {
   return h('section.sec.full-game', { id: 'full', 'aria-labelledby': 'full-title' }, h('div.wrap',
     h('div.sec-head', h('div',
       h('span.stamp', 'In development'),
-      h('h2.h-sec', { id: 'full-title' }, 'Every street has a story'),
-      h('p.lede', 'Brack, rebuilt from the ground up in full 3D. Walk its streets, open its doors and meet the people who run it.')),
-      h('a.btn', { href: TOWN_POST }, 'See more of Brack')),
+      h('h2.h-sec', { id: 'full-title' }, 'Get in amongst it'),
+      h('p.lede', 'This is Brack in 3D. You’re on the pavement with the flats above you, and when you push the door at Weatherspoons you’re stood at the bar.')),
+      h('a.btn', { href: TOWN_POST }, 'See a hundred pictures')),
     h('ul.full-shots', SHOTS.map(([src, caption, width, height]) => h('li', h('img', { src, alt: caption, width, height, loading: 'lazy', decoding: 'async' }), h('span', caption)))),
     h('p.full-note', 'Early prototype with placeholder assets. Not representative of the final game.'),
     h('div.full-buy',
-      h('p', `Early access begins ${EARLY_ACCESS.short}. The game will still be in development, and the full release is included when it arrives in ${RELEASE}.`),
+      h('p', `Early access opens ${EARLY_ACCESS.short}, while we’re still building it. The full release in ${RELEASE} is included.`),
       buyLink())));
 }
 
@@ -46,27 +46,27 @@ export function originalSection(): HTMLElement {
     h('a.orig-pic', { href: '/original', tabindex: '-1', 'aria-hidden': 'true' }, h('img', { src: TRAILER.still ?? '', alt: '', loading: 'lazy', decoding: 'async', width: 1280, height: 720 })),
     h('div',
       h('p.orig-kicker', 'The original experience'),
-      h('h2.h-sub', { id: 'orig-title' }, 'Where it started'),
-      h('p', 'Hard Graft began in the browser, on one long road through twenty districts. Every street, every boss and every grudge started here. It’s still open, and it’s still free.'),
+      h('h2.h-sub', { id: 'orig-title' }, 'See how far you get'),
+      h('p', 'This is where Hard Graft began: a side-scroller with one road, twenty districts and a queue of people stood in the way. It runs in your browser, so you can be on Tanner Road tonight.'),
       h('p.muted', 'Free account required. Nothing to install.'),
-      h('div.controls-row', playButton(), h('a.textbtn', { href: '/original' }, 'The story so far'))))));
+      h('div.controls-row', playButton(), h('a.textbtn', { href: '/original' }, 'Watch the trailer'))))));
 }
 
 /** /original: the browser game's own page, with its trailer. */
 export function originalPage(): Page {
   const el = h('div',
-    pageHead('The Original', 'Where Hard Graft began. Free to play in your browser.', 1),
+    pageHead('The Original', 'The game that started it. Free, in your browser.', 1),
     h('section.sec', h('div.wrap.split',
       h('div',
-        h('h2.h-sec', 'One long road'),
-        h('p.lede', { style: { marginTop: '24px' } }, 'From Tanner Road to the gates of Hale House. Twenty districts, and somebody in charge of most of them.')),
+        h('h2.h-sec', 'Keep walking right'),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Tanner Road’s at one end and Hale House is at the other. Thirteen bosses have a problem with you making the trip.')),
       h('div',
-        h('p', 'This is the side-scrolling game that built Brack: its streets, its bosses, its jobs and its music. The full 3D game carries the same story into a much bigger town.'),
+        h('p', 'You don’t have to do it in one go. There’s a dartboard in Weatherspoons, a fight club under the boxing gym, side streets with things hidden down them and a radio station that never repeats itself until it’s played the lot. Some people haven’t left the High Street.'),
         h('p.muted', 'Free account required. Nothing to install.'),
         h('div.controls-row', { style: { marginTop: '24px' } }, playButton('.red'), h('a.btn', { href: '/wiki' }, 'How to play'))))),
     h('section.sec', { 'aria-labelledby': 'orig-trailer', style: { paddingTop: 0 } }, h('div.wrap',
       h('h2.h-sub', { id: 'orig-trailer', style: { marginBottom: '24px' } }, 'Trailer'), trailerBlock())),
     h('div.wrap.cd-slot', { style: { paddingBottom: 'var(--sec)' } }, clockPanel({ title: 'The full game', line: `Early access opens on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}. Full release ${RELEASE}.` })));
-  return { el, meta: { title: 'The Original', description: 'Where Hard Graft started: the original side-scroller, free to play in your browser. The full 3D game is in development for PC, PlayStation and Xbox.', image: TRAILER.still } };
+  return { el, meta: { title: 'The Original', description: 'One road, thirteen bosses and a dartboard. The original Hard Graft is free to play in your browser. The full 3D game is in development for PC, PlayStation and Xbox.', image: TRAILER.still } };
 }
 

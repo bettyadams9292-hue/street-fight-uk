@@ -288,7 +288,7 @@ export function logInPage(): Page {
     email.wrap, pw.wrap, formErr, extra, submit,
     h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: signUpTo }, 'Make a free account')));
   return {
-    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Show us your face, then.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
+    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Who is it?', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
     meta: { title: 'Log in', description: 'Log in to your Hard Graft account.' },
   };
 }
@@ -383,7 +383,7 @@ function purchasesCard(list: Purchase[]): HTMLElement {
       ? h('ul.acct-purchases', list.map((p) => h('li',
         h('b', p.title), ' ', h('span', `${p.price} \u00b7 ${p.status} \u00b7 ${fmtDate(p.day)}`),
         p.gave ? h('br') : null, p.gave ? h('small.muted', p.gave) : null)))
-      : h('p', 'You’ve not spent a penny. Fair enough.'),
+      : h('p', 'Nothing bought yet.'),
     list.length ? h('p.muted.acct-small', 'Your receipts come by email from Stripe, who take the payments.') : null,
     h('a', { href: '/store' }, 'Visit the Store'));
 }
@@ -435,8 +435,8 @@ export function accountPage(): Page {
         h('h2', 'Play the original free'),
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the original is free to play.'
-          : nudge ? 'Tanner Road’s waiting, and so is everybody on it. Your save stays in the browser you play in.'
-            : 'Tanner Road’s waiting, and so is everybody on it. Early access to the full game opens on 15 October 2027.'),
+          : nudge ? 'Mo will show you the basics, and then you’re on your own. Your save stays in the browser you play in.'
+            : 'Mo will show you the basics, and then you’re on your own. Early access to the full game opens on 15 October 2027.'),
         h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the original') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get in early'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });

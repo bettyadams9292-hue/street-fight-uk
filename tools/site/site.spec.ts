@@ -300,7 +300,7 @@ for (const size of [{ width: 320, height: 640 }, { width: 390, height: 700 }, { 
   expect(errors).toEqual([]);
 });
 
-for (const path of ['/', '/game']) test(`the town swiper on ${path}: arrows and names move it, one place at a time`, async ({ page }) => {
+for (const path of ['/']) test(`the town swiper on ${path}: arrows and names move it, one place at a time`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   const errors = await open(page, path);
   // A first visit brings up the sign-up pop-up, which covers the page until it's closed.
