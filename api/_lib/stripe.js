@@ -12,11 +12,17 @@ export const TAX_CODE = 'txcd_10201003';
 
 const TITLES = {
   'game-licence': 'Hard Graft: the full game',
+  'game-gift': 'Hard Graft: the full game, for a friend (a code to give them)',
   'cash-10k': 'Hard Graft: Pocket money (in-game cash)',
+  'cash-25k': 'Hard Graft: A few quid (in-game cash)',
   'cash-50k': 'Hard Graft: A good week (in-game cash)',
+  'cash-100k': 'Hard Graft: Cash in hand (in-game cash)',
+  'cash-250k': 'Hard Graft: The big earner (in-game cash)',
+  // Off sale since migration 14; kept for a checkout already open.
   'cash-150k': 'Hard Graft: Cash in hand (in-game cash)',
   'cash-500k': 'Hard Graft: The big earner (in-game cash)',
   'lives-1': 'Hard Graft: One more go (1 life)',
+  'lives-3': 'Hard Graft: Three lives',
   'lives-5': 'Hard Graft: Five lives',
   'lives-12': 'Hard Graft: Twelve lives',
 };

@@ -218,6 +218,14 @@ test.describe('customer paths', () => {
   });
 });
 
+test('the store: every pack has its picture, and a gift can be bought next to the game', async ({ page }) => {
+  const errors = await open(page, '/store');
+  await expect(page.locator('.product')).toHaveCount(11);
+  for (const img of await page.locator('.bundle-art img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300); }
+  await expect(page.locator('#gift')).toContainText('Gift it to a friend');
+  expect(errors).toEqual([]);
+});
+
 test('the 3D town scroller: arrows, jumping to a group, and every picture is there', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   const errors = await open(page, '/news/a-walk-round-the-3d-town');

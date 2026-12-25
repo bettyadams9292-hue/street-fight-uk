@@ -598,7 +598,7 @@ const ANON_FNS = ['can_read_category(text)', 'claim_licence_at_signup(uuid, text
   'is_admin()', 'is_staff()', 'payments_enabled()',
   // The visitor counter: takes nothing about anyone and gives nothing back (migration 13).
   'traffic_ping(uuid, text, boolean, text, text, boolean)'];
-const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'redeem_licence(text)', 'redeem_promo(text)',
+const MEMBER_FNS = [...ANON_FNS, 'is_active()', 'my_entitlement()', 'my_gifts()', 'redeem_licence(text)', 'redeem_promo(text)',
   'forum_create_thread(text, text, text)', 'forum_delete_post(uuid)', 'forum_edit_post(uuid, text)', 'forum_react(uuid, text)',
   'forum_reply(uuid, text)', 'forum_report(uuid, text)', 'mod_remove_post(uuid, boolean, text)', 'mod_resolve_report(uuid, text)',
   'mod_thread(uuid, boolean, boolean, boolean, text)',

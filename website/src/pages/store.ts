@@ -4,11 +4,12 @@
  * Store and payments). While payments are off (the database's payments_enabled and the server's PAYMENTS_ENABLED)
  * every button says so and nothing is charged.
  */
-import { GAME_LICENCE, gbp, inGame, PRODUCTS, type Product } from '../data/store.js';
+import { GAME_GIFT, GAME_LICENCE, gbp, inGame, PRODUCTS, type Product } from '../data/store.js';
 import { bearer, currentUser, ready, rpc, select } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
 import { pageHead } from './shared.js';
+import { giftCode, myGifts } from './gifts.js';
 import { bundleArt } from './storeArt.js';
 
 const CLOSED = 'Online purchases aren\u2019t open yet. Nothing has been charged.';
@@ -17,8 +18,14 @@ const CLOSED = 'Online purchases aren\u2019t open yet. Nothing has been charged.
 let openCheck: Promise<boolean> | null = null;
 const storeOpen = () => (openCheck ??= rpc<boolean>('payments_enabled').catch(() => false));
 
+/** What the database will sell. A pack it hasn't got yet (a migration still to run) says Coming soon, not Buy. */
+let saleCheck: Promise<Set<string>> | null = null;
+const onSale = () => (saleCheck ??= select<{ id: string }>('products', 'select=id&active=eq.true').then((r) => new Set(r.map((p) => p.id))).catch(() => new Set<string>()));
+const canBuy = async (id: string) => (await storeOpen()) && (await onSale()).has(id);
+
 async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
   if (!(await storeOpen())) return toast(CLOSED);
+  if (!(await canBuy(id))) return toast('That one isn\u2019t on sale yet. Nothing has been charged.');
   if (!currentUser()) {
     toast('Log in, or make a free account, to buy.');
     return go(`/login?next=${encodeURIComponent('/store')}`);
@@ -50,7 +57,7 @@ async function buy(id: string, btn: HTMLButtonElement): Promise<void> {
 function buyButton(id: string, label: string, aria: string): HTMLElement {
   const b = h('button.btn.store-buy', { type: 'button', 'aria-label': aria }, label) as HTMLButtonElement;
   b.addEventListener('click', () => void buy(id, b));
-  void storeOpen().then((open) => {
+  void canBuy(id).then((open) => {
     if (open) {
       b.classList.add('red');
       b.classList.remove('store-buy');
@@ -85,6 +92,19 @@ function gameCard(): HTMLElement {
     act);
 }
 
+function giftCard(): HTMLElement {
+  const price = GAME_GIFT.pricePence;
+  return h('li.product', { 'data-kind': 'game', id: 'gift' },
+    bundleArt(GAME_GIFT.id),
+    h('h3', 'Gift it to a friend'),
+    h('p.product-amount', h('b', 'Theirs'), h('span', 'for good')),
+    h('p.product-note', 'The same game, for somebody else. We give you a code to send them, and it goes on their account when they put it in. You don\u2019t need to own it yourself.'),
+    h('p.product-price', price != null ? gbp(price) : 'Price soon'),
+    h('div.store-game-acts',
+      buyButton(GAME_GIFT.id, price != null ? `Gift it for ${gbp(price)}` : 'Gift it', 'Buy Hard Graft 3D and Online for a friend'),
+      h('p.product-note', h('span', 'Bought one already? ', h('a', { href: '/account' }, 'Get the code')))));
+}
+
 export function storePage(): Page {
   const cash = PRODUCTS.filter((p) => p.kind === 'cash');
   const lives = PRODUCTS.filter((p) => p.kind === 'lives');
@@ -105,23 +125,23 @@ export function storePage(): Page {
     h('section.sec', { 'aria-labelledby': 'game-title' }, h('div.wrap',
       h('div.sec-head',
         h('div', h('h2.h-sec', { id: 'game-title' }, '3D and Online'), h('p.muted', { style: { marginTop: '14px' } }, 'The 2D game is free with a Hard Graft account, and accounts are free. Try it first. A licence puts the 3D game and online play on your account, ready for the day they launch.'))),
-      h('ul.store-grid.lives', gameCard()),
+      h('ul.store-grid.two', gameCard(), giftCard()),
     )),
     h('section.sec', { 'aria-labelledby': 'cash-title' }, h('div.wrap',
       h('div.sec-head',
         h('div', h('h2.h-sec', { id: 'cash-title' }, 'In-game cash'), h('p.muted', { style: { marginTop: '14px' } }, 'Kept on your account, ready for when the game reads it.'))),
-      h('ul.store-grid', cash.map(card)),
+      h('ul.store-grid.five', cash.map(card)),
     )),
     h('section.sec', { 'aria-labelledby': 'lives-title' }, h('div.wrap',
       h('div.sec-head',
         h('div', h('h2.h-sec', { id: 'lives-title' }, 'Lives'), h('p.muted', { style: { marginTop: '14px' } }, 'Lives are coming in a future update. Once they\u2019re in, these packs will top you up.'))),
-      h('ul.store-grid.lives', lives.map(card)),
+      h('ul.store-grid', lives.map(card)),
     )),
     h('section.sec', { 'aria-labelledby': 'terms-title' }, h('div.wrap',
       h('h2.h-sub', { id: 'terms-title', style: { marginBottom: '28px' } }, 'Good to know'),
       h('ul.terms',
         h('li', icon('tag', 22), h('div', h('b', 'Prices include VAT'), h('span', 'Everything is in pounds sterling, with VAT already added.'))),
-        h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account straight away: no code to type in. One game licence per account; it can\u2019t be moved to another account. If you somehow pay for the game twice, the second payment is given back automatically.'))),
+        h('li', icon('user', 22), h('div', h('b', 'On your account'), h('span', 'You buy while logged in, and it goes on that account straight away: no code to type in. One game licence per account; it can\u2019t be moved to another account. A game bought as a gift comes as a code instead, and goes on the account of whoever puts it in. If you somehow pay for the game twice, the second payment is given back automatically.'))),
         h('li', icon('lock', 22), h('div', h('b', 'Only for Hard Graft'), h('span', 'In-game cash and lives aren\u2019t real money. They can\u2019t be swapped back, sold or moved to another account.'))),
         h('li', icon('shield', 22), h('div', h('b', 'Paid means paid'), h('span', 'Payments are taken by Stripe, who email your receipt. Nothing is added to your account until the payment is confirmed, and your purchases are listed on your account page. A refunded game licence or pack is taken back off the account.'))),
         h('li', icon('user', 22), h('div', h('b', 'Under 18?'), h('span', 'Ask a parent or guardian before you buy anything.'))),
@@ -164,7 +184,13 @@ export function thanksPage(): Page {
     if (!currentUser()) return say('Log in to see your order.');
     if (!/^[0-9a-f-]{36}$/.test(id)) return say('We couldn\u2019t find that order. Your purchases are on your account page.');
     for (let i = 0; i < 30 && !stop; i++) {
-      const [o] = await select<{ status: string }>('orders', `select=status&id=eq.${id}`).catch(() => []);
+      const [o] = await select<{ status: string; product_id: string }>('orders', `select=status,product_id&id=eq.${id}`).catch(() => []);
+      if (o?.status === 'paid' && o.product_id === GAME_GIFT.id) {
+        const code = (await myGifts()).find((g) => g.order_id === id)?.code;
+        say(h('b', 'Payment confirmed. '), code ? 'Here\u2019s the code for your friend. They make a free account, put it in on the Activate page and the game\u2019s theirs. It works once, and it\u2019s on your account page if you need it again.' : 'Your friend\u2019s code is on your account page.');
+        if (code) box.firstElementChild?.after(giftCode(code));
+        return;
+      }
       if (o?.status === 'paid') return say(h('b', 'Payment confirmed. '), 'It\u2019s on your account now, and Stripe has emailed your receipt. If it was the game, log in on any device and press Play.');
       if (o?.status === 'failed' || o?.status === 'cancelled') return say(h('b', 'That payment didn\u2019t go through. '), 'Nothing has been added and you haven\u2019t been charged for it.');
       if (o?.status === 'refunded') return say('That order has been refunded.');

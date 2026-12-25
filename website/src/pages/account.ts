@@ -15,6 +15,7 @@ import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } fr
 import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
 import { nameProblem, USERNAME_MSG } from '../lib/username.js';
+import { giftsCard, myGifts, type Gift } from './gifts.js';
 import { pageHead } from './shared.js';
 
 const PENDING_PROMO = 'pendingPromo';
@@ -397,12 +398,14 @@ export function accountPage(): Page {
     root.replaceChildren(shell('Your account', me.username || 'Your account', 1, h('div.acct', note('Loading your account\u2026'))));
     let ent: Entitlement, profile: { username: string; created_at: string; status: string } | undefined, wallet: { cash: number; lives: number } | undefined;
     let orders: OrderRow[] = [];
+    let gifts: Gift[] = [];
     try {
-      [ent, [profile], [wallet], orders] = await Promise.all([
+      [ent, [profile], [wallet], orders, gifts] = await Promise.all([
         rpc<Entitlement>('my_entitlement'),
         select<{ username: string; created_at: string; status: string }>('profiles', `select=username,created_at,status&id=eq.${me.id}`),
         select<{ cash: number; lives: number }>('wallets', `select=cash,lives&user_id=eq.${me.id}`),
         select<OrderRow>('orders', PURCHASE_QUERY),
+        myGifts(),
       ]);
     } catch (err) {
       root.replaceChildren(shell('Your account', '', 1, h('div.acct', note(explain(err)), h('div.controls-row', { style: { marginTop: '20px' } }, logOutButton()))));
@@ -461,6 +464,7 @@ export function accountPage(): Page {
           : null,
         h('div.acct-grid',
           game,
+          giftsCard(gifts),
           h('div.fm-card.acct-card',
             h('h2', 'Your details'),
             h('p', h('b', 'Username: '), name),
@@ -515,7 +519,7 @@ export function activatePage(): Page {
       return;
     }
     const code = field('act-code', 'Licence code', { required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '32', placeholder: 'HG-XXXX-XXXX-XXXX-XXXX' },
-      'Letters and numbers from your purchase email or card. Dashes and spaces don\u2019t matter.');
+      'The code from whoever bought you the game, or from your card. Dashes and spaces don\u2019t matter.');
     const submit = h('button.btn.red.wide', { type: 'submit' }, 'Activate') as HTMLButtonElement;
     const form = h('form.acct-form', { novalidate: true, on: { submit: async (e: Event) => {
       e.preventDefault();
