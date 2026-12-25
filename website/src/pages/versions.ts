@@ -7,8 +7,10 @@ import { EARLY_ACCESS, RELEASE } from '../config.js';
 import { TRAILER } from '../data/content.js';
 import { GAME_LICENCE, gbp } from '../data/store.js';
 import { h } from '../lib/dom.js';
+import { moving } from '../lib/motion.js';
 import type { Page } from '../lib/router.js';
 import { clockPanel, PLATFORM_WORDS } from './countdown.js';
+import { reel, type Shot } from './reel.js';
 import { pageHead, playButton, trailerBlock } from './shared.js';
 
 const TOWN_POST = '/news/a-walk-round-the-3d-town';
@@ -17,33 +19,56 @@ const TOWN_POST = '/news/a-walk-round-the-3d-town';
 export const buyLink = (cls = '.red'): HTMLElement =>
   h(`a.btn${cls}`, { href: '/store' }, `Get in early${GAME_LICENCE.pricePence == null ? '' : ` for ${gbp(GAME_LICENCE.pricePence)}`}`);
 
-const SHOTS: [string, string, number, number][] = [
-  ['/img/news/going-3d-estate-pavement.webp', 'Out on the estate', 1600, 768],
-  ['/img/news/3d-town/streets-06.webp', 'The flats after dark', 956, 501],
-  ['/img/news/3d-town/shops-05.webp', 'The shopping street', 845, 435],
-  ['/img/news/3d-town/pub-01.webp', 'The bar at Weatherspoons', 673, 380],
-  ['/img/news/3d-town/rooms-08.webp', 'The ring', 888, 501],
+const T = '/img/news/3d-town/';
+const SHOTS: Shot[] = [
+  { src: '/img/news/going-3d-estate-pavement.webp', caption: 'Out on the estate', width: 1600, height: 768, also: ['/img/news/going-3d-hollins-terraces.webp'] },
+  { src: `${T}streets-06.webp`, caption: 'The flats after dark', width: 956, height: 501 },
+  { src: `${T}shops-05.webp`, caption: 'The shopping street', width: 845, height: 435, also: [`${T}shops-02.webp`, `${T}shops-03.webp`] },
+  { src: `${T}pub-01.webp`, caption: 'The bar at Weatherspoons', width: 673, height: 380 },
+  { src: `${T}rooms-08.webp`, caption: 'The ring', width: 888, height: 501 },
 ];
 
 /** The full experience: the homepage's first big section, and The Game's. */
-export function fullGame(): HTMLElement {
+export function fullGame(disposers: (() => void)[]): HTMLElement {
   return h('section.sec.full-game', { id: 'full', 'aria-labelledby': 'full-title' }, h('div.wrap',
     h('div.full-head', h('div',
       h('span.stamp', 'In development'),
       h('h2.h-sec', { id: 'full-title' }, 'Get in amongst it'),
       h('p.lede', 'This is Brack in 3D. You’re on the pavement with the flats above you, and when you push the door at Weatherspoons you’re stood at the bar.')),
-      h('a.btn', { href: TOWN_POST }, 'See a hundred pictures')),
-    h('div.full-pics', h('ul.full-shots', SHOTS.map(([src, caption, width, height]) => h('li', h('img', { src, alt: caption, width, height, loading: 'lazy', decoding: 'async' }), h('span', caption)))),
+      h('a.btn', { href: TOWN_POST }, 'See more of Brack')),
+    h('div.full-pics', reel(SHOTS, disposers),
       h('p.full-note', 'Early prototype with placeholder assets. Not representative of the final game.')),
     h('div.full-buy',
       h('p', `Early access opens ${EARLY_ACCESS.short}, while we’re still building it. The full release in ${RELEASE} is included.`),
       buyLink())));
 }
 
+/**
+ * Eight seconds of the browser game being played, cut from its own trailer, over the still in the original's card.
+ * Fetched only when it's nearly on screen, plays through once and again if you point at it. Never with reduced
+ * motion or data saver.
+ */
+function scrap(): HTMLElement | null {
+  if (!moving() || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return null;
+  const v = h('video.scrap', { muted: true, playsinline: true, preload: 'none', tabindex: '-1' }) as HTMLVideoElement;
+  v.muted = true;
+  const play = () => void v.play().catch(() => {});
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return v.pause();
+    if (!v.src) v.src = '/video/original-scrap.mp4';
+    if (!v.ended) play();
+  }, { threshold: 0.4 });
+  io.observe(v);
+  v.addEventListener('playing', () => v.classList.add('on'));
+  v.addEventListener('ended', () => v.classList.remove('on'));
+  v.addEventListener('pointerenter', () => v.ended && play());
+  return v;
+}
+
 /** The original experience, in its place: further down, smaller, and one press away. */
 export function originalSection(): HTMLElement {
   return h('section.sec.orig', { 'aria-labelledby': 'orig-title' }, h('div.wrap', h('div.orig-card',
-    h('a.orig-pic', { href: '/original', tabindex: '-1', 'aria-hidden': 'true' }, h('img', { src: TRAILER.still ?? '', alt: '', loading: 'lazy', decoding: 'async', width: 1280, height: 720 })),
+    h('a.orig-pic', { href: '/original', tabindex: '-1', 'aria-hidden': 'true' }, h('img', { src: TRAILER.still ?? '', alt: '', loading: 'lazy', decoding: 'async', width: 1280, height: 720 }), scrap()),
     h('div',
       h('p.orig-kicker', 'The original experience'),
       h('h2.h-sub', { id: 'orig-title' }, 'See how far you get'),

@@ -10,7 +10,8 @@ import { amAdmin } from '../lib/staff.js';
 import { PLAY_URL } from '../config.js';
 import { AuthError, currentUser, explain, ready, resendVerification, rpc, select, sendReset, setPassword, signIn, signOut, signUp, takeArrival } from '../lib/auth.js';
 import { fmtDate, h, icon, toast } from '../lib/dom.js';
-import { fighterImg, streetImg } from '../lib/img.js';
+import { fighterImg } from '../lib/img.js';
+import { painting } from '../lib/painting.js';
 import { PURCHASE_QUERY, purchases, type OrderRow, type Purchase } from '../lib/purchases.js';
 import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } from '../lib/join.js';
 import { go, type Page } from '../lib/router.js';
@@ -41,7 +42,7 @@ function shell(title: string, lede: string, street: number, ...body: (HTMLElemen
 /** Sign up and Log in on a wide screen: the form on the left, a street and somebody stood in it on the right. */
 function besideStreet(form: HTMLElement, street: number, fighter: number): HTMLElement {
   return h('div.acct-split', form, h('div.acct-art', { 'aria-hidden': 'true' },
-    streetImg(street, '', '50vw'), fighterImg(fighter, '30vw', { class: 'acct-fig' })));
+    painting(street, { sizes: '50vw', cls: 'idle' }), fighterImg(fighter, '30vw', { class: 'acct-fig' })));
 }
 
 function field(id: string, label: string, attrs: Record<string, unknown>, hint?: string): { wrap: HTMLElement; input: HTMLInputElement; err: HTMLElement } {

@@ -5,7 +5,9 @@
  */
 import { ARTICLES, FEATURES } from '../data/content.js';
 import { fmtDate, h, icon, reducedMotion } from '../lib/dom.js';
-import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
+import { fighterImg, logoImg, streetBg } from '../lib/img.js';
+import { lean } from '../lib/motion.js';
+import { painting, rain } from '../lib/painting.js';
 import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
@@ -22,7 +24,7 @@ const startButton = (label: string, cls = '') => h(`a.btn${cls}`, { href: signUp
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
-  const el = h('div.home', hero(disposers), intro(), fullGame(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), originalSection(), final());
+  const el = h('div.home', hero(disposers), intro(), fullGame(disposers), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), originalSection(), final());
   return {
     el,
     meta: { title: 'Hard Graft', description: 'The Gaffer says the High Street’s his, and you’ll pay to walk it. Hard Graft is a British street-fighting game from Cali Labs, in development in 3D for PC, PlayStation and Xbox. Early access opens 15 October 2027.' },
@@ -31,7 +33,7 @@ export function homePage(): Page {
 }
 
 function hero(disposers: (() => void)[]): HTMLElement {
-  const frames = [1, 2, 3, 4].map((n, i) => streetImg(n, '', '100vw', { class: i === 0 ? 'on' : '', loading: i === 0 ? 'eager' : 'lazy', fetchpriority: i === 0 ? 'high' : 'low' }));
+  const frames = [1, 2, 3, 4].map((n, i) => painting(n, { eager: i === 0, cls: i === 0 ? 'on' : '' }));
   const crew = h('div.hero-crew', { 'aria-hidden': 'true' },
     [2, 1, 3, 4, 5].map((n, i) => fighterImg(n, '(max-width: 760px) 40vw, 22vw', { loading: i >= 1 && i <= 3 ? 'eager' : 'lazy' })));
 
@@ -45,12 +47,12 @@ function hero(disposers: (() => void)[]): HTMLElement {
       frames[at].classList.add('on');
     }, 7000);
     disposers.push(() => clearInterval(timer));
-    // (No scroll-linked movement: it stutters on iPhones.)
   }
 
-  return h('section.hero', { 'aria-labelledby': 'hero-title' },
+  const el = h('section.hero', { 'aria-labelledby': 'hero-title' },
     h('div.hero-art', { 'aria-hidden': 'true' }, frames),
     crew,
+    rain(),
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Whose street is it?'),
@@ -59,13 +61,16 @@ function hero(disposers: (() => void)[]): HTMLElement {
     ),
     heroClock(),
   );
+  disposers.push(lean(el));
+  return el;
 }
 
+/** The walk home: the terraces at night, the camera going down them as you scroll, with the first words over it. */
 function intro(): HTMLElement {
-  return h('section.sec.intro', { 'aria-label': 'About Hard Graft' }, h('div.wrap',
+  return h('section.intro.walk', { 'aria-label': 'About Hard Graft' }, h('div.walk-stage', painting(3), rain(), h('div.walk-bars', { 'aria-hidden': 'true' }, h('i'), h('i')), h('div.wrap',
     h('p', 'You’ve got a terraced house, a cousin called Mo and a fight to get to by dinnertime.'),
     h('p.muted', 'The house is on Tanner Road, at the wrong end of a town called Brack. Every street past yours has somebody in charge of it. Beat them and you can walk through. Lose, and whoever put you down goes through your pockets.'),
-  ));
+  )));
 }
 
 /** The town: a swiper of its places. */
@@ -109,9 +114,9 @@ function plays(): HTMLElement {
 
 function online(): HTMLElement {
   return h('section.online-band', { 'aria-labelledby': 'online-title' },
-    h('div.bg', { style: { backgroundImage: streetBg(3) }, 'aria-hidden': 'true' }),
-    fighterImg(4, '30vw', { class: 'fig b', 'aria-hidden': 'true' }),
-    fighterImg(3, '40vw', { class: 'fig', 'aria-hidden': 'true' }),
+    h('div.ob-bg', { 'aria-hidden': 'true' }, h('div.bg', { style: { backgroundImage: streetBg(3) } })),
+    h('div.ob-fig.back', { 'aria-hidden': 'true' }, fighterImg(4, '30vw', { class: 'fig b' })),
+    h('div.ob-fig', { 'aria-hidden': 'true' }, fighterImg(3, '40vw', { class: 'fig' })),
     h('div.wrap',
       h('span.stamp', ONLINE_LIVE ? 'Servers live' : 'On its way'),
       h('h2', { id: 'online-title' }, 'Then we let everyone in'),
@@ -145,7 +150,7 @@ function phone(): HTMLElement {
 
 function final(): HTMLElement {
   return h('section.sec.final', { 'aria-labelledby': 'final-title' },
-    h('div.bg', { style: { backgroundImage: streetBg(1) }, 'aria-hidden': 'true' }),
+    h('div.bg', { 'aria-hidden': 'true' }, painting(1)),
     h('div.wrap',
       logoImg('(max-width: 760px) 82vw, 620px', { class: 'logo', loading: 'lazy' }),
       h('h2.h-sec', { id: 'final-title' }, 'Come and have a go'),

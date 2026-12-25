@@ -4,6 +4,7 @@
  * every page path to index.html.
  */
 import { reducedMotion } from './dom.js';
+import { choreograph, swap } from './motion.js';
 
 export interface PageMeta {
   title: string;
@@ -58,7 +59,8 @@ export function startRouter(outlet: HTMLElement, notFound: () => Page): void {
     }
     go(url.pathname + url.search + url.hash);
   });
-  addEventListener('popstate', () => render(notFound, false));
+  // Back and forward: a phone's own swipe already shows the page sliding, so ours keeps out of its way.
+  addEventListener('popstate', (e) => ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? render(notFound, false) : turn(notFound, false)));
   render(notFound, false);
   fallback = notFound;
 }
@@ -68,10 +70,21 @@ let fallback: () => Page;
 export function go(path: string, replace = false): void {
   if (replace) history.replaceState(null, '', path);
   else history.pushState(null, '', path);
-  render(fallback, true);
+  // A replaced address is a redirect, not somebody going somewhere: no moving picture.
+  if (replace) render(fallback, true); else turn(fallback, true);
 }
 
-function render(notFound: () => Page, fresh: boolean): void {
+/** The section of the site an address is in, for how its page arrives (motion.ts swap). */
+const sectionOf = (path: string): string => routes.find((r) => r.pattern.test(path))?.nav ?? '';
+let section = '';
+
+function turn(notFound: () => Page, fresh: boolean): void {
+  const to = sectionOf(location.pathname);
+  const quick = to === section && ['community', 'music', 'account', 'admin'].includes(to);
+  swap(() => render(notFound, fresh, true), quick ? 'fade' : 'shutter');
+}
+
+function render(notFound: () => Page, fresh: boolean, swapped = false): void {
   const path = location.pathname;
   let page: Page | null = null;
   let nav = '';
@@ -89,8 +102,10 @@ function render(notFound: () => Page, fresh: boolean): void {
   current = page;
   view.replaceChildren(page.el);
   view.classList.remove('enter');
-  void view.offsetWidth;
-  view.classList.add('enter');
+  if (!swapped) {
+    void view.offsetWidth;
+    view.classList.add('enter');
+  }
   setMeta(page.meta);
   if (fresh) {
     const hash = location.hash.slice(1);
@@ -104,7 +119,9 @@ function render(notFound: () => Page, fresh: boolean): void {
       h1.focus({ preventScroll: true });
     }
   }
+  section = nav;
   for (const fn of listeners) fn(path, nav);
+  choreograph(document.getElementById('app') ?? view);
 }
 
 function setMeta(m: PageMeta): void {

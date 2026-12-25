@@ -728,3 +728,51 @@ for (const [who, opts] of Object.entries({
     }
   });
 }
+
+for (const path of ['/', '/game', '/news', '/store', '/phone', '/original', '/online', '/wiki', '/news/hard-graft-is-going-3d']) {
+  test(`nothing on ${path} is still waiting to come into view once you've been down it`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await open(page, path);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 300) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); }
+    });
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.rv:not(.in), .rv > .shut')].filter((e) => e.offsetParent && e.offsetHeight > 1).map((e) => e.className)), { timeout: 6000 }).toEqual([]);
+  });
+}
+
+test('with reduced motion the site is complete and still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '/');
+  await expect(page.locator('html')).not.toHaveClass(/\bmo\b/);
+  await expect(page.locator('.rain, .lamp, .pt-near, .shut, .reel, .scrap, .rv')).toHaveCount(0);
+  await expect(page.locator('.full-shots li')).toHaveCount(5);
+  await page.getByText('The house is on Tanner Road').scrollIntoViewIfNeeded();
+  await expect(page.getByText('The house is on Tanner Road')).toHaveCSS('opacity', '1');
+  await page.locator('#town').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1600); // the clock's own short arrival on the first screen
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => (a.effect as KeyframeEffect).target?.className));
+  expect(moving).toEqual([]);
+});
+
+test('going from page to page: the old page rolls up, and the new one is the page you asked for', async ({ page }) => {
+  await open(page, '/game');
+  await page.locator('.nav-links').getByRole('link', { name: 'News' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible();
+  await page.locator('.news-feature').click();
+  await expect(page.getByRole('heading', { level: 1, name: /Early access opens/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-swap', /./);
+  expect(await page.evaluate(() => scrollX)).toBe(0);
+});
+
+test('the reel plays, stops when told, and goes to the picture you press', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hg.site.joinAsked', JSON.stringify({ at: Date.now(), n: 1 })));
+  await open(page, '/game');
+  await page.locator('.full-shots').scrollIntoViewIfNeeded();
+  await expect(page.locator('.full-shots')).toHaveClass(/playing/);
+  await page.getByRole('button', { name: 'Pause the pictures' }).click();
+  await expect(page.locator('.full-shots')).not.toHaveClass(/playing/);
+  await page.getByRole('button', { name: 'The ring' }).click();
+  await expect(page.locator('.full-shots li').first().locator('span')).toHaveText('The ring');
+});

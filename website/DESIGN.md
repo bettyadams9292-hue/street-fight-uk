@@ -135,7 +135,7 @@ Square corners everywhere, avatars included. The only round things are the play 
 - **PLAY NOW:** a ghost button with "Play now" struck through in red and "Coming soon" in stencil underneath, until `LAUNCHED` in `src/config.ts`.
 - **Navigation:** clear over the home hero with the logo hidden (the hero logo is the brand), solid ink once you scroll and on every other page. Going down the page, the red strip slides up behind the bar; scroll back up a little and it returns (`.nav.tucked`). Below 1160 px a full-screen menu: the game's own pages big, everything else in two columns under a rule, and the buttons at the foot. It fits a 320 x 568 phone without scrolling.
 - **Swipers:** the panel you're on is lit and the others wait at 42%.
-- **Motion:** one arrival (the hero's), one quick fade between pages (0.28s), and otherwise only answers to what somebody does: the bar's underline draws in, a button gives when pressed, a row's icon lifts. No reveals on scroll, no parallax beyond the skyline, all of it still for reduced motion.
+- **Motion:** see Motion below.
 - **Track rows:** play button, 48 px thumbnail, title and artist, duration, favourite, a ⋯ menu. The playing row gets a red-tinted ground and a red play button.
 - **The player:** a fixed bar with a 2 px red progress line along its top edge, and a full-screen player with a blurred-art backdrop and a queue pane.
 - **Notes** (preview and closed notices): a full 1 px border on a faint bone tint with a leading lock icon. Never a coloured bar down one side.
@@ -143,6 +143,20 @@ Square corners everywhere, avatars included. The only round things are the play 
 - **The first-visit pop-up** (`openInvite` in `pages/join.ts`): a painted street and a fighter beside a one-box form; a sheet from the bottom on an upright phone. It waits until someone's had a look round, never covers a form, film or menu, and comes back at most twice, a fortnight apart.
 - **Picture scroller** (`pages/photoScroller.ts`, `photos` on an article): one picture at a time in named groups, swiped or stepped with the arrows, each group a chip to jump to. Captions name the place, nothing more.
 - **Dialogs:** the site's own `<dialog>` (`askText`, `confirmBox` in `pages/shared.ts`), never the browser's prompt or confirm.
+
+## Motion
+
+A night walk through Brack. Five moves, each with one job (`src/lib/motion.ts`, `static/css/motion.css`):
+
+- **Walk:** the camera goes down a painted street, its near and far parts at different speeds. The first words on the homepage are the one long walk; every page's title stands in a street that does it gently (`src/lib/painting.ts`: the near parts are Leeko's own pixels, cut out by `scripts/make-depth.py`).
+- **Shutter:** pictures are uncovered by a roller shutter going up, and so is each new page. A news picture grows into its article instead. The phone's menu comes down as one.
+- **Rise:** headings come up from behind an edge, a line at a time.
+- **Step out:** fighters come forward out of the dark.
+- **Stamp:** the rubber stamps are stamped on.
+
+Lists are dealt a row at a time. Rain, flickering lamps and the reel (`src/pages/reel.ts`) are the only things that move by themselves, only while they're on screen; the reel has a pause button.
+
+Rules: only transform, opacity and clip-path move. Anything tied to the scroll is a CSS scroll-driven animation, never script (script stuttered on iPhones); browsers without them go without. Filtered pictures are moved by a box round them. `html.mo` turns everything on: with reduced motion every page is complete and still. A new page gets its motion from the list in `motion.ts` (`CAST`), not its own. `tools/site/film.mjs` films the site for looking at it.
 
 ## Do's and Don'ts
 
@@ -156,5 +170,5 @@ Square corners everywhere, avatars included. The only round things are the play 
 - Don't use small red text, gradient text, glass, or a coloured bar down one side of a box.
 - Don't add labels above headings, big-number stat rows, or grids of identical cards.
 - Don't add numbered section markers unless the content really is a sequence.
-- Don't add motion beyond the hero's arrival, the slow crossfade and the stacked panels. Respect reduced motion: it turns those off and keeps the state changes.
+- Don't add a sixth kind of movement, move the same thing two ways at once, or put one reveal inside another (the inner one waits behind the outer). Don't move anything on scroll with script.
 - Don't invent claims: release dates, player counts, prices presented as final, or live servers.

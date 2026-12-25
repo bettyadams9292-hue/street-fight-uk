@@ -22,6 +22,7 @@ const SYSTEMS: Feature[] = [
 const PARTS: [NonNullable<Feature['group']>, string][] = [['fight', 'The fighting'], ['money', 'The money'], ['people', 'The town']];
 
 export function gamePage(): Page {
+  const disposers: (() => void)[] = [];
   const shots = screenshots();
   const el = h('div',
     pageHead('The Game', 'A British street-fighting game about getting off Tanner Road.', 1),
@@ -33,7 +34,7 @@ export function gamePage(): Page {
         h('div.controls-row', { style: { marginTop: '28px' } }, buyLink(), joinButton('', 'Sign up free'))),
       h('div.lineup', { 'aria-hidden': 'true', style: { height: 'clamp(340px, 40vw, 560px)' } }, [1, 3, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 16vw'))),
     )),
-    fullGame(),
+    fullGame(disposers),
     h('section.sec', { 'aria-labelledby': 'play-title' }, h('div.wrap',
       h('h2.h-sec', { id: 'play-title', style: { marginBottom: 'clamp(40px, 6vw, 72px)' } }, 'How it plays'),
       PARTS.map(([id, name]) => ledger([h('h3.lg-name', name)], entryList(FEATURES.concat(SYSTEMS).filter((f) => f.group === id)), '.part')),
@@ -45,5 +46,5 @@ export function gamePage(): Page {
     h('div.wrap.cd-slot', clockPanel({ title: 'Early access', line: `Opens at midday on ${EARLY_ACCESS.day}, on ${PLATFORM_WORDS}. Full release ${RELEASE}.` })),
     originalSection(),
   );
-  return { el, meta: { title: 'The Game', description: 'It’s eight in the morning, your cousin Mo’s at the door and there are lads by the garages. Hard Graft is a British street-fighting game, in development in 3D for PC, PlayStation and Xbox.', image: '/img/street-1-1672.webp' } };
+  return { el, dispose: () => disposers.forEach((d) => d()), meta: { title: 'The Game', description: 'It’s eight in the morning, your cousin Mo’s at the door and there are lads by the garages. Hard Graft is a British street-fighting game, in development in 3D for PC, PlayStation and Xbox.', image: '/img/street-1-1672.webp' } };
 }

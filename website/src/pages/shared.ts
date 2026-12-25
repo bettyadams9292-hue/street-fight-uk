@@ -6,7 +6,8 @@ import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
 import { playHref, wasMember } from '../lib/join.js';
 import { hasPlayed } from '../lib/played.js';
-import { streetBg, streetImg } from '../lib/img.js';
+import { streetImg } from '../lib/img.js';
+import { painting, rain } from '../lib/painting.js';
 
 /**
  * To the original, the browser game: plain unless it's asked for in red, because the full game's button is the red one
@@ -29,7 +30,8 @@ export function joinButton(cls = '.red', label = 'Sign up'): HTMLElement {
 
 export function pageHead(title: string, lede: string, street: number, crumbs?: [string, string][]): HTMLElement {
   return h('header.page-head',
-    h('div.bg', { style: { backgroundImage: streetBg(street) }, 'aria-hidden': 'true' }),
+    h('div.bg', { 'aria-hidden': 'true' }, painting(street, { eager: true })),
+    rain(),
     h('div.wrap',
       crumbs ? h('nav.crumbs', { 'aria-label': 'Breadcrumb' }, crumbs.flatMap(([label, href], i) => [i ? h('span', { 'aria-hidden': 'true' }, '/') : null, href ? h('a', { href }, label) : h('span', { 'aria-current': 'page' }, label)])) : null,
       h('h1', title),
