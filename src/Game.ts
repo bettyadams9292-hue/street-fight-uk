@@ -55,6 +55,7 @@ import type { PlayerCharacter } from './character/Character';
 import { randomAppearance, type CharacterAppearance } from './character/Appearance';
 import { Simulation } from './core/Simulation';
 import { Fighter } from './fighter/Fighter';
+import { markPlayed } from './platform/played';
 import { Arena } from './world/Arena';
 import { STYLES } from './data/styles';
 import { defaultAttributes } from './stats/Stats';
@@ -1010,6 +1011,7 @@ export class Game {
     this.world?.syncCompanion();
     this.progress.save.savedAt = new Date().toISOString();
     const ok = this.store.write(this.progress.save);
+    if (ok) markPlayed();
     // Say so when a save doesn't take (at most once a minute), and why: storage full or blocked, or the game
     // refusing to save something it couldn't load back (the last good save is kept either way).
     if (!ok && performance.now() - this.saveWarnedAt > 60_000) {

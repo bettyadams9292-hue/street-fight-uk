@@ -3,7 +3,8 @@ import { LAUNCHED, PLAY_URL } from '../config.js';
 import { SCREENSHOTS, TRAILER, type Feature } from '../data/content.js';
 import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
-import { playHref, signUpHref } from '../lib/join.js';
+import { playHref, signUpHref, wasMember } from '../lib/join.js';
+import { hasPlayed } from '../lib/played.js';
 import { streetBg, streetImg } from '../lib/img.js';
 
 /**
@@ -136,13 +137,29 @@ export function featureGrid(list: Feature[]): HTMLElement {
 
 /**
  * The strip across the top of every page while the 2D game is free and the 3D game is being built (Leeko, 22 Dec
- * 2026). One link, the whole strip, so it's an easy tap. Shorter words on a narrow screen.
+ * 2026). One link, the whole strip, so it's an easy tap. Shorter words on a narrow screen. What it says goes by whether
+ * they've got an account and whether they've played (Leeko, 25 Dec 2026): "Back to Brack?" is only for somebody who's
+ * been there.
  */
 export function announceBar(): HTMLElement {
+  const [long, short, go] = stripWords();
   return h('a.announce', { href: playHref() ?? '/news/hard-graft-is-going-3d' },
-    h('span.announce-long', currentUser() ? 'Brack’s still there. So are the lads you ran away from.' : 'Hard Graft in 2D is free with an account. Come and see if you can handle Tanner Road.'),
-    h('span.announce-short', currentUser() ? 'Back to Brack?' : 'Free account, free 2D game.'),
-    h('span.announce-go', currentUser() ? 'Play free' : 'Sign up'));
+    h('span.announce-long', long), h('span.announce-short', short), h('span.announce-go', go));
+}
+
+/** The long words, the short ones for a phone, and the button. */
+function stripWords(): [string, string, string] {
+  const played = hasPlayed();
+  if (currentUser()) return played
+    ? ['Brack’s still there. So are the lads you ran away from.', 'Back to Brack?', 'Play free']
+    : ['You’ve got the account. You’ve not set foot on Tanner Road yet.', 'Not been to Brack yet?', 'Play free'];
+  // Logged out, but this browser's had an account: Log in, not Sign up.
+  if (wasMember()) return played
+    ? ['Your game’s where you left it. Log in and get back to it.', 'Your game’s still here.', 'Log in']
+    : ['Log in and the 2D game’s yours to play, free.', 'Log in and play free.', 'Log in'];
+  return played
+    ? ['Your old game’s still in this browser. Make a free account and carry on.', 'Your old game’s still here.', 'Sign up']
+    : ['Hard Graft in 2D is free with an account. Come and see if you can handle Tanner Road.', 'Free account, free 2D game.', 'Sign up'];
 }
 
 /**

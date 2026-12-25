@@ -7,8 +7,9 @@ import { communityPage, newThreadPage, threadPage, categoryPage, joinPage } from
 import { adminPage, type Section } from './pages/admin.js';
 import { amAdmin } from './lib/staff.js';
 import { countTraffic } from './lib/traffic.js';
+import { rememberPlayed } from './lib/played.js';
 import { accountPage, activatePage, forgotPage, logInPage, resetPage, signUpPage } from './pages/account.js';
-import { arrival, authChanged, currentUser, init as initAuth, signOut } from './lib/auth.js';
+import { arrival, authChanged, currentUser, init as initAuth, ready as authReady, signOut } from './lib/auth.js';
 import { gamePage } from './pages/game.js';
 import { homePage } from './pages/home.js';
 import { articlePage, newsPage } from './pages/news.js';
@@ -113,6 +114,8 @@ function shell(): HTMLElement {
   };
   paintAccount();
   authChanged.on(paintAccount);
+  // Back from the game with the browser's Back button: the page comes back as it was left, so say it again.
+  addEventListener('pageshow', (e) => e.persisted && paintAccount());
   const links = [
     h('li', h('a', { href: '/', 'data-nav': 'home' }, 'Home')),
     featuresMenu(),
@@ -258,6 +261,8 @@ function boot(): void {
   if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
   else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
   countTraffic();
+  void authReady.then(rememberPlayed);
+  authChanged.on(rememberPlayed);
   inviteVisitors();
   startRouter(view, notFoundPage);
 }
