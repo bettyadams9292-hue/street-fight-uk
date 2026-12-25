@@ -8,15 +8,20 @@ import { fighterImg, logoImg, streetBg, streetImg } from '../lib/img.js';
 import type { Page } from '../lib/router.js';
 import { phoneShowcase } from './phoneShow.js';
 import { currentUser } from '../lib/auth.js';
+import { PLAY_URL } from '../config.js';
+import { logInHref, signUpHref } from '../lib/join.js';
 import { joinBand } from './join.js';
 import { bossGrid, featureGrid, joinButton, nowAndNext, playButton } from './shared.js';
+
+/** Logged out, the homepage's main button: an account first, then the game. */
+const startButton = (label: string, cls = '.red') => h(`a.btn${cls}`, { href: signUpHref(PLAY_URL) }, label);
 
 export function homePage(): Page {
   const disposers: (() => void)[] = [];
   const el = h('div.home', hero(disposers), intro(), nowAndNext(), town(), bosses(), currentUser() ? null : joinBand('home'), fighters(), plays(), phone(), online(), final());
   return {
     el,
-    meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Play the 2D game free in your browser while we build it in 3D.' },
+    meta: { title: 'Hard Graft', description: 'Hard Graft is an open-world street fighter set in a British town, from Cali Labs. Start with nothing on Tanner Road Estate and fight your way to the top. Make a free account and play the 2D game in your browser while we build it in 3D.' },
     dispose: () => disposers.forEach((d) => d()),
   };
 }
@@ -45,8 +50,10 @@ function hero(disposers: (() => void)[]): HTMLElement {
     h('div.wrap.hero-copy',
       logoImg('(max-width: 760px) 72vw, 30vw', { class: 'hero-logo', fetchpriority: 'high' }),
       h('h1', { id: 'hero-title' }, 'Earn every street.'),
-      h('p.hero-text', 'Welcome to Tanner Road. You\u2019ve got no money, no name and a cousin who\u2019s promised to teach you how to throw a punch. Everything else in this town, you\u2019ll have to earn.'),
-      h('div.hero-ctas', joinButton(), playButton()),
+      h('p.hero-text', currentUser()
+        ? 'Welcome to Tanner Road. You\u2019ve got no money, no name and a cousin who\u2019s promised to teach you how to throw a punch. Everything else in this town, you\u2019ll have to earn.'
+        : 'You\u2019ve got no money, no name and a cousin who\u2019s promised to teach you how to throw a punch. Make a free account and you can start on Tanner Road tonight.'),
+      h('div.hero-ctas', currentUser() ? [playButton(), joinButton('')] : [startButton('Sign up and play free'), h('a.btn', { href: logInHref(PLAY_URL) }, 'Log in')]),
       h('div.hero-links',
         h('a', { href: '#town' }, icon('arrowDown', 18), 'See the town'),
         h('a', { href: '/town' }, icon('mapPin', 18), 'The map'), h('a', { href: '/wiki' }, icon('library', 18), 'How to play'),
@@ -58,7 +65,7 @@ function hero(disposers: (() => void)[]): HTMLElement {
 function intro(): HTMLElement {
   return h('section.sec.intro', { 'aria-label': 'Welcome to Hard Graft' }, h('div.wrap',
     h('p', 'One main road. Twenty districts. Somebody in charge of every one of them.'),
-    h('p.muted', 'Hard Graft is an open-world street fighter set in a British town that never sits still. Fight your way up, make your money however you like, and watch the town change its mind about you as you go. The side-scroller on this site is free to play in your browser, on your phone or your computer, and the 3D version is on its way.'),
+    h('p.muted', 'Hard Graft is an open-world street fighter set in a British town that never sits still. Fight your way up, make your money however you like, and watch the town change its mind about you as you go. The side-scroller on this site is free: make an account and it runs in your browser, on your phone or your computer. The 3D version is on its way, and your account will be waiting for it.'),
   ));
 }
 
@@ -67,7 +74,7 @@ function town(): HTMLElement {
   return h('section.town', { id: 'town', 'aria-labelledby': 'town-title' },
     h('div.town-intro', h('div.wrap.sec-head', { style: { marginBottom: 0 } },
       h('div', h('h2.h-sec', { id: 'town-title' }, 'Welcome to Brack'),
-        h('p.lede', { style: { marginTop: '20px' } }, 'Twenty districts along one main road, ten side streets, a Metro underneath and six more towns out east. Here are a few of the places you\u2019ll get to know.')),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Twenty districts along one main road, ten side streets, a Metro underneath and six more towns out east. Here are a few of the places you\u2019ll get to know once you\u2019ve signed up.')),
       h('a.btn', { href: '/town' }, icon('mapPin', 18), 'Explore the map'))),
     PLACES.map((p) => h('figure.town-panel', { style: { margin: 0 } },
       streetImg(p.art, ''),
@@ -81,7 +88,7 @@ function fighters(): HTMLElement {
       h('h2.h-sec', { id: 'crew-title' }, 'Build your fighter'),
       h('p.lede', { style: { marginTop: '24px' } }, 'Choose your face, your build, your hair and your clothes, then finish the look with tattoos and a bit of jewellery. Your cousin Mo will teach you the basics. The rest is down to you.'),
       h('p.muted', 'Train at the town\u2019s gyms and on the heavy bag at home to get faster and stronger. Hire a crew from the pub to watch your back. And dress well, because the right clothes and jewellery give you a real edge in a fight.'),
-      h('a.textbtn', { href: '/game' }, 'More about the game')),
+      h('div.controls-row', { style: { marginTop: '28px' } }, currentUser() ? null : startButton('Sign up and make yours'), h('a.textbtn', { href: '/game' }, 'More about the game'))),
     h('div.lineup', { 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map((n) => fighterImg(n, '(max-width: 860px) 30vw, 14vw'))),
   ));
 }
@@ -113,8 +120,8 @@ function online(): HTMLElement {
     h('div.wrap',
       h('span.stamp', 'Coming soon'),
       h('h2', { id: 'online-title' }, 'Online is coming'),
-      h('p.lede', 'We\u2019re building an online mode where the fighter from your story walks into a shared town full of real players. It arrives with the 3D game. It isn\u2019t ready yet, but you can follow along as it comes together.'),
-      h('div.online-actions', h('a.btn', { href: '/online' }, 'See what\u2019s planned')),
+      h('p.lede', 'We\u2019re building an online mode where the fighter from your story walks into a shared town full of real players. It arrives with the 3D game. It isn\u2019t ready yet, but the account you make today is the one you\u2019ll use when it is.'),
+      h('div.online-actions', currentUser() ? null : startButton('Sign up free'), h('a.btn', { href: '/online' }, 'See what\u2019s planned')),
     ),
   );
 }
@@ -149,7 +156,7 @@ function final(): HTMLElement {
       h('h2.sr', { id: 'final-title' }, 'Play Hard Graft now'),
       h('span.stamp', 'Free in 2D'),
       h('p.lede', 'No download, nothing to install and nothing to pay. Make a free account and the 2D game runs right in your browser on your phone or computer, and it\u2019s the best way to get to know the town before the 3D version arrives.'),
-      h('div.acts', playButton(), h('a.btn', { href: '/wiki' }, 'How to play')),
+      h('div.acts', currentUser() ? playButton() : startButton('Sign up and play free'), h('a.btn', { href: '/wiki' }, 'How to play')),
     ),
   );
 }

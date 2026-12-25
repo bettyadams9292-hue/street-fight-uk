@@ -3,7 +3,7 @@ import { LAUNCHED, PLAY_URL } from '../config.js';
 import { SCREENSHOTS, TRAILER, type Boss, type Feature } from '../data/content.js';
 import { currentUser } from '../lib/auth.js';
 import { h, icon, toast } from '../lib/dom.js';
-import { playHref } from '../lib/join.js';
+import { playHref, signUpHref } from '../lib/join.js';
 import { fighterImg, streetBg, streetImg } from '../lib/img.js';
 
 /**
@@ -169,11 +169,11 @@ export function nowAndNext(): HTMLElement {
         h('span.stamp', 'Free to play'),
         h('h3', 'The game on this site'),
         h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free with a Hard Graft account, the account is free too, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
-        h('div.nn-acts', playButton(), currentUser() ? null : joinButton('', 'Sign up free'))),
+        h('div.nn-acts', currentUser() ? playButton() : h('a.btn.red', { href: signUpHref(PLAY_URL) }, 'Sign up and play free'))),
       h('div.nn-card.next',
         h('span.stamp', 'In the works'),
         h('h3', 'Next, Hard Graft in 3D'),
         h('p', 'We\u2019ve started building Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. It\u2019s an early prototype for now, but the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Everything you love in the side-scroller comes with it, and online play arrives alongside. We haven\u2019t set a date yet.'),
-        h('div.nn-acts', h('a.btn', { href: '/news/hard-graft-is-going-3d' }, 'See the first look'), h('a.btn', { href: '/news/hard-graft-is-going-3d#suggest' }, 'Suggest something'))),
+        h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round the 3D town'), h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
     )));
 }

@@ -25,7 +25,7 @@ const PAGES: { path: string; signedIn?: boolean }[] = [
   { path: '/music' }, { path: '/music/search' }, { path: '/music/library' }, { path: '/music/artist/leeko' }, { path: '/music/playlist/the-game' },
   { path: '/cartoons' },
   { path: '/community' }, { path: '/community/c/gameplay' }, { path: `/community/t/${THREAD}`, signedIn: true },
-  { path: '/news' }, { path: '/news/hard-graft-is-going-3d' }, { path: '/news/hard-graft-is-going-3d', signedIn: true }, { path: '/store' }, { path: '/store/thanks' },
+  { path: '/news' }, { path: '/news/a-walk-round-the-3d-town' }, { path: '/news/hard-graft-is-going-3d' }, { path: '/news/hard-graft-is-going-3d', signedIn: true }, { path: '/store' }, { path: '/store/thanks' },
   { path: '/signup' }, { path: '/login' }, { path: '/forgot' }, { path: '/reset' },
   { path: '/account', signedIn: true }, { path: '/activate', signedIn: true },
   { path: '/no-such-page' },
@@ -216,6 +216,30 @@ test.describe('customer paths', () => {
     await expect(page.getByRole('link', { name: /Go to the homepage/i })).toBeVisible();
     await expect(page.locator('.nf-list a')).toHaveCount(8);
   });
+});
+
+test('the 3D town scroller: arrows, jumping to a group, and every picture is there', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const errors = await open(page, '/news/a-walk-round-the-3d-town');
+  const ps = page.locator('.ps');
+  const pressed = ps.locator('.chip[aria-pressed="true"]');
+  await expect(pressed).toHaveText('The shops');
+  await ps.getByRole('button', { name: 'Next picture' }).click();
+  await expect(ps.locator('.ps-slide').nth(1)).toBeInViewport({ ratio: 0.9 });
+  await ps.getByRole('button', { name: 'Your house' }).click();
+  await expect(pressed).toHaveText('Your house');
+  await expect(ps.getByText('The living room, before')).toBeInViewport();
+  const bad = await page.evaluate(async () => {
+    const out: string[] = [];
+    for (const n of document.querySelectorAll('.ps .chip')) { (n as HTMLElement).click(); await new Promise((r) => setTimeout(r, 150)); }
+    for (const [f, c] of Object.entries({ shops: 8, windows: 8, streets: 6, estates: 6, pub: 12, rooms: 8, tanner: 8, homes: 8, yards: 10, hedges: 12, surfaces: 14 })) {
+      for (let i = 1; i <= c; i++) { const u = `/img/news/3d-town/${f}-${String(i).padStart(2, '0')}.webp`; if (!(await fetch(u)).headers.get('content-type')?.startsWith('image')) out.push(u); }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  await expect(ps.locator('.ps-slide')).toHaveCount(100);
+  expect(errors).toEqual([]);
 });
 
 test.describe('asking for an account', () => {

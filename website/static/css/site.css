@@ -1053,3 +1053,21 @@ div.cp-app { cursor: default; }
 .pw-box input { padding-right: 76px; }
 .pw-show { position: absolute; right: 0; top: 0; bottom: 0; min-width: 64px; min-height: var(--tap); padding: 0 14px; background: none; border: 0; cursor: pointer; font-weight: 600; font-size: var(--t-s); color: var(--bone-2); }
 .pw-show:hover { color: var(--bone); }
+
+/* ------------------------------------------------------------------ a scroller of pictures (photoScroller.ts) */
+.ps { margin: clamp(24px, 4vw, 40px) 0 clamp(32px, 5vw, 48px); }
+.ps-sets { position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+.ps-sets::-webkit-scrollbar { display: none; }
+.ps-sets .chip { flex: none; }
+.ps-sets .chip:focus-visible { outline-offset: -4px; }
+.ps-track { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ps-track::-webkit-scrollbar { display: none; }
+.ps-slide { flex: 0 0 100%; margin: 0; scroll-snap-align: start; }
+.ps-slide img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--charcoal); }
+.ps-slide figcaption { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; font-weight: 600; font-size: var(--t-m); line-height: 1.4; }
+.ps-n { flex: none; font-weight: 400; color: var(--bone-2); font-variant-numeric: tabular-nums; }
+.ps-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 6px; }
+.article .ps-foot p { margin: 0; font-size: var(--t-s); line-height: 1.5; color: var(--bone-2); }
+.ps-arrows { display: flex; flex: none; }
+.ps-arrow { color: var(--bone); }
+.ps-arrow.next .ic { transform: scaleX(-1); }
