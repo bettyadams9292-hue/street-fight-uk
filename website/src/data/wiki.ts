@@ -67,7 +67,7 @@ export const WIKI: WikiArticle[] = [
   {
     id: 'fighting', title: 'Fighting', icon: 'boxing_gloves', group: 'Fighting',
     blurb: 'How to win one, and how to leave one.',
-    lead: 'Anyone can throw a punch. The ones who win are the ones who wait for the other lad to miss.',
+    lead: 'Timing beats speed. Wait for the other lad to miss, then make it count.',
     info: [['Finisher', 'Under 15% health and staggered'], ['Recharge', '25 seconds'], ['Weapons', '36, swung or thrown'], ['Running away', 'Not from bosses or the police']],
     sections: [
       { h: 'Timing, not mashing', p: ['Press the next button as each hit lands and your attacks flow into a combo. A press a moment early is remembered for you. Hammer the buttons, though, and your fighter flails: the combo drops and you’re left wide open for a second.'] },
@@ -142,7 +142,7 @@ export const WIKI: WikiArticle[] = [
   {
     id: 'money', title: 'Money', icon: 'cash_twenties', group: 'Getting on',
     blurb: 'Where to keep it so it’s still there tomorrow.',
-    lead: 'On you, in the bank or in the biscuit tin. Only one of those has never been robbed.',
+    lead: 'You’ve got three places to keep it: your pocket, the bank and a biscuit tin. Start with the tin.',
     info: [['Cash on you', 'Spend it anywhere, but it can be stolen'], ['The tin at home', 'Completely safe'], ['Bank account', 'Your card, branches and cash machines'], ['Cash machines', 'Up to £500 at a time']],
     sections: [
       { h: 'Where it lives', list: [
@@ -204,7 +204,7 @@ export const WIKI: WikiArticle[] = [
   {
     id: 'looks', title: 'The barber and tattoos', icon: 'portrait_man', group: 'Around town',
     blurb: 'A trim at Peaky Barbers, and something permanent at Ink & Iron.',
-    lead: 'You see it on you before you pay for it, which is more than most barbers offer.',
+    lead: 'Vinny does hair and Shaz does tattoos. Both let you see it on you before you pay.',
     info: [['Haircuts', '£10 to £45'], ['Beards', '£8 to £18'], ['Hair colour', '£30'], ['Tattoo designs', '11'], ['Tattoo spots', '6']],
     sections: [
       { h: 'Peaky Barbers', p: ['Vinny’s chair is on the High Street. Pick a haircut, a beard and a colour and watch each one appear on you as you tap it. You only pay for what’s changing, so keeping something you’ve already got is free.'] },

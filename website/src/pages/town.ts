@@ -27,11 +27,11 @@ const BOSS: Record<string, string> = {
 /** A line for each district of Brack. The rest fall back to their first street's own words. */
 const INTRO: Record<string, string> = {
   'Home Estate': 'You know every garage on Tanner Road, and which ones not to stand in front of.',
-  'High Street': 'A pub, a chippy, a bookies and a barber. You could spend your whole life here, and some of them have.',
-  'Back Alleys': 'Nobody comes down here by accident.',
-  'Industrial Quarter': 'Sully’s got a boxing gym at the end of the yard. It’s the cellar people queue for.',
+  'High Street': 'Weatherspoons, a chippy, a bookies and Peaky Barbers, with the Gaffer taking money off everybody who walks past them.',
+  'Back Alleys': 'The short cut from the High Street. Nails and Dodgy Del have work going, if you don’t ask what’s in the parcel.',
+  'Industrial Quarter': 'Sully Kane runs Hard Knocks, the boxing gym. Ask him what’s in the cellar once you’ve beaten him.',
   'The Subway': 'It’s quicker than crossing the ring road. That’s the best anyone can say for it.',
-  'City Centre': 'The bank, the casino, the pawn shop and the police station, all within staggering distance.',
+  'City Centre': 'Market Square has a bank, a casino, a pawn shop and a police station. Some nights people visit them in that order.',
   Hollins: 'Shaz does tattoos by the garages. The Estate King does everything else.',
   'Leisure Park': 'Five-a-side, the skate park and Mrs Okafor, who’s taught half the town to kick and regrets some of them.',
   Kirkgate: 'Quiet until Saturday.',
@@ -43,8 +43,8 @@ const INTRO: Record<string, string> = {
   'Riverside Centre': 'The clean part of town. H. Sterling keeps the good watches in the window to see who looks.',
   'Multi-storey': 'Somebody’s car alarm has been going since Tuesday. The view off the roof’s worth it.',
   'Neon Mile': 'Get in with the pass, get out how you can.',
-  'Deep Line': 'The end of the line. Ask about it and people change the subject.',
-  'Hale House': 'High walls, big gates and the lights always on. Everything in Brack ends up here sooner or later.',
+  'Deep Line': 'Silas Crane calls himself the Underground King. He’s got people waiting in the service hatches.',
+  'Hale House': 'Big gates at the far end of the road. The money from all the other streets goes through them.',
   'Saltmere Road': 'Neat hedges, all the way out to the seaside.',
   'Ironbridge Fields': 'People move here so nothing will happen to them.',
   'Crown Heights': 'A town of its own, out past the big houses. They’ve got somebody running theirs as well.',
@@ -75,7 +75,7 @@ export function townPage(): Page {
   let cleanup = () => {};
 
   const el = h('div.town-page',
-    pageHead('The Town', 'This is Brack. Have a look round while nobody’s watching. Tap somewhere and we’ll tell you who to avoid.', 3),
+    pageHead('The Town', 'Every street in Brack, who’s in charge of it and what’s worth stopping for. Tap somewhere.', 3),
     h('section.sec.tm-sec', { 'aria-label': 'Map of Brack' }, h('div.wrap',
       h('div.tm-layout', h('div.tm-mapcol', stage, chips), panel),
       h('p.tm-foot', 'You can look at all of it from here. In the game you’ll have to get past the people who run it first.'),
@@ -283,7 +283,7 @@ export function townPage(): Page {
 
   return {
     el,
-    meta: { title: 'The Town', description: 'The whole of Brack on one map: every street in Hard Graft, who’s in charge of it and where to get a haircut.', image: '/img/street-3-1672.webp' },
+    meta: { title: 'The Town', description: 'The map of Brack: every street in Hard Graft, who’s in charge of it and where to get a haircut.', image: '/img/street-3-1672.webp' },
     dispose: () => { disposed = true; cleanup(); },
   };
 }

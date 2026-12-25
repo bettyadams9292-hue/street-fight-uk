@@ -18,7 +18,12 @@ export const ONLINE_LIVE = false;
  */
 export const EARLY_ACCESS = { at: Date.parse('2027-10-15T11:00:00Z'), day: 'Friday 15 October 2027', short: '15 October 2027', live: false };
 export const RELEASE = 'early 2028';
-export const PLATFORMS = [{ name: 'Steam', words: 'Steam' }, { name: 'Microsoft Store', words: 'the Microsoft Store' }, { name: 'Xbox', words: 'Xbox' }];
+/** Where it's coming out, early access and the full release alike (Leeko, 25 Dec 2026). Logos: static/img/SOURCES.md. */
+export const PLATFORMS = [
+  { name: 'Steam', logo: '/img/platforms/steam.svg' },
+  { name: 'PlayStation', logo: '/img/platforms/playstation.svg' },
+  { name: 'Xbox', logo: '/img/platforms/xbox.svg' },
+];
 
 /**
  * Where the songs stream from. The site and the game are one deployment, and the game already serves every song

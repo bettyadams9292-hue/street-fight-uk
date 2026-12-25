@@ -9,8 +9,8 @@ import { GAME_LICENCE, gbp } from '../data/store.js';
 import { h, reducedMotion } from '../lib/dom.js';
 
 export const EA_NEWS = '/news/early-access-october-2027';
-/** "Steam, the Microsoft Store and Xbox" */
-export const PLATFORM_WORDS = PLATFORMS.map((p) => p.words).join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** "Steam, PlayStation and Xbox" */
+export const PLATFORM_WORDS = PLATFORMS.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 export interface Left { days: number; hours: number; mins: number; secs: number }
 /** What's left till then, never below nought. */
@@ -87,7 +87,9 @@ export function clockLine(): HTMLElement {
   return el;
 }
 
-const shops = () => h('ul.cd-shops', { 'aria-label': 'Where it\u2019ll be' }, PLATFORMS.map((p) => h('li', p.name)));
+/** A platform's own logo, in white. Its name is there for screen readers. */
+export const platformLogo = (p: (typeof PLATFORMS)[number]): HTMLElement => h('img.plogo', { src: p.logo, alt: p.name, title: p.name, width: 32, height: 32, decoding: 'async' });
+export const shops = () => h('ul.cd-shops', { 'aria-label': 'Where it\u2019ll be' }, PLATFORMS.map((p) => h('li', platformLogo(p))));
 const price = () => (GAME_LICENCE.pricePence == null ? '' : ` for ${gbp(GAME_LICENCE.pricePence)}`);
 
 /** Across the foot of the homepage's hero. */
@@ -95,9 +97,10 @@ export function heroClock(): HTMLElement {
   return h('section.hero-cd', { 'aria-labelledby': 'cd-title' }, h('div.wrap',
     h('div.cd-words',
       h('h2', { id: 'cd-title' }, EARLY_ACCESS.live ? 'Early access is open' : 'Early access'),
-      h('p', h('b', h('i.cd-dow', 'Friday '), `${EARLY_ACCESS.short}, midday`), h('span', `Full game ${RELEASE}`))),
+      h('p', h('b', h('i.cd-dow', 'Friday '), `${EARLY_ACCESS.short}, midday`), h('span', `Full release ${RELEASE}`))),
     clock('.big'),
-    h('div.cd-go', shops(), h('a.btn.light', { href: '/store' }, `Get in early${price()}`))));
+    shops(),
+    h('a.btn.light', { href: '/store' }, `Get in early${price()}`)));
 }
 
 export interface PanelWords { title: string; line: string; id?: string; buy?: boolean; news?: boolean }
@@ -108,11 +111,11 @@ export function clockPanel({ title, line, id = 'cd-panel', buy = true, news = tr
     h('div.cd-side', clock(), shops()),
     buy || news ? h('div.cd-acts',
       buy ? h('a.btn.red', { href: '/store' }, `Get in early${price()}`) : null,
-      news ? h('a.btn', { href: EA_NEWS }, 'What you\u2019re getting') : null) : null);
+      news ? h('a.btn', { href: EA_NEWS }, 'What\u2019s included') : null) : null);
 }
 
 /** In the footer, on every page. */
 export function footerClock(): HTMLElement {
   return h('a.footer-cd', { href: EA_NEWS },
-    h('span', `Early access, ${EARLY_ACCESS.short}`), clockLine(), h('span.cd-where', PLATFORMS.map((p) => p.name).join(' \u00b7 ')));
+    h('span', `Early access, ${EARLY_ACCESS.short}`), clockLine(), h('span.cd-where', PLATFORMS.map(platformLogo)));
 }

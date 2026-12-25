@@ -41,10 +41,10 @@ export interface Place {
 }
 
 export const PLACES: Place[] = [
-  { name: "Tanner Road Estate", line: "You grew up here. So did the lads by the garages, and they’ve not forgotten you either.", art: 1 },
-  { name: "The Back Alleys", line: "The quick way to the canal, if you don’t mind who else is using it.", art: 2 },
-  { name: "Canal Docks", line: "Big Lenny lifts containers for a living. Bear that in mind before you go asking what’s in one.", art: 4 },
-  { name: "The Neon Mile", line: "You’ll need a pass to get in and a good story to get home.", art: 3 },
+  { name: "Tanner Road Estate", line: "Low-rise flats, a playground and a row of garages. You grew up here, and the lads by the garages remember you.", art: 1 },
+  { name: "The Back Alleys", line: "The short way from the High Street to Canal Side. Nails and Dodgy Del both do business down here, and neither gives receipts.", art: 2 },
+  { name: "Canal Docks", line: "Big Lenny Shaw’s night shift carry hooks and metal bars. They use some of them for work.", art: 4 },
+  { name: "The Neon Mile", line: "No VIP pass, no entry. Simone owns After Hours, and she’s been told about you.", art: 3 },
 ];
 
 export interface Feature {
@@ -55,12 +55,12 @@ export interface Feature {
 }
 
 export const FEATURES: Feature[] = [
-  { title: "Keep your hands up", icon: "fist", body: "You’ll feel it when one lands, whichever end of it you’re on. Time yours and they’ll run together. Hammer the buttons and you’ll be stood there flailing while he picks his spot. If it all goes wrong, there’s usually something lying about to hit him with." },
-  { title: "Eight o’clock, Monday morning", icon: "clock", body: "That’s when it starts, and the town won’t wait for you. Shops shut. The street lamps come on. By two in the morning the only people out are the ones you’d cross the road to avoid. Friday’s payday, and it shows." },
-  { title: "Earn it or take it", icon: "coins", body: "Ray pays nine quid an hour behind the bar. Dodgy Del’s work comes with fewer questions. Sooner or later you’ll want your own name over a door, and The Codfather comes up at £35,000." },
-  { title: "Word gets round", icon: "people", body: "Help somebody on Hollins and they’ll shout you by name next time. Rob somebody on the High Street and the price of a pint goes up. They’ve got long memories round here." },
-  { title: "Blue lights", icon: "siren", body: "Every copper in Brack has a name, and some of them have a price. Pick the wrong one to bribe and you’re explaining that as well. Bail’s expensive. The cells are free." },
-  { title: "Check your phone", icon: "phone", body: "Mo’s texted. There’s a job going by the garages, a cab’s four minutes away and the Evening Echo has written something about you. It isn’t flattering." },
+  { title: "Let him miss", icon: "fist", body: "Press the next hit as the last one lands and they run together. Hammer the buttons and you’ll flail, with no guard up and somebody stood in front of you. Block at the last second and he’s the one left open." },
+  { title: "No guns. Plenty of pub chairs", icon: "shield", body: "There are thirty-six weapons in Brack and most of them came out of somebody’s shed. Cricket bat, garden fork, scaffold pole, frying pan. Swing it until it breaks, or throw it at him." },
+  { title: "Nine quid an hour", icon: "coins", body: "That’s what Ray pays behind the bar at Weatherspoons. The casino door pays fifteen, because some nights you’ll earn it. Save up £35,000 and you can stop working for other people and buy The Codfather." },
+  { title: "Every copper has a name", icon: "siren", body: "There are six to a district, and it’s the same six every time. About one in four will take a bung. Offer one to the other three and you’ve been done for bribery as well." },
+  { title: "Friday’s payday", icon: "clock", body: "Brack runs on its own clock, and it doesn’t wait for you. Shops shut at eight, Weatherspoons at midnight. By Friday the High Street’s rammed, and on Saturday there’s a match on." },
+  { title: "They’ll remember", icon: "people", body: "Each district makes up its own mind about you. Get known on the High Street and Ray will let you have the room over the pub. Get hated and your shopping costs more." },
 ];
 
 export interface Boss {
@@ -88,12 +88,12 @@ export const BOSSES: Boss[] = [
 ];
 
 export const ONLINE_FEATURES: Feature[] = [
-  { title: "One town, everybody in it", body: "The lad outside Weatherspoons might be a real person. So might the one behind you. It’ll all run on our own servers." },
-  { title: "Bring who you’ve built", body: "Same fighter, same coat, same name. Everything you earned in the story walks in with you." },
+  { title: "Real people on the High Street", body: "You’ll see other players out in Brack, on servers we run ourselves. You won’t know which of them want a fight until one starts." },
+  { title: "Bring who you’ve built", body: "Same fighter, same coat, same name. What you earned in the story comes in with you." },
   { title: "They learn", body: "You know that trick you do every time? Real people will spot it by the second round." },
-  { title: "Get your mates in", body: "Start a crew. Then go and find somebody else’s." },
-  { title: "Rank you can’t buy", body: "It only goes up one way: beat somebody who was trying to beat you." },
-  { title: "Big nights", body: "Some nights the whole server gets dragged into something. You’ll want to be on." },
+  { title: "Start a crew", body: "Get your mates in, give it a name, then go and find somebody else’s." },
+  { title: "Rank you can’t buy", body: "The Store doesn’t sell it. You go up by beating people who are trying to beat you." },
+  { title: "Big nights", body: "Every so often the whole server gets pulled into the same thing. Clear your evening." },
 ];
 
 // ------------------------------------------------------------------------------------------------- news
@@ -132,19 +132,19 @@ export const ARTICLES: Article[] = [
     date: "2026-12-25",
     category: "Game update",
     image: "/img/street-3-1672.webp",
-    summary: "We\u2019ve got a date. The full Hard Graft opens its doors on Steam, the Microsoft Store and Xbox, and the finished game follows in early 2028.",
+    summary: "Friday, midday, on Steam, PlayStation and Xbox. What you get, what it costs and what won\u2019t be finished yet.",
     featured: true,
     body: [
-      "People keep asking us when. It\u2019s Friday 15 October 2027, at midday UK time. That\u2019s when early access opens for the full Hard Graft, on Steam, the Microsoft Store and Xbox, and there\u2019s a clock on the front of the site if you\u2019d like to watch it with us.",
-      "Early access means you\u2019re in before it\u2019s finished. You\u2019ll have Brack in 3D to walk round, and we\u2019ll still be working on it while you do. There\u2019ll be bugs. Some of it will change under your feet. You\u2019ll be able to tell us what\u2019s wrong with it while there\u2019s still time to put it right, and going by the forum, you will.",
-      "The full release is early 2028. That\u2019s the finished town, fully ultra-realistic, and running smoothly without a stutter. The pictures we\u2019ve shown you up to now are an early prototype full of placeholders, so don\u2019t judge it on the curtains.",
-      "If you buy Hard Graft here, it\u2019s \u00a39.99 once. That gets you into early access on the first day and the full game when it\u2019s out, with nothing more to pay. We\u2019ll give you a key for Steam, the Microsoft Store or Xbox in time for the doors opening. If you\u2019ve already got a licence, all of that\u2019s yours as well. You don\u2019t have to do anything.",
-      "It\u2019s a long way off, we know. The 2D game\u2019s free until then with a free Hard Graft account, and it\u2019s the same town with the same people running it. Get to know the Gaffer now and you\u2019ll recognise him when he\u2019s stood in front of you.",
+      "You can walk into Brack on Friday 15 October 2027. Early access to Hard Graft opens at midday, UK time, on Steam, PlayStation and Xbox.",
+      "It\u2019s the full 3D game, and it won\u2019t be finished. You\u2019ll find bugs, and some of what you play in October will have changed by the time we\u2019re done. That\u2019s the point of letting you in early: you can still talk us out of something. The full release follows in early 2028.",
+      "It\u2019s \u00a39.99 from our Store, and you only pay once. That gets you early access from the first day, the full release, and a key for Steam, PlayStation or Xbox. Already own Hard Graft? You\u2019re covered. Your key will be ready before early access opens.",
+      "The pictures we\u2019ve put out so far are from an early prototype, with placeholder assets. The final game will be fully ultra-realistic, and you\u2019ll see more of it before October.",
+      "If that\u2019s too long to wait, the original is free to play here with a Hard Graft account. The Gaffer\u2019s on the High Street. He\u2019ll want paying.",
     ],
     forum: [
-      "Early access for the full Hard Graft opens at midday (UK time) on Friday 15 October 2027, on Steam, the Microsoft Store and Xbox. The full release is early 2028.",
-      "It won\u2019t be finished when you first get in, which is the point of it. You\u2019ll be walking round Brack in 3D while we\u2019re still working on it, and you can tell us what needs putting right. A licence from our Store gets you both, with a key from us, and if you\u2019ve already bought one you\u2019re sorted.",
-      "So, where are you going first? And who are you going with?",
+      "Hard Graft opens in early access at midday, UK time, on Friday 15 October 2027, on Steam, PlayStation and Xbox. The full release follows in early 2028.",
+      "One licence from our Store covers both and includes a key. If you already own the game, you\u2019re covered.",
+      "Where are you going first?",
     ],
   },
   {
@@ -153,15 +153,15 @@ export const ARTICLES: Article[] = [
     date: "2026-12-25",
     category: "Development diary",
     image: "/img/news/3d-town/shops-05.webp",
-    summary: "The pub, the shops, your own house and a lot more streets. Have a look round the 3D version of Brack.",
+    summary: "The pub, the shops, your own house and a lot more streets. Have a look round Brack in 3D.",
     body: [
       "A few days ago we showed you the first streets of Hard Graft in 3D. This time you can have a look inside.",
       "Weatherspoons used to be one long dark room. Now there\u2019s a proper bar, a carpet you\u2019ll swear you\u2019ve stood on before, and the Firm sat round the tables in the back waiting for somebody to hire them. JD Streets has changing rooms. The police station has a front counter, and a cell round the back that you\u2019ll want to stay out of. The Grand Gamble has a car on a stand in the middle of the floor, and no, you probably won\u2019t win it.",
       "Your own house at 14 Tanner Road is a proper terrace now. There\u2019s a hall with stairs going up, a bedroom at the top of them, the kitchen out the back and a door under the stairs that goes down to the cellar. Do well for yourself and there are better places to buy. One\u2019s got a swimming pool.",
       "We want Brack to look like the North East, so that\u2019s what we\u2019ve been building outside: Tyneside flats with their two front doors side by side, pit cottages, pebbledash council terraces, and yards full of scaffolding and old tyres. The baker\u2019s got stotties in. We\u2019ve even been back over the hedges, fences and brickwork, which sounds daft until you\u2019ve seen the old ones.",
-      "It\u2019s still an early prototype. These pictures are from the tools we build it with, not from somebody playing, and everything in them is a placeholder, people included. The finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play on your phone or your computer.",
-      "There\u2019s a lot more of Brack to come, and we\u2019ll keep showing you round as it goes up. Online play comes with the full game, so you\u2019ll be able to walk these streets with other people on them. Early access opens on Friday 15 October 2027, and the full release is early 2028.",
-      "Until then, the 2D game is free. Make a Hard Graft account and you can play it tonight, and tell us below what you want to find when you get to the 3D one.",
+      "It\u2019s still an early prototype. These pictures are from the tools we build it with, not from somebody playing, and everything in them is a placeholder, people included. The finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play on PC and console.",
+      "There\u2019s a lot more of Brack to come. Online play comes with the full game. Early access opens on Friday 15 October 2027, and the full release follows in early 2028.",
+      "Until then, the original is free to play with a Hard Graft account. Tell us below what you want to find when you get here.",
     ],
     photos: { sets: TOWN_3D, label: "The 3D town", note: "Early prototype, placeholder assets. Not gameplay." },
     forum: [
@@ -181,8 +181,8 @@ export const ARTICLES: Article[] = [
     body: [
       "Hard Graft is going 3D. Since the start it\u2019s been a side-scroller, walking left and right along one long street. Now you’re stood in the middle of it, with the camera at your fighter’s back and the whole street going on round you.",
       "This is the very beginning. The screenshots below come from our first prototype, and everything in them is a placeholder: the buildings, the cars, the people, the lot. The finished game will be fully ultra-realistic, so expect it to look a world away from what you see here.",
-      "It’s going to look gorgeous, and it’s going to run smoothly on your phone or your computer without a stutter. That takes a while to get right. We could have kept quiet until it was finished, but we’re no good at keeping quiet.",
-      "In the meantime, the 2D game on this site is free to play with a free Hard Graft account. The 3D game comes with online play, as Hard Graft 3D and Online. Early access opens on 15 October 2027, and a licence bought now gets you in from the first day.",
+      "It’s going to look gorgeous and run smoothly on PC and console. That takes time to get right, and we’d rather show you along the way than keep quiet until it’s finished.",
+      "The original side-scroller stays on this site, free to play with a Hard Graft account. The full game comes with online play, and early access opens on 15 October 2027.",
       "What would you like to see in the 3D town? Tell us below. We read every suggestion.",
     ],
     suggest: { heading: "What would you like to see?", intro: "Places you\u2019d like to walk round, things you\u2019d like to do, anything from the side-scroller you want us to get right. You need a free account to post, and your suggestion goes on the Community\u2019s Suggestions & Ideas board, where others can reply." },
@@ -213,9 +213,9 @@ export const ARTICLES: Article[] = [
     image: "/img/street-3-1024.webp",
     summary: "The game’s got a proper home at last. Come in, mind the step.",
     body: [
-      "We’ve been sending people links to a half-built game for weeks, so it’s about time there was a front door. There’s a map of Brack to get lost in, every song from the game on Spliffify and the cartoons on DopeTV.",
-      "Press Play now and you’re on Tanner Road, straight in your browser. We’re still building it, so if a wall’s moved since last week, that was us.",
-      "The Community forum is open in preview too. You can already post and reply, but until player accounts go live, your posts are only saved in your own browser.",
+      "We’d been sending people links to a half-built game for weeks, so it was about time there was a front door. You’ll find a map of Brack in here, every song off CaliLabs FM on Spliffify, and the cartoons on DopeTV.",
+      "The original game’s on here too, free with a Hard Graft account. It runs in your browser, so there’s nothing to install.",
+      "There’s a forum as well. The same account gets you on it, and we read what gets posted.",
     ],
   },
   {

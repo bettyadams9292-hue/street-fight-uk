@@ -783,7 +783,7 @@ function walletSheet(c: PlayerCtx, currency: 'cash' | 'lives'): void {
  */
 function packSheet(c: PlayerCtx, owns: boolean): void {
   sheet({ icon: 'gift', title: `Give ${c.name} a pack`, sub: 'Straight from the Store, free. It\u2019s on their account as soon as you press the button.' }, ({ setLabel, setReady }) => {
-    const game = { id: GAME_LICENCE.id, name: 'The game', what: owns ? 'They already own it' : 'Hard Graft 3D and Online', price: GAME_LICENCE.pricePence, kind: 'game' as const, total: 0 };
+    const game = { id: GAME_LICENCE.id, name: 'The game', what: owns ? 'They already own it' : 'Early access and the full game', price: GAME_LICENCE.pricePence, kind: 'game' as const, total: 0 };
     const packs = [game, ...PRODUCTS.map((p) => {
       const total = p.amount + (p.bonus ?? 0);
       return { id: p.id, name: p.name, what: `${money(p.kind, total)}${p.bonus ? ' with the extra' : ''}`, price: p.pricePence as number | null, kind: p.kind, total };

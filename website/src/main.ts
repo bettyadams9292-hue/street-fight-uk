@@ -22,7 +22,8 @@ import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
 import { inviteVisitors, siteBand } from './pages/join.js';
-import { announceBar, joinButton, playButton, stripClock } from './pages/shared.js';
+import { announceBar, joinButton, stripClock } from './pages/shared.js';
+import { buyLink, originalPage } from './pages/versions.js';
 import { footerClock } from './pages/countdown.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
@@ -33,6 +34,7 @@ const NAV: [string, string, string][] = [
   ['town', 'The Town', '/town'],
   ['phone', 'The CaliPhone', '/phone'],
   ['wiki', 'GraftWiki', '/wiki'],
+  ['original', 'The Original', '/original'],
   ['music', 'Spliffify', '/music'],
   ['cartoons', 'Cartoons', '/cartoons'],
   ['community', 'Community', '/community'],
@@ -41,15 +43,16 @@ const NAV: [string, string, string][] = [
 ];
 
 const MENU_NOTES: Record<string, string> = {
-  game: 'What it is', town: 'The map', phone: 'Every app', wiki: 'How to play', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
+  game: 'PC and console', town: 'The map', phone: 'Every app', wiki: 'How to play', original: 'Play free', music: 'Music', cartoons: 'DopeTV', community: 'The forum', news: 'Updates', store: '£ and lives',
 };
 
 /** The bar's Features menu: everything about the game itself, under one button. */
 const FEATURES: [string, string, string, string][] = [
-  ['game', 'The Game', '/game', 'What you’re in for'],
-  ['town', 'The Town', '/town', 'Brack, and who runs which bit'],
-  ['phone', 'The CaliPhone', '/phone', 'Mo’s texted. Have a look'],
+  ['game', 'The Game', '/game', 'Coming to PC and console'],
+  ['town', 'The Town', '/town', 'The map, and who runs each street'],
+  ['phone', 'The CaliPhone', '/phone', 'Pick it up and have a go'],
   ['wiki', 'GraftWiki', '/wiki', 'How to get by round here'],
+  ['original', 'The Original', '/original', 'Where it began. Free to play'],
 ];
 const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
 
@@ -94,12 +97,11 @@ function shell(): HTMLElement {
   const barActs = h('span.nav-account');
   const menuActs = h('div.mmenu-acts');
   const logOut = () => h('button.btn', { type: 'button', on: { click: async () => { await signOut(); toast('Logged out.'); go('/'); } } }, 'Log out');
-  // Play and the strip lead to the game, or to Sign up first, depending on who's asking.
-  const barPlay = h('span.nav-play');
+  // The full game's button is the red one. The strip's words go by who's asking.
+  const barBuy = h('span.nav-play', h('a.btn.red.small.nav-buy', { href: '/store' }, 'Get in early'));
   const strip = h('div.strip');
   const paintAccount = () => {
     const me = currentUser();
-    barPlay.replaceChildren(playButton(true));
     strip.replaceChildren(announceBar(), stripClock());
     void amAdmin().then((yes) => {
       if (!yes || currentUser()?.id !== me?.id || barActs.querySelector('.nav-cc')) return;
@@ -108,10 +110,10 @@ function shell(): HTMLElement {
     });
     barActs.replaceChildren(...(me
       ? [h('a.btn.small', { href: '/account', 'data-nav': 'account', 'aria-label': `Your account: ${me.username || me.email}` }, icon('user', 18), h('span.nav-uname', me.username || 'Account'))]
-      : [h('a.btn.small.nav-login', { href: '/login', 'data-nav': 'login' }, 'Log in'), joinButton('.red.small', 'Sign up')]));
+      : [h('a.btn.small.nav-login', { href: '/login', 'data-nav': 'login' }, 'Log in'), joinButton('.small.nav-join', 'Sign up')]));
     menuActs.replaceChildren(...(me
-      ? [h('a.btn.red', { href: '/account' }, 'Your account'), h('a.btn', { href: '/activate' }, 'Activate licence'), logOut(), playButton()]
-      : [joinButton('.red', 'Sign up'), h('a.btn', { href: '/login' }, 'Log in'), playButton()]));
+      ? [buyLink(), h('a.btn', { href: '/account' }, 'Your account'), h('a.btn', { href: '/activate' }, 'Activate licence'), logOut()]
+      : [buyLink(), joinButton('', 'Sign up'), h('a.btn', { href: '/login' }, 'Log in')]));
   };
   paintAccount();
   authChanged.on(paintAccount);
@@ -126,7 +128,7 @@ function shell(): HTMLElement {
   const nav = h('header.nav', h('div.wrap',
     h('a.nav-logo', { href: '/', 'aria-label': 'Hard Graft home' }, logoImg('116px', { alt: 'Hard Graft' })),
     h('nav', { 'aria-label': 'Main' }, h('ul.nav-links', links)),
-    h('div.nav-acts', barPlay, barActs),
+    h('div.nav-acts', barBuy, barActs),
     burger,
   ), strip);
 
@@ -191,8 +193,8 @@ function footer(): HTMLElement {
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
-        h('p.muted', 'Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
-      col('The game', [['The Game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+        h('p.muted', 'Coming to PC, PlayStation and Xbox. Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
+      col('The game', [['The Game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['The Original', '/original'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
@@ -216,6 +218,7 @@ function boot(): void {
 
   route('/', 'home', homePage);
   route('/game', 'game', gamePage);
+  route('/original', 'original', originalPage);
   route('/online', 'game', onlinePage);
   route('/town', 'town', townPage);
   route('/map', 'town', () => (queueMicrotask(() => go('/town', true)), townPage()));

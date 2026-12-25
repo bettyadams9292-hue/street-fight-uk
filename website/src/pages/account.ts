@@ -225,7 +225,7 @@ export function signUpPage(): Page {
     h('details.acct-more',
       h('summary', 'Got a promo or licence code?'), promo.wrap, licence.wrap),
     formErr, submit,
-    h('p.muted.acct-small', 'It’s free, and it covers the 2D game, the forum and anything you buy later. By signing up you agree to play fair and follow the community rules.'),
+    h('p.muted.acct-small', 'It’s free, and it covers the original game, the forum and anything you buy later. By signing up you agree to play fair and follow the community rules.'),
     h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: logInHref(dest === '/account' ? null : dest) }, 'Log in')));
 
   root.append(shell('Sign up', toPlay ? 'Pick a name. Brack’s through the next door.' : 'It’s free, and it takes less time than the walk to Weatherspoons.', 3, h('div.acct', form)));
@@ -257,7 +257,7 @@ export function logInPage(): Page {
   // The game's gate and the forum send everyone here, with an account or not.
   const newHere = wasMember() ? null : h('div.acct-new',
     h('h2', 'First time here?'),
-    h('p', isGame(dest) ? 'You need an account to play the 2D game. Both are free.' : 'You\u2019ll need an account for that. It\u2019s free.'),
+    h('p', isGame(dest) ? 'You need an account to play the original. Both are free.' : 'You\u2019ll need an account for that. It\u2019s free.'),
     h('a.btn.light', { href: signUpTo }, 'Sign up free'));
   const arrived = takeArrival();
   const email = field('li-email', 'Email', { type: 'email', required: true, autocomplete: 'email' });
@@ -288,7 +288,7 @@ export function logInPage(): Page {
     email.wrap, pw.wrap, formErr, extra, submit,
     h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: signUpTo }, 'Make a free account')));
   return {
-    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Show us your face, then.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
+    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Who is it?', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
     meta: { title: 'Log in', description: 'Log in to your Hard Graft account.' },
   };
 }
@@ -383,7 +383,7 @@ function purchasesCard(list: Purchase[]): HTMLElement {
       ? h('ul.acct-purchases', list.map((p) => h('li',
         h('b', p.title), ' ', h('span', `${p.price} \u00b7 ${p.status} \u00b7 ${fmtDate(p.day)}`),
         p.gave ? h('br') : null, p.gave ? h('small.muted', p.gave) : null)))
-      : h('p', 'You’ve not spent a penny. Fair enough.'),
+      : h('p', 'Nothing bought yet.'),
     list.length ? h('p.muted.acct-small', 'Your receipts come by email from Stripe, who take the payments.') : null,
     h('a', { href: '/store' }, 'Visit the Store'));
 }
@@ -426,18 +426,18 @@ export function accountPage(): Page {
 
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
-        h('h2', 'You own Hard Graft 3D and Online'),
-        h('p', ent.game_access ? `You’re in for early access on ${EARLY_ACCESS.short}, and the full game’s yours when it’s out ${RELEASE}. We’ll have your key ready in time. Until then, the 2D game’s free.` : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        h('h2', 'You own Hard Graft'),
+        h('p', ent.game_access ? `Early access opens ${EARLY_ACCESS.short}, with the full release in ${RELEASE}. Your key will be ready in time.` : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
         ent.game_access ? clock('.small') : null,
         h('p.muted', `Activated ${ent.activated_at ? fmtDate(ent.activated_at.slice(0, 10)) : ''}${ent.licence_hint ? ` \u00b7 licence ending ${ent.licence_hint}` : ''}`),
-        ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null)
+        ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the original') : null)
       : h('div.fm-card.acct-card',
-        h('h2', 'Play the 2D game free'),
+        h('h2', 'Play the original free'),
         h('p', ent.reserved
-          ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
-          : nudge ? 'Tanner Road’s waiting, and so is everybody on it. Your save stays in the browser you play in.'
-            : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D, early access opens on 15 October 2027. Buy it now and you’re in from the first day.'),
-        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get in early'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
+          ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the original is free to play.'
+          : nudge ? 'Mo will show you the basics, and then you’re on your own. Your save stays in the browser you play in.'
+            : 'Mo will show you the basics, and then you’re on your own. Early access to the full game opens on 15 October 2027.'),
+        h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the original') : null, nudge ? null : h('a.btn.small', { href: '/store' }, 'Get in early'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });
     const promoBtn = h('button.btn.small', { type: 'submit' }, 'Add code') as HTMLButtonElement;
