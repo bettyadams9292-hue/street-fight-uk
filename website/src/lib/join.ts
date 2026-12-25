@@ -1,5 +1,5 @@
 /**
- * What the site remembers so it can ask people to make an account without pestering them: whether this browser has
+ * What the site remembers so it can ask people to make an account, a different way each time: whether this browser has
  * ever had one, when the pop-up was last shown, and the username someone picked on the way to Sign up. All of it
  * stays in this browser (localStorage); nothing is sent anywhere.
  */
@@ -9,22 +9,22 @@ import { load, save } from './store.js';
 
 const MEMBER = 'member';
 const ASKED = 'joinAsked';
-const DAY = 86_400_000;
-/** Closed the pop-up? Leave them be this long, and ask this many times at most. */
-const ASK_AGAIN = 14 * DAY;
-const ASK_MAX = 3;
+/** Not a member yet? The pop-up is back this long after it was last shown, on this visit or the next (Leeko, 25 Dec 2026). */
+export const ASK_AGAIN = 30 * 60_000;
 
 /** This browser has signed up or logged in before: send them to Log in, and never show them the pop-up. */
 export const markMember = (): void => save(MEMBER, true);
 export const wasMember = (): boolean => !!currentUser() || load<boolean>(MEMBER, false);
 
 interface Asked { n: number; at: number }
+const asked = () => load<Asked>(ASKED, { n: 0, at: 0 });
 export function mayAsk(): boolean {
-  if (wasMember()) return false;
-  const a = load<Asked>(ASKED, { n: 0, at: 0 });
-  return a.n < ASK_MAX && Date.now() - a.at > ASK_AGAIN;
+  // A clock put back would otherwise keep it away for good.
+  return !wasMember() && Math.abs(Date.now() - asked().at) >= ASK_AGAIN;
 }
-export const markAsked = (): void => save(ASKED, { n: load<Asked>(ASKED, { n: 0, at: 0 }).n + 1, at: Date.now() });
+/** How many times this browser has been asked: which of the pop-up's messages is next. */
+export const timesAsked = (): number => asked().n;
+export const markAsked = (): void => save(ASKED, { n: asked().n + 1, at: Date.now() });
 
 /** A path on this site to go on to after signing up or logging in, or the fallback. Never another site. */
 export function safeNext(fallback: string): string {

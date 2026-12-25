@@ -538,7 +538,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "leeko",
       "name": "Leeko",
-      "bio": "Writes the music for Hard Graft, from the title theme to the songs on CaliLabs FM."
+      "bio": "If it’s playing in Brack, there’s a fair chance it’s his."
     },
     {
       "id": "decca",
@@ -555,7 +555,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "the-game",
       "title": "Music from the game",
-      "about": "The title theme, the streets and the song the game is named after.",
+      "about": "The title screen, the walk to the shop and the one it’s all named after.",
       "ids": [
         "hard_graft_pays_off",
         "backstreet_mood",
@@ -565,7 +565,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "grime",
       "title": "Grime only",
-      "about": "Every grime track in the catalogue.",
+      "about": "For walking faster than you need to.",
       "rule": {
         "genre": "Grime"
       }
@@ -573,7 +573,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "estate-stories",
       "title": "Estate stories",
-      "about": "Songs about the estate, the high street and getting home.",
+      "about": "Flats, the high street and the last bus home.",
       "ids": [
         "council_estate_royalty",
         "estate_politics",
@@ -586,7 +586,7 @@ export const CATALOGUE: CatalogueData = {
     {
       "id": "clean",
       "title": "Clean listening",
-      "about": "Everything without an explicit tag.",
+      "about": "Safe to play with your nan in the room.",
       "rule": {
         "clean": true
       }

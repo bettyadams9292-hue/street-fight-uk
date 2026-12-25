@@ -1,6 +1,6 @@
 /* The Community forum: a feed and a sidebar, threads as conversations, one composer everywhere.
  * The site's own palette, type and square edges; each board's group colour shows only as a small square. */
-.fm { padding: calc(var(--nav-h) + clamp(28px, 4vw, 52px)) 0 var(--sec); background: linear-gradient(180deg, #171717, var(--ink) 420px); }
+.fm { padding: calc(var(--nav-h) + clamp(28px, 4vw, 52px)) 0 var(--sec); background: linear-gradient(180deg, #171717, rgba(23,23,23,0) 420px); }
 .fm-head { padding-bottom: clamp(20px, 3vw, 32px); margin-bottom: clamp(20px, 3vw, 32px); border-bottom: 1px solid var(--rule); }
 .fm-head .crumbs { margin-bottom: 10px; }
 .fm-head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }

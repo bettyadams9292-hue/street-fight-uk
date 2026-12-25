@@ -327,6 +327,43 @@ if (!REPRO) {
     assert.equal((await history(pat))[0].status, 'Paid');
   });
 
+  await ok('a gift: the buyer gets a code only they can see, a friend uses it once, and it is wiped', async () => {
+    await db.sql(`update products set active = true, price_pence = 999 where id = 'game-gift'`);
+    const gus = await db.signUp('gus@example.test', 'gus_giver');
+    const fay = await db.signUp('fay@example.test', 'fay_friend');
+    const eve = await db.signUp('nosy@example.test', 'nosy_eve');
+    type G = { order_id: string; status: string; code: string | null };
+    const gifts = (id: string) => db.as<G>(user(id), 'select * from my_gifts()');
+    // Owning the game doesn't stop you buying it for someone, twice.
+    await pay(String((await buy(gus)).body.url).split('/').pop()!);
+    const a = await buy(gus, 'game-gift');
+    assert.equal(a.status, 200);
+    const { charge } = await pay(String(a.body.url).split('/').pop()!);
+    const b = await buy(gus, 'game-gift');
+    assert.notEqual(a.body.order, b.body.order);
+    const second = await pay(String(b.body.url).split('/').pop()!);
+    const got = await gifts(gus);
+    assert.deepEqual(got.map((g) => g.status), ['ready', 'ready']);
+    const code = got.find((g) => g.order_id === a.body.order)!.code!;
+    assert.match(code, /^HG(-[0-9A-Z]{4}){4}$/);
+    assert.deepEqual(await gifts(eve), []);
+    assert.ok(await db.fails(user(gus), 'select * from gift_codes'), 'the table itself is closed');
+    // The friend's, and only once.
+    assert.equal((await db.one<{ ok: boolean }>(user(fay), 'select redeem_licence($1)', [code])).ok, true);
+    assert.equal(await db.one(user(fay), 'select has_game_access()'), true);
+    assert.equal((await db.one<{ ok: boolean }>(user(eve), 'select redeem_licence($1)', [code])).ok, false);
+    const used = (await gifts(gus)).find((g) => g.order_id === a.body.order)!;
+    assert.deepEqual([used.status, used.code], ['used', null]);
+    // Refunded before it's used: the code stops working.
+    const left = (await gifts(gus)).find((g) => g.order_id === b.body.order)!.code!;
+    await send('charge.refunded', { ...second.charge, refunded: true });
+    assert.equal((await db.one<{ ok: boolean }>(user(eve), 'select redeem_licence($1)', [left])).ok, false);
+    assert.deepEqual((await gifts(gus)).map((g) => [g.status, g.code]).sort(), [['cancelled', null], ['used', null]]);
+    assert.equal(await db.one(user(gus), 'select has_game_access()'), true, 'their own game is untouched');
+    assert.ok(charge);
+    assert.equal((await history(gus)).length, 3);
+  });
+
   await ok('a cash pack: one order, credited once, one line', async () => {
     const cal = await db.signUp('cal@example.test', 'cal_cash');
     const a = await buy(cal, 'cash-10k');

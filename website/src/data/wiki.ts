@@ -60,14 +60,14 @@ export const CONTROLS: { title: string; rows: [string, string, string, string][]
 export const WIKI: WikiArticle[] = [
   {
     id: 'controls', title: 'Controls', icon: 'gamepad', group: 'Basics',
-    blurb: 'Every button on touch, keyboard and controller.',
-    lead: 'Hard Graft plays on a phone, a keyboard or a controller. Pick yours below to see its buttons.',
+    blurb: 'Which button does what. Read it before, not during.',
+    lead: 'Phone, keyboard or controller. Pick yours, and at least learn where BLOCK is.',
     sections: [],
   },
   {
     id: 'fighting', title: 'Fighting', icon: 'boxing_gloves', group: 'Fighting',
-    blurb: 'Blocking, parrying, combos, finishers and weapons.',
-    lead: 'Most fights are won by blocking more than you get hit, then hitting back the moment they miss.',
+    blurb: 'How to win one, and how to leave one.',
+    lead: 'Anyone can throw a punch. The ones who win are the ones who wait for the other lad to miss.',
     info: [['Finisher', 'Under 15% health and staggered'], ['Recharge', '25 seconds'], ['Weapons', '36, swung or thrown'], ['Running away', 'Not from bosses or the police']],
     sections: [
       { h: 'Timing, not mashing', p: ['Press the next button as each hit lands and your attacks flow into a combo. A press a moment early is remembered for you. Hammer the buttons, though, and your fighter flails: the combo drops and you’re left wide open for a second.'] },
@@ -78,12 +78,12 @@ export const WIKI: WikiArticle[] = [
     ],
   },
   {
-    id: 'arches', title: 'The Arches', icon: 'title_belt', group: 'Fighting',
-    blurb: 'The fight club under Kane’s Boxing, the ladder and the title belt.',
-    lead: 'An unlicensed fight club in the cellar under Kane’s Boxing on Canal Side Works. Beat Sully and he runs the card for you: one fight a night, for money, all the way up to the title.',
+    id: 'arches', title: 'The Scrap Yard', icon: 'title_belt', group: 'Fighting',
+    blurb: 'The cellar under Hard Knocks, six names on a card and a belt.',
+    lead: 'Beat Sully Kane and he’ll tell you what’s under his gym on Canal Side Works. There’s one fight a night down there. It isn’t licensed. It pays.',
     info: [['Fighters on the ladder', '6'], ['Purses', '£150 to £800'], ['Buy-in', '20% of the purse'], ['The champion', 'Iron Mick Doherty'], ['Title fight', '£3,000 and the belt']],
     sections: [
-      { h: 'How it works', list: [
+      { h: 'Getting on the card', list: [
         'Talk to Sully and take tonight’s fight. You pay a buy-in and win the purse if you put them down.',
         'It’s one on one in the pit: no weapons and no crew. Go down and the fight’s over, but never your game.',
         'One fight a night, win or lose. Win and you take their place on the card.',
@@ -99,8 +99,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'gear', title: 'Clothes and jewellery', icon: 'hoodie_red', group: 'Fighting',
-    blurb: 'Clothing tiers, outfit bonuses and what jewellery does for you.',
-    lead: 'What you wear isn’t just for show. Every piece of clothing has stats, better labels have more, and jewellery helps you learn faster.',
+    blurb: 'Why the lad in the good coat keeps winning.',
+    lead: 'People judge you on your clothes round here, and they’re right to. Every piece does something for you, a better label does more of it, and a bit of gold makes you a quicker learner.',
     info: [['Tiers', 'Basic, Branded, Designer, Luxury, Iconic'], ['Jewellery XP bonus', 'Up to 30%']],
     sections: [
       { h: 'Clothes', p: ['Each kind of clothing boosts one thing, and its tier sets how much. A Designer piece does three times what a Basic one does.'], list: [
@@ -118,8 +118,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'pockets', title: 'Pockets, bags and the hotbar', icon: 'backpack', group: 'Basics',
-    blurb: 'What you can carry, how to carry more, and your four quick slots.',
-    lead: 'You start with four pockets. A bag on your back carries a lot more.',
+    blurb: 'Four pockets, and what to do when they’re full.',
+    lead: 'You’ve got four pockets. It’s not many, once you’ve started picking things up.',
     info: [['Pockets', '4 slots'], ['Bum bag', '+8'], ['Rucksack', '+16'], ['Gym holdall', '+24'], ['Big rucksack', '+36']],
     sections: [
       { h: 'Bags', p: ['You wear one bag at a time and can see it on your fighter. JD Streets sells them. Buy a bigger one and it goes straight on, with the old one put away. A bag won’t come off while what’s inside wouldn’t fit in your pockets.'] },
@@ -129,8 +129,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'travel', title: 'Getting about', icon: 'signpost_multi', group: 'Around town',
-    blurb: 'Running, Duber cabs, your own car and the Brack Metro.',
-    lead: 'Pick a place on your phone’s Maps app and choose how to get there.',
+    blurb: 'On foot, in a cab, underground, or in something with a spoiler.',
+    lead: 'Pick somewhere on Maps. How you get there depends on what you’ve got: money, a motor or a decent pair of trainers.',
     info: [['On foot', 'Free'], ['Duber cab', '£3.60 plus £2.40 a mile'], ['Minimum fare', '£5'], ['Your own car', 'Free once you own one'], ['Metro trains', 'Every 90 seconds']],
     sections: [
       { h: 'On foot', p: ['Choose Run there and your fighter runs the real streets on their own, through doors and round corners. Press anything to take over. Just be careful: every street you cross on foot is a small chance of getting jumped, more so in rough areas.'] },
@@ -141,8 +141,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'money', title: 'Money', icon: 'cash_twenties', group: 'Getting on',
-    blurb: 'Cash, the tin at home, your bank, branches and cash machines.',
-    lead: 'Your money lives in three places, and it only moves between them the way it would in real life.',
+    blurb: 'Where to keep it so it’s still there tomorrow.',
+    lead: 'On you, in the bank or in the biscuit tin. Only one of those has never been robbed.',
     info: [['Cash on you', 'Spend it anywhere, but it can be stolen'], ['The tin at home', 'Completely safe'], ['Bank account', 'Your card, branches and cash machines'], ['Cash machines', 'Up to £500 at a time']],
     sections: [
       { h: 'Where it lives', list: [
@@ -156,8 +156,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'jobs', title: 'Jobs', icon: 'target_skull', group: 'Getting on',
-    blurb: 'Who gives out work, what the jobs are and how to earn their trust.',
-    lead: 'People round here have work for someone who can handle themselves. Walk up to a contact and press USE to see what they’ve got. You take one job at a time, and the Jobs app on your phone shows the job, the clock and the way there.',
+    blurb: 'Five people with work going, and what it takes to be asked twice.',
+    lead: 'There’s always somebody who needs something fetching, collecting or putting right. Walk up to a contact and press USE. It’s one job at a time, and the Jobs app keeps the clock on it.',
     info: [['Contacts', 'Terry Walsh, Bev Okafor, Kez, Nails and Dodgy Del'], ['Standing', 'Known, Trusted, Inner circle'], ['Best pay', 'Up to half as much again']],
     sections: [
       { h: 'The work', list: [
@@ -173,8 +173,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'work', title: 'Shifts and businesses', icon: 'briefcase', group: 'Getting on',
-    blurb: 'Honest work behind the bar, and running a business of your own.',
-    lead: 'Not every pound has to be won with your fists. Take a shift when you need cash, or buy into a business and let it earn while you’re out.',
+    blurb: 'Honest money. It does exist.',
+    lead: 'You can earn a living in Brack without hitting anybody. It’s slower, but your knuckles heal. Later on you can pay somebody else to stand behind the counter.',
     info: [['Bar work', '£9 an hour'], ['Van runs', '£12 an hour'], ['Door work', '£15 an hour'], ['Most shifts a day', '8 hours']],
     sections: [
       { h: 'Shifts', list: [
@@ -193,8 +193,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'home', title: 'Home and property', icon: 'house_terrace', group: 'Getting on',
-    blurb: 'Your house, furniture, the radio and buying property.',
-    lead: 'You start in a terrace on Tanner Road, with a kitchen, a home gym, a garage and a radio tuned to CaliLabs FM. Earn enough and the whole property ladder opens up.',
+    blurb: 'Your terrace, your sofa, and the mansions you walk past.',
+    lead: 'It’s a terrace on Tanner Road with a kitchen, a garage, a few weights and a radio stuck on CaliLabs FM. It’s a start. There are twenty others for sale, if you can find the money.',
     info: [['Properties to buy', '20'], ['Mansions', 'On Ashcombe Park'], ['Estate agent', 'Wrongmove']],
     sections: [
       { h: 'Making it yours', p: ['Buy furniture from the shops or the home computer, then move it, turn it, store it or sell it with CaliHome on your phone. Sleep in your bed to wake up the next morning, cook from what’s in the fridge, and train on the kit in your home gym.'] },
@@ -203,18 +203,18 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'looks', title: 'The barber and tattoos', icon: 'portrait_man', group: 'Around town',
-    blurb: 'NeXo Cutz on the High Street and Ink & Iron on Hollins Estate.',
-    lead: 'Change your look any time. Every haircut, beard, colour and tattoo is tried on you before you pay.',
+    blurb: 'A trim at Peaky Barbers, and something permanent at Ink & Iron.',
+    lead: 'You see it on you before you pay for it, which is more than most barbers offer.',
     info: [['Haircuts', '£10 to £45'], ['Beards', '£8 to £18'], ['Hair colour', '£30'], ['Tattoo designs', '11'], ['Tattoo spots', '6']],
     sections: [
-      { h: 'NeXo Cutz', p: ['Vinny’s chair is on the High Street. Pick a haircut, a beard and a colour and watch each one appear on you as you tap it. You only pay for what’s changing, so keeping something you’ve already got is free.'] },
+      { h: 'Peaky Barbers', p: ['Vinny’s chair is on the High Street. Pick a haircut, a beard and a colour and watch each one appear on you as you tap it. You only pay for what’s changing, so keeping something you’ve already got is free.'] },
       { h: 'Ink & Iron', p: ['Shaz’s studio is by the garages on Hollins Estate. Choose from eleven designs for six different spots, including full sleeves. Changed your mind? Old pieces can be lasered off or re-inked in a new colour. Your tattoos show wherever your clothes don’t cover them.'] },
     ],
   },
   {
     id: 'time', title: 'Time of day', icon: 'stopwatch', group: 'Around town',
-    blurb: 'The town’s clock, sleeping, waiting and opening hours.',
-    lead: 'Brack runs on its own clock, shown beside your money and on your phone. A new game starts at eight on a Monday morning.',
+    blurb: 'What’s open, what’s shut and who’s about at two in the morning.',
+    lead: 'It’s eight o’clock on Monday morning when you start, and the clock doesn’t stop because you have. It’s next to your money and on your phone.',
     info: [['Morning', '06:00 to 12:00'], ['Afternoon', '12:00 to 18:00'], ['Evening', '18:00 to 22:00'], ['Night', '22:00 to 06:00'], ['A whole day', 'About an hour of play']],
     sections: [
       { h: 'What moves the clock', list: [
@@ -232,8 +232,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'reputation', title: 'Reputation', icon: 'crown_red', group: 'Getting on',
-    blurb: 'How each district sees you, and what a good name gets you.',
-    lead: 'Every district makes up its own mind about you, based on what you do there.',
+    blurb: 'What they say about you when you’ve gone.',
+    lead: 'They talk. What you did on Hollins stays on Hollins, but everybody on Hollins knows about it.',
     info: [['From worst to best', 'Hated, Not welcome, Nobody, Known, Respected, A legend']],
     sections: [
       { h: 'Earning a name', p: ['Winning fights, beating bosses, finishing jobs, working shifts and helping people out all build your name. Robbing and hurting people knocks it down, and a bad name never fades on its own.'] },
@@ -247,8 +247,8 @@ export const WIKI: WikiArticle[] = [
   },
   {
     id: 'heat', title: 'Heat and the police', icon: 'police', group: 'Around town',
-    blurb: 'How much trouble you’re in, and what happens if you’re arrested.',
-    lead: 'Heat is how much trouble you’re in. Every part of town keeps its own: what the police, the people on the street and the local gang think of you. Check yours in the Heat app on your phone.',
+    blurb: 'How much trouble you’re in, and how to be in less.',
+    lead: 'The police, the people on the street and the local gang all keep their own score, district by district. The Heat app on your phone tells you how bad it is.',
     info: [['Levels', 'Cold, Simmering, Warm, Hot, Red hot'], ['Cools off', 'A little every time you move on'], ['Arrested', 'Pay bail or spend the night in the cells']],
     sections: [
       { h: 'The police', p: ['Crime makes it worse, especially with people watching. Once it’s Hot, losing any fight in that area means you’re arrested. The officers who come for you are always a step tougher than you, so there’s no beating them for good. Get it all the way to Red hot and it becomes a manhunt that only ends when they catch you.'] },

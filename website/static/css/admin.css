@@ -367,6 +367,21 @@ body:has(.cc-page) .footer { display: none; }
 .cc-preview .bad b { color: var(--cc-bad); font-size: 1.2rem; }
 .cc-preview > .cc-ico { color: var(--bone-3); }
 
+/* The Store's packs, to give away: one press picks. */
+.cc-packs { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.cc-packs legend { font-size: var(--t-xs); font-weight: 700; color: var(--bone-2); margin-bottom: 8px; padding: 0; }
+.cc-pack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 12px; text-align: center; border: 1px solid var(--cc-line-2); border-radius: var(--cc-r); cursor: pointer; }
+.cc-pack:hover { border-color: var(--bone-3); }
+.cc-pack input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cc-pack .bundle-art { width: 84px; height: 84px; margin: 0; }
+.cc-pack .bundle-art img { width: 100%; height: 100%; object-fit: contain; }
+.cc-pack b { font-size: var(--t-s); line-height: 1.2; }
+.cc-pack small { font-size: .76rem; line-height: 1.3; color: var(--bone-2); }
+.cc-pack small.dim { color: var(--bone-3); }
+.cc-pack:has(input:checked) { border-color: var(--bone-2); background: rgba(241, 237, 232, .08); box-shadow: inset 0 0 0 1px rgba(241, 237, 232, .18); }
+.cc-pack:has(input:focus-visible) { box-shadow: var(--cc-glow); }
+.cc-pack:has(input:disabled) { opacity: .45; }
+
 .cc-choice { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cc-choice legend { font-size: var(--t-xs); font-weight: 700; color: var(--bone-2); margin-bottom: 8px; padding: 0; }
 .cc-opt { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--cc-line-2); border-radius: var(--cc-r);

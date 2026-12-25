@@ -12,13 +12,19 @@ export const TAX_CODE = 'txcd_10201003';
 
 const TITLES = {
   'game-licence': 'Hard Graft: the full game',
-  'cash-10k': 'Hard Graft: Pocket money (in-game cash)',
-  'cash-50k': 'Hard Graft: A good week (in-game cash)',
+  'game-gift': 'Hard Graft: the full game, for a friend (a code to give them)',
+  'cash-10k': 'Hard Graft: Head start (\u00a310,000 in-game cash)',
+  'cash-25k': 'Hard Graft: Launderette money (\u00a325,000 in-game cash)',
+  'cash-50k': 'Hard Graft: Chippy money (\u00a355,000 in-game cash)',
+  'cash-100k': 'Hard Graft: High Street money (\u00a3115,000 in-game cash)',
+  'cash-250k': 'Hard Graft: Own the lot (\u00a3300,000 in-game cash)',
+  // Off sale since migration 14; kept for a checkout already open.
   'cash-150k': 'Hard Graft: Cash in hand (in-game cash)',
   'cash-500k': 'Hard Graft: The big earner (in-game cash)',
   'lives-1': 'Hard Graft: One more go (1 life)',
-  'lives-5': 'Hard Graft: Five lives',
-  'lives-12': 'Hard Graft: Twelve lives',
+  'lives-3': 'Hard Graft: Best of three (3 lives)',
+  'lives-5': 'Hard Graft: Boss fight (5 lives)',
+  'lives-12': 'Hard Graft: Big night out (12 lives)',
 };
 /** What the buyer sees on Stripe's page and their receipt. */
 export const productTitle = (id) => TITLES[id] ?? `Hard Graft: ${id}`;

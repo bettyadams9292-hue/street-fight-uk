@@ -1,4 +1,5 @@
 /** Boots the site: the shell (navigation, mobile menu, footer, radio player) and the routes. */
+import { skyline } from './lib/skyline.js';
 import { h, icon, toast } from './lib/dom.js';
 import { logoImg, streetBg } from './lib/img.js';
 import { go, onNavigate, route, startRouter } from './lib/router.js';
@@ -19,7 +20,7 @@ import { storePage, thanksPage } from './pages/store.js';
 import { townPage } from './pages/town.js';
 import { phonePage } from './pages/phone.js';
 import { wikiArticlePage, wikiPage } from './pages/wiki.js';
-import { inviteFirstTimers, siteBand } from './pages/join.js';
+import { inviteVisitors, siteBand } from './pages/join.js';
 import { announceBar, joinButton, playButton } from './pages/shared.js';
 import { player } from './radio/player.js';
 import { mountPlayer } from './radio/ui.js';
@@ -43,10 +44,10 @@ const MENU_NOTES: Record<string, string> = {
 
 /** The bar's Features menu: everything about the game itself, under one button. */
 const FEATURES: [string, string, string, string][] = [
-  ['game', 'The Game', '/game', 'What Hard Graft is and how it plays'],
-  ['town', 'The Town', '/town', 'The map of Brack, district by district'],
-  ['phone', 'The CaliPhone', '/phone', 'Your phone and every app on it'],
-  ['wiki', 'GraftWiki', '/wiki', 'How to play, from the first punch'],
+  ['game', 'The Game', '/game', 'What you’re in for'],
+  ['town', 'The Town', '/town', 'Brack, and who runs which bit'],
+  ['phone', 'The CaliPhone', '/phone', 'Mo’s texted. Have a look'],
+  ['wiki', 'GraftWiki', '/wiki', 'How to get by round here'],
 ];
 const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
 
@@ -166,6 +167,7 @@ function shell(): HTMLElement {
   onNavigate((_, current) => {
     document.body.classList.toggle('on-home', current === 'home');
     document.body.classList.toggle('in-sp', current === 'music');
+    document.body.classList.toggle('no-sky', current === 'music' || current === 'cartoons' || current === 'admin');
     document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => {
       if (a.dataset.nav === current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
@@ -184,8 +186,8 @@ function footer(): HTMLElement {
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
-        h('p.muted', 'A street-fighting game set in a British town, made by Cali Labs.')),
-      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+        h('p.muted', 'Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
+      col('The game', [['The Game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),
@@ -199,6 +201,7 @@ function footer(): HTMLElement {
 function boot(): void {
   const app = document.getElementById('app')!;
   const view = document.getElementById('view')!;
+  document.body.prepend(skyline());
   app.prepend(shell());
   app.append(siteBand(), footer());
   const playerHost = h('div');
@@ -255,7 +258,7 @@ function boot(): void {
   if (arrival?.kind === 'recovery' && location.pathname !== '/reset') history.replaceState(null, '', '/reset');
   else if (arrival?.kind === 'verified' && location.pathname !== '/account') history.replaceState(null, '', '/account');
   countTraffic();
-  inviteFirstTimers();
+  inviteVisitors();
   startRouter(view, notFoundPage);
 }
 

@@ -73,34 +73,34 @@ export interface Category {
 
 export const GROUPS: { name: string; categories: Category[] }[] = [
   { name: 'General', categories: [
-    { id: 'general', name: 'General Discussion', about: 'Anything Hard Graft that doesn\u2019t fit anywhere else.', group: 'General' },
-    { id: 'introductions', name: 'Introductions', about: 'New here? Say who you are and what you play.', group: 'General' },
-    { id: 'chat', name: 'Community Chat', about: 'Off-topic, music, football, whatever.', group: 'General' },
+    { id: 'general', name: 'General Discussion', about: 'If it doesn’t belong on another board, it belongs here.', group: 'General' },
+    { id: 'introductions', name: 'Introductions', about: 'New round here? Say hello before somebody asks.', group: 'General' },
+    { id: 'chat', name: 'Community Chat', about: 'Football, music, what you had for tea.', group: 'General' },
     ...(FORUM_LIVE ? [{ id: 'owners', name: 'Owners\u2019 Lounge', about: 'For players who own the game.', group: 'General', ownersOnly: true }] : []),
   ] },
   { name: 'Game Discussion', categories: [
-    { id: 'gameplay', name: 'Gameplay Discussion', about: 'Fights, styles, bosses and the way you play.', group: 'Game Discussion' },
-    { id: 'tips', name: 'Tips & Tricks', about: 'Share what works. Strings, money, getting about.', group: 'Game Discussion' },
-    { id: 'progression', name: 'Characters & Progression', about: 'Builds, levels, kit, buffs and drip.', group: 'Game Discussion' },
-    { id: 'locations', name: 'Locations & Exploration', about: 'Side streets, stashes, the Metro, the towns out east.', group: 'Game Discussion' },
+    { id: 'gameplay', name: 'Gameplay Discussion', about: 'Who’s giving you trouble, and what you did about it.', group: 'Game Discussion' },
+    { id: 'tips', name: 'Tips & Tricks', about: 'You found something out the hard way. Save somebody else the bother.', group: 'Game Discussion' },
+    { id: 'progression', name: 'Characters & Progression', about: 'Your build, your kit, your drip.', group: 'Game Discussion' },
+    { id: 'locations', name: 'Locations & Exploration', about: 'Where you’ve been, and what was hidden there.', group: 'Game Discussion' },
   ] },
   { name: 'Feedback', categories: [
-    { id: 'suggestions', name: 'Suggestions & Ideas', about: 'What should be in the game?', group: 'Feedback' },
+    { id: 'suggestions', name: 'Suggestions & Ideas', about: 'What’s missing?', group: 'Feedback' },
     { id: 'features', name: 'Feature Requests', about: 'One feature per thread, please.', group: 'Feedback' },
     { id: 'bugs', name: 'Bug Reports', about: 'What happened, what you expected, your device and browser.', group: 'Feedback' },
-    { id: 'improvements', name: 'Improvements', about: 'Things that are there but could be better.', group: 'Feedback' },
+    { id: 'improvements', name: 'Improvements', about: 'It’s in, but it’s not right yet.', group: 'Feedback' },
   ] },
   { name: 'Hard Graft Online', categories: [
-    { id: 'multiplayer', name: 'Multiplayer Discussion', about: 'What online should be. It isn\u2019t live yet.', group: 'Hard Graft Online' },
+    { id: 'multiplayer', name: 'Multiplayer Discussion', about: 'How online should work. It isn’t live yet.', group: 'Hard Graft Online' },
     { id: 'server-news', name: 'Server News', about: 'Server status and maintenance, once there are servers.', group: 'Hard Graft Online', staffOnly: true },
-    { id: 'battles', name: 'Player Battles', about: 'Call-outs and results, ready for launch.', group: 'Hard Graft Online' },
-    { id: 'crews', name: 'Crews & Rivalries', about: 'Start a crew. Recruit. Name your rivals.', group: 'Hard Graft Online' },
+    { id: 'battles', name: 'Player Battles', about: 'Call somebody out now. Settle it when we launch.', group: 'Hard Graft Online' },
+    { id: 'crews', name: 'Crews & Rivalries', about: 'Who’s with you, and who isn’t.', group: 'Hard Graft Online' },
   ] },
   { name: 'Announcements', categories: [
-    { id: 'announcements', name: 'Official Announcements', about: 'News from the Hard Graft team.', group: 'Announcements', staffOnly: true },
-    { id: 'dev-updates', name: 'Development Updates', about: 'What\u2019s been built, as it lands.', group: 'Announcements', staffOnly: true },
+    { id: 'announcements', name: 'Official Announcements', about: 'When it’s official, it’s here.', group: 'Announcements', staffOnly: true },
+    { id: 'dev-updates', name: 'Development Updates', about: 'What we’ve built, as we build it.', group: 'Announcements', staffOnly: true },
     { id: 'patch-notes', name: 'Patch Notes', about: 'What changed in each update.', group: 'Announcements', staffOnly: true },
-    { id: 'events', name: 'Events', about: 'Community nights and competitions.', group: 'Announcements', staffOnly: true },
+    { id: 'events', name: 'Events', about: 'Nights worth staying in for.', group: 'Announcements', staffOnly: true },
   ] },
 ];
 
@@ -184,7 +184,7 @@ export function seed(live = false): Thread[] {
     id: 'welcome', category: 'general', title: 'Read this first: how the Community works', author: TEAM,
     created: at('2026-12-19'), lastActive: at('2026-12-19'), pinned: true, locked: true, views: 0,
     posts: [{ id: 'welcome-1', author: TEAM, created: at('2026-12-19'), reactions: empty(), body:
-      'Welcome to the Hard Graft Community.\n\nThe rules are short. Talk about the game and each other\u2019s ideas, not each other. No hate, no threats, no doxxing, no spam. Keep spoilers out of thread titles. Bug reports go in Bug Reports with your device and browser.\n\n' + (live ? LIVE_RULES : PREVIEW_RULES) }],
+      'Alright. Come in, sit down.\n\nThere aren’t many rules. Have a go at the game and at people’s ideas, not at the people. No hate, no threats, no doxxing, no spam. Keep spoilers out of thread titles. Bug reports go in Bug Reports with your device and browser.\n\n' + (live ? LIVE_RULES : PREVIEW_RULES) }],
   };
   const fromNews = ARTICLES.filter((a) => a.slug !== 'the-website-is-here').map<Thread>((a) => ({
     id: 'news-' + a.slug,

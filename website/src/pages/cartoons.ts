@@ -40,14 +40,14 @@ function seeded(list: Episode[]): Episode[] {
 const SONGS: Episode[] = cat.playable().map((t) => ({
   id: `song:${t.id}`, n: 0, title: t.title, about: t.artist, youtube: null, minutes: Math.max(1, t.duration / 60), out: true, kind: 'song', track: t.id,
 }));
-const OFF_AIR: Episode = { id: 'off-air', n: 0, title: 'Off air', about: 'Nothing on this channel yet. Back soon.', youtube: null, minutes: 60, out: false, kind: 'offair' };
+const OFF_AIR: Episode = { id: 'off-air', n: 0, title: 'Off air', about: 'Nothing on here yet. Try the next one.', youtube: null, minutes: 60, out: false, kind: 'offair' };
 
 const CHANNELS: Channel[] = [
   { num: 1, logo: 1, name: 'DopeTV', about: 'Series 1 in order, round the clock.', list: SERIES_1, shift: 0 },
-  { num: 2, logo: 2, name: 'DopeTV Cartoons', about: 'Series 1 all over the place, and the specials when they land.', list: seeded(SERIES_1), shift: 0 },
+  { num: 2, logo: 2, name: 'DopeTV Cartoons', about: 'Series 1 in no sensible order.', list: seeded(SERIES_1), shift: 0 },
   { num: 3, logo: 3, name: 'DopeTV Music', about: 'Every song on Spliffify, back to back.', list: SONGS, shift: 0 },
   { num: 4, logo: 4, name: 'DopeTV Crime 24/7', about: 'Court cases, abductions and dodgy elections.', list: byNumber(5, 3, 7), shift: 0 },
-  { num: 5, logo: 5, name: 'DopeTV Sport', about: 'Off air for now.', list: [], shift: 0 },
+  { num: 5, logo: 5, name: 'DopeTV Sport', about: 'Rained off.', list: [], shift: 0 },
   { num: 6, logo: 6, name: 'DopeTV Movie Channel', about: 'Series 1 as one film: the finale first, then the lot.', list: [...SERIES_1].reverse(), shift: 30 },
   { num: 7, logo: 7, name: 'DopeTV Gaming', about: 'The gaming episodes: Di Fish, Di Girlfriend, Di Granny.', list: byNumber(1, 2, 4), shift: 0 },
   { num: 8, logo: 8, name: 'DopeTV Reality', about: 'Tests, airports, holidays and buying Scotland.', list: byNumber(6, 8, 9, 10), shift: 0 },
@@ -157,7 +157,7 @@ export function cartoonsPage(): Page {
 
   function renderCaption(): void {
     if (!tuned) {
-      caption.replaceChildren(h('b', 'Pick a channel'), h('span', 'Tap a channel or a programme in the guide to watch.'));
+      caption.replaceChildren(h('b', 'Pick a channel'), h('span', 'There’s eight of them. One’s bound to have something on.'));
       return;
     }
     const { ch, ep } = tuned;
@@ -250,7 +250,7 @@ export function cartoonsPage(): Page {
     body.replaceChildren(
       h('section', h('h2.g-sub', 'Series 1'), h('ol.g-boxes', SERIES_1.map(tile))),
       h('section', h('h2.g-sub', 'Coming up'), h('ol.g-boxes', SPECIALS.map(tile))),
-      h('div.g-info', h('b', 'Box Sets'), h('span', 'Every episode, from the start. Pick one to watch it on the telly.')));
+      h('div.g-info', h('b', 'Box Sets'), h('span', 'All of them, from the start. There goes your evening.')));
   }
 
   function setView(v: typeof view): void {
@@ -282,7 +282,7 @@ export function cartoonsPage(): Page {
   const el = h('div.cartoons',
     h('div.cartoons-sky', { 'aria-hidden': 'true' }),
     h('div.wrap.cartoons-wrap',
-      h('div.cartoons-intro', h('h1.h-sec', 'Cartoons'), h('p', 'Our own cartoon series, set in the world of Hard Graft. All ten episodes of Series 1 are out now. Flick through the channels, or start from episode one in Box Sets.')),
+      h('div.cartoons-intro', h('h1.h-sec', 'Cartoons'), h('p', 'One man downloads one game. Ten episodes later his grandpa owns Scotland. Flick about until you land on something, or do it in order with Box Sets.')),
       h('div.cartoons-grid', tv, guide)));
 
   renderCaption();
@@ -331,7 +331,7 @@ export function cartoonsPage(): Page {
 
   return {
     el,
-    meta: { title: 'Cartoons', description: 'Watch Hard Graft\u2019s own cartoon series. Series 1 is out now: Di Fish, Di Alien, Di Granny and more.' },
+    meta: { title: 'Cartoons', description: 'A talking fish, a pigeon in court and an airline with £2.99 tickets. Series 1 of our cartoons is out now on DopeTV.' },
     dispose: () => {
       document.removeEventListener('keydown', onKey);
       timers.forEach(clearInterval);

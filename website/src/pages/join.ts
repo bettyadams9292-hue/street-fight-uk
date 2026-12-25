@@ -7,7 +7,7 @@ import { PLAY_URL } from '../config.js';
 import { authChanged, currentUser, rpc } from '../lib/auth.js';
 import { h, icon } from '../lib/dom.js';
 import { fighterImg, logoImg, streetImg } from '../lib/img.js';
-import { logInHref, markAsked, mayAsk, pickName, signUpHref } from '../lib/join.js';
+import { logInHref, markAsked, mayAsk, timesAsked, pickName, signUpHref } from '../lib/join.js';
 import { go, onNavigate } from '../lib/router.js';
 import { nameProblem, USERNAME_MSG } from '../lib/username.js';
 
@@ -16,15 +16,15 @@ interface Pitch { title: string; line: string; play?: boolean }
 
 /** What an account gets you, said for the page you're on (by its section in the menu). */
 const PITCH: Record<string, Pitch> = {
-  home: { title: 'Get yourself an account', line: 'It\u2019s free. It lets you play the whole 2D game in your browser, post on the forum and have your say on the 3D one.', play: true },
-  game: { title: 'Come and play it', line: 'The 2D game is free with an account, and the account\u2019s free too. It runs in your browser, on your phone or your computer.', play: true },
-  town: { title: 'Go and see it', line: 'All twenty districts are in the 2D game, and it\u2019s free. Make an account and you can start walking.', play: true },
-  phone: { title: 'Get your own CaliPhone', line: 'Every fighter carries one. Make a free account, start the 2D game and it\u2019s in your pocket.', play: true },
-  wiki: { title: 'Now try it yourself', line: 'You\u2019ve read how it\u2019s done. The 2D game is free with an account, and Mo will go over the basics with you.', play: true },
-  cartoons: { title: 'Tell us what you thought', line: 'Make a free account to talk about the episodes on the forum. It gets you into the 2D game as well.' },
-  community: { title: 'Say something', line: 'Anyone can read the forum. To post, reply and react you need an account, and it\u2019s free.' },
-  news: { title: 'Have your say', line: 'Make a free account to send us suggestions, reply on the forum and play the 2D game while we build the next one.' },
-  store: { title: 'Try it before you buy', line: 'Make a free account and play the 2D game first. Anything you buy later goes on the same account.', play: true },
+  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, and so is the whole 2D game.', play: true },
+  game: { title: 'Come and play it', line: 'You’ve heard what it’s like. The 2D game and the account are both free, and it runs right here in your browser.', play: true },
+  town: { title: 'Go and see it', line: 'It looks quiet from up here. Make a free account and find out what it’s like at street level.', play: true },
+  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free and so’s the 2D game.', play: true },
+  wiki: { title: 'That’s the theory', line: 'Mo’s got a different way of teaching it. Make a free account and go and see him.', play: true },
+  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum. It gets you into the 2D game as well.' },
+  community: { title: 'Say something', line: 'You can read all of it for nothing. You can answer back for nothing as well, once you’ve got an account.' },
+  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account, tell us what you’d change, and play the 2D game while we’re changing it.' },
+  store: { title: 'Try it before you buy', line: 'Play the 2D game first. It’s free, and if you decide you want more, it all goes on the same account.', play: true },
 };
 
 export function joinBand(section: string): HTMLElement {
@@ -68,28 +68,42 @@ function engaged(): boolean {
   return !!document.activeElement?.matches('input, textarea, select, iframe, [contenteditable]');
 }
 
-export function inviteFirstTimers(): void {
-  if (!mayAsk()) return;
+/** Asks anyone who isn't a member: once they've had a look round, then again every half hour (lib/join.ts ASK_AGAIN). */
+export function inviteVisitors(): void {
   let seen = 0;
   let quiet = true;
   onNavigate((_, section) => (quiet = section === 'account' || section === 'admin'));
-  const timer = setInterval(() => {
+  setInterval(() => {
     if (!document.hidden) seen += 500;
     if (seen < LOOKED_MIN_MS || (seen < LOOKED_MS && scrollY < innerHeight * LOOKED_SCREENS)) return;
     if (quiet || engaged()) return;
-    clearInterval(timer);
-    // Another tab may have asked, or logged in, since.
+    // Read fresh each time: another tab may have asked, or logged in, since.
     if (mayAsk()) openInvite();
   }, 500);
 }
 
 const GETS: [string, string][] = [
-  ['fist', 'Play the whole 2D game in your browser'],
-  ['chat', 'Post and reply on the forum'],
-  ['edit', 'Tell us what you want in the 3D game'],
+  ['fist', 'The whole 2D game, in your browser'],
+  ['chat', 'A say on the forum'],
+  ['edit', 'Your oar in on the 3D game'],
 ];
 
+/** The pop-up's messages. The first is for a first visit; after that the rest take turns, in order. Two short lines at most: it has to fit a phone held sideways. */
+export const INVITES: { title: string; line: string; fighter: number; street: number }[] = [
+  { title: 'First time in Brack?', line: 'You\u2019ll want a name. People round here like to know who they\u2019re talking to. It\u2019s free, and it gets you:', fighter: 2, street: 1 },
+  { title: 'Hey, you!', line: 'Why aren\u2019t you a member yet? It\u2019s free, it takes a minute, and look what you\u2019re missing:', fighter: 1, street: 2 },
+  { title: 'Mo\u2019s asking', line: 'He wants to know if you\u2019re coming or not. He\u2019s not good at waiting. Free account, and you get:', fighter: 3, street: 3 },
+  { title: 'Still just looking?', line: 'The lads by the garages have noticed. Get yourself a name before they give you one.', fighter: 4, street: 1 },
+  { title: 'What do we call you?', line: 'At the moment it\u2019s \u201cthat one by the door\u201d. Pick something better. It won\u2019t cost you anything.', fighter: 5, street: 4 },
+  { title: 'You again?', line: 'Back for another look, and still no account. Go on. It\u2019s free, and it gets you:', fighter: 1, street: 3 },
+  { title: 'The kettle\u2019s on', line: 'It\u2019s Monday morning on Tanner Road and there\u2019s a cup out for you. All we need is a name.', fighter: 2, street: 1 },
+  { title: 'Got a minute?', line: 'That\u2019s all it takes. Pick a name, and all of this is yours for nothing:', fighter: 3, street: 2 },
+  { title: 'What\u2019s stopping you?', line: 'It\u2019s not the money, because it\u2019s free. It\u2019s not the download, because there isn\u2019t one.', fighter: 4, street: 4 },
+];
+const inviteFor = (times: number) => INVITES[times === 0 ? 0 : 1 + ((times - 1) % (INVITES.length - 1))];
+
 export function openInvite(): void {
+  const msg = inviteFor(timesAsked());
   markAsked();
   const err = h('p.err', { id: 'jn-err', role: 'alert' });
   const input = h('input', { id: 'jn-name', name: 'username', maxlength: '20', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'jn-err' }) as HTMLInputElement;
@@ -122,8 +136,8 @@ export function openInvite(): void {
     }
     leave(signUpHref(PLAY_URL));
   } } },
-    h('h2', { id: 'jn-title', tabindex: '-1', autofocus: true }, 'First time in Brack?'),
-    h('p.invite-lede', 'Make a Hard Graft account. It\u2019s free, and it lets you:'),
+    h('h2', { id: 'jn-title', tabindex: '-1', autofocus: true }, msg.title),
+    h('p.invite-lede', msg.line),
     h('ul.invite-gets', GETS.map(([ic, text]) => h('li', icon(ic, 20), text))),
     h('div.field', h('label', { for: 'jn-name' }, 'Pick a username'), input, err),
     submit,
@@ -133,8 +147,8 @@ export function openInvite(): void {
 
   dlg.append(
     h('div.invite-art', { 'aria-hidden': 'true' },
-      streetImg(1, '', '(max-width: 760px) 100vw, 420px', { loading: 'eager' }),
-      fighterImg(2, '260px', { class: 'invite-fig', loading: 'eager' }),
+      streetImg(msg.street, '', '(max-width: 760px) 100vw, 420px', { loading: 'eager' }),
+      fighterImg(msg.fighter, '260px', { class: 'invite-fig', loading: 'eager' }),
       logoImg('200px', { alt: '', class: 'invite-logo' })),
     form,
     h('button.icon-btn.invite-x', { type: 'button', 'aria-label': 'Close', on: { click: () => dlg.close() } }, icon('close', 24)));

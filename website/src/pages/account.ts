@@ -15,6 +15,7 @@ import { logInHref, markMember, pickedName, safeNext, signUpHref, wasMember } fr
 import { go, type Page } from '../lib/router.js';
 import { load, save } from '../lib/store.js';
 import { nameProblem, USERNAME_MSG } from '../lib/username.js';
+import { giftsCard, myGifts, type Gift } from './gifts.js';
 import { pageHead } from './shared.js';
 
 const PENDING_PROMO = 'pendingPromo';
@@ -192,7 +193,7 @@ export function signUpPage(): Page {
         }
       }
       if (res.signedIn) {
-        toast(`Welcome to Hard Graft, ${name}.`);
+        toast(`You’re in, ${name}. Mind how you go.`);
         if (licenceNote) toast(licenceNote);
         onward(dest);
         return;
@@ -221,11 +222,11 @@ export function signUpPage(): Page {
     h('details.acct-more',
       h('summary', 'Got a promo or licence code?'), promo.wrap, licence.wrap),
     formErr, submit,
-    h('p.muted.acct-small', 'An account is free. It lets you play the 2D game, post on the forum, send us suggestions and keep a profile. By signing up you agree to play fair and follow the community rules.'),
+    h('p.muted.acct-small', 'It’s free, and it covers the 2D game, the forum and anything you buy later. By signing up you agree to play fair and follow the community rules.'),
     h('p.acct-links', h('span.muted', 'Already have an account?'), h('a', { href: logInHref(dest === '/account' ? null : dest) }, 'Log in')));
 
-  root.append(shell('Sign up', toPlay ? 'Make a free account and the 2D game is yours to play.' : 'It\u2019s free. One account for the 2D game, the forum and anything you buy later.', 3, h('div.acct', form)));
-  return { el: root, meta: { title: 'Sign up', description: 'Make a free Hard Graft account: join the community, and activate the game when you own it.' } };
+  root.append(shell('Sign up', toPlay ? 'Pick a name. Brack’s through the next door.' : 'It’s free, and it takes less time than the walk to Weatherspoons.', 3, h('div.acct', form)));
+  return { el: root, meta: { title: 'Sign up', description: 'Get a free Hard Graft account and you can be on Tanner Road in a couple of minutes.' } };
 }
 
 
@@ -284,7 +285,7 @@ export function logInPage(): Page {
     email.wrap, pw.wrap, formErr, extra, submit,
     h('p.acct-links', h('a', { href: '/forgot' }, 'Forgotten your password?'), h('a', { href: signUpTo }, 'Make a free account')));
   return {
-    el: shell('Log in', wasMember() ? 'Welcome back.' : 'Log in to your Hard Graft account.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
+    el: shell('Log in', wasMember() ? 'Back again. Good.' : 'Show us your face, then.', 2, h('div.acct', arrived?.kind === 'error' ? note(arrived.message ?? '') : null, dest === '/account' ? null : newHere, form)),
     meta: { title: 'Log in', description: 'Log in to your Hard Graft account.' },
   };
 }
@@ -379,7 +380,7 @@ function purchasesCard(list: Purchase[]): HTMLElement {
       ? h('ul.acct-purchases', list.map((p) => h('li',
         h('b', p.title), ' ', h('span', `${p.price} \u00b7 ${p.status} \u00b7 ${fmtDate(p.day)}`),
         p.gave ? h('br') : null, p.gave ? h('small.muted', p.gave) : null)))
-      : h('p', 'Nothing yet.'),
+      : h('p', 'You’ve not spent a penny. Fair enough.'),
     list.length ? h('p.muted.acct-small', 'Your receipts come by email from Stripe, who take the payments.') : null,
     h('a', { href: '/store' }, 'Visit the Store'));
 }
@@ -397,12 +398,14 @@ export function accountPage(): Page {
     root.replaceChildren(shell('Your account', me.username || 'Your account', 1, h('div.acct', note('Loading your account\u2026'))));
     let ent: Entitlement, profile: { username: string; created_at: string; status: string } | undefined, wallet: { cash: number; lives: number } | undefined;
     let orders: OrderRow[] = [];
+    let gifts: Gift[] = [];
     try {
-      [ent, [profile], [wallet], orders] = await Promise.all([
+      [ent, [profile], [wallet], orders, gifts] = await Promise.all([
         rpc<Entitlement>('my_entitlement'),
         select<{ username: string; created_at: string; status: string }>('profiles', `select=username,created_at,status&id=eq.${me.id}`),
         select<{ cash: number; lives: number }>('wallets', `select=cash,lives&user_id=eq.${me.id}`),
         select<OrderRow>('orders', PURCHASE_QUERY),
+        myGifts(),
       ]);
     } catch (err) {
       root.replaceChildren(shell('Your account', '', 1, h('div.acct', note(explain(err)), h('div.controls-row', { style: { marginTop: '20px' } }, logOutButton()))));
@@ -417,14 +420,14 @@ export function accountPage(): Page {
     const game = ent.owns_game
       ? h('div.fm-card.acct-card',
         h('h2', 'You own Hard Graft 3D and Online'),
-        h('p', ent.game_access ? 'Your licence is on this account, on every device you log in on. The 3D game and online play will be ready on it the day they launch. Until then, play the 2D game on it free.' : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
+        h('p', ent.game_access ? 'Your licence is on this account, on every device you log in on. You’ll be there the day the doors open. Until then, the 2D game’s free.' : 'Your licence is on this account, but the account is restricted, so it\u2019s locked for now.'),
         h('p.muted', `Activated ${ent.activated_at ? fmtDate(ent.activated_at.slice(0, 10)) : ''}${ent.licence_hint ? ` \u00b7 licence ending ${ent.licence_hint}` : ''}`),
         ent.game_access && PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null)
       : h('div.fm-card.acct-card',
         h('h2', 'Play the 2D game free'),
         h('p', ent.reserved
           ? 'Your licence code is saved and becomes yours when your email is verified. In the meantime the 2D game is free to play.'
-          : 'This account can play the 2D game, free. A licence puts the 3D game and online play on this account, ready for the day they launch.'),
+          : 'Tanner Road’s waiting, and so is everybody on it. If you want the same streets in 3D with real people on them, get 3D and Online now and it’ll be on this account the day it lands.'),
         h('div.controls-row', PLAY_URL ? h('a.btn.red.small', { href: PLAY_URL }, 'Play the 2D game') : null, h('a.btn.small', { href: '/store' }, 'Get 3D and Online'), h('a.btn.small', { href: '/activate' }, 'Activate a licence')));
 
     const promoField = field('ac-promo', 'Promo code', { autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24' });
@@ -461,6 +464,7 @@ export function accountPage(): Page {
           : null,
         h('div.acct-grid',
           game,
+          giftsCard(gifts),
           h('div.fm-card.acct-card',
             h('h2', 'Your details'),
             h('p', h('b', 'Username: '), name),
@@ -475,7 +479,7 @@ export function accountPage(): Page {
           purchasesCard(purchases(orders, ent.licence_hint))))));
   };
   void render();
-  return { el: root, meta: { title: 'Your account', description: 'Your Hard Graft account: your game licence, your details, cash, lives and purchases.' } };
+  return { el: root, meta: { title: 'Your account', description: 'Your Hard Graft account: licence, cash, lives and what you’ve bought.' } };
 }
 
 function logOutButton(): HTMLElement {
@@ -515,7 +519,7 @@ export function activatePage(): Page {
       return;
     }
     const code = field('act-code', 'Licence code', { required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '32', placeholder: 'HG-XXXX-XXXX-XXXX-XXXX' },
-      'Letters and numbers from your purchase email or card. Dashes and spaces don\u2019t matter.');
+      'The code from whoever bought you the game, or from your card. Dashes and spaces don\u2019t matter.');
     const submit = h('button.btn.red.wide', { type: 'submit' }, 'Activate') as HTMLButtonElement;
     const form = h('form.acct-form', { novalidate: true, on: { submit: async (e: Event) => {
       e.preventDefault();
@@ -526,7 +530,7 @@ export function activatePage(): Page {
       try {
         const r = await rpc<{ ok: boolean; error?: string }>('redeem_licence', { code: v });
         if (r.ok) {
-          toast('Licence activated. You own Hard Graft.');
+          toast('That’s you in. Hard Graft’s yours.');
           void render();
         } else setError(code, LICENCE_MSG[r.error ?? ''] ?? LICENCE_MSG.unavailable);
       } catch (err) {

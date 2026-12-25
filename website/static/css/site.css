@@ -250,14 +250,37 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 800; line-
 
 /* ------------------------------------------------------------- the town: stacked panels (signature) */
 .town { position: relative; }
-.town-panel { position: relative; height: min(86svh, 860px); min-height: 460px; overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
+.town-track { position: relative; display: flex; gap: clamp(10px, 1.2vw, 18px); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 var(--gut); scroll-padding: 0 var(--gut); }
+.town-track::-webkit-scrollbar { display: none; }
+.town-track:focus-visible { outline-offset: -4px; }
+.town-panel { flex: 0 0 90%; margin: 0; scroll-snap-align: start; position: relative; height: clamp(270px, 66svh, 640px); overflow: hidden; display: flex; align-items: flex-end; isolation: isolate; background: var(--ink); }
+.town-panel:not(.on) { cursor: pointer; }
 .town-panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.town-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(16,16,16,.92) 0%, rgba(16,16,16,.35) 40%, rgba(16,16,16,0) 70%), linear-gradient(180deg, rgba(16,16,16,.55), rgba(16,16,16,0) 22%); }
-.town-cap { padding-bottom: clamp(40px, 9vh, 110px); }
-.town-cap h3 { font-size: clamp(var(--t-4xl), 9vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; max-width: 12ch; }
-.town-cap p { margin: 16px 0 0; font-size: var(--t-l); color: var(--bone); max-width: 40ch; }
-.town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); background: var(--ink); }
-@media (max-width: 640px) { .town-panel img { object-position: 28% 50%; } }
+.town-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(16,16,16,.92) 0%, rgba(16,16,16,.35) 45%, rgba(16,16,16,0) 75%); }
+.town-cap { padding: clamp(20px, 3.4vw, 48px); }
+.town-cap h3 { font-size: clamp(var(--t-3xl), 7vw, var(--t-5xl)); font-weight: 900; text-transform: uppercase; max-width: 14ch; }
+.town-cap p { margin: 14px 0 0; font-size: var(--t-l); color: var(--bone); max-width: 40ch; }
+.town-nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 10px; }
+.town-tabs { position: relative; display: flex; gap: clamp(18px, 2.4vw, 34px); overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.town-tabs::-webkit-scrollbar { display: none; }
+.town-tab { flex: none; min-height: var(--tap); padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--bone-2); font: inherit; font-weight: 600; font-size: var(--t-s); cursor: pointer; }
+.town-tab:hover { color: var(--bone); }
+.town-tab[aria-pressed='true'] { color: var(--bone); border-color: var(--red); }
+.town-tab:focus-visible { outline-offset: -4px; }
+.town-intro { padding: var(--sec) 0 clamp(28px, 4vw, 48px); }
+@media (max-width: 640px) { .town-panel { flex-basis: 88%; } .town-panel img { object-position: 28% 50%; } }
+
+/* ------------------------------------------------------------------------------------- the night skyline */
+/* Behind everything, fixed to the bottom of the screen (lib/skyline.ts slides the layers). The painting is wider than
+   the screen, so there's somewhere to slide to; its top fades into the page's own black. */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; background: linear-gradient(var(--ink), #010101 20vh); }
+.no-sky .sky { display: none; }
+.sky-layer { --h: max(70vw, 78vh); position: absolute; left: 0; bottom: 0; height: var(--h); width: calc(var(--h) * 1.7768); background: 0 0 / 100% 100% no-repeat; will-change: transform; }
+.sky-layer.back { background-image: url('/img/sky/sky.webp'); }
+.sky-layer.town { background-image: url('/img/sky/town.webp'); }
+
+/* The top pictures melt into the sky instead of ending on a line. */
+.hero-art, .hero::before, .page-head > .bg, .page-head::before { -webkit-mask-image: linear-gradient(#000 calc(100% - clamp(120px, 24vh, 220px)), transparent); mask-image: linear-gradient(#000 calc(100% - clamp(120px, 24vh, 220px)), transparent); }
 
 /* --------------------------------------------------------------------------------------- the fighters */
 .crew-sec { overflow: hidden; }
@@ -565,25 +588,27 @@ input[type='range']:hover::-moz-range-thumb { background: var(--red); }
 
 /* ------------------------------------------------------------------------------------------ store */
 .store-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 22px); }
-.store-grid.lives { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1040px; }
-.product { --glow: 48, 217, 106; position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 30px 26px 26px; border: 1px solid rgba(var(--glow), .35);
+.store-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.store-grid.two { grid-template-columns: repeat(2, minmax(0, 340px)); }
+.product { --glow: 255, 40, 52; position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 26px clamp(16px, 1.6vw, 26px) 26px; border: 1px solid rgba(var(--glow), .35);
   background: radial-gradient(ellipse at 50% 0%, rgba(var(--glow), .14), transparent 62%), linear-gradient(180deg, #1a1a1a, #121212);
   box-shadow: 0 0 0 1px rgba(var(--glow), .08), 0 0 26px rgba(var(--glow), .12), inset 0 0 24px rgba(var(--glow), .05);
   transition: transform .4s var(--ease), box-shadow .4s, border-color .3s; }
-.product[data-kind='lives'] { --glow: 255, 40, 52; }
 .product:hover { transform: translateY(-4px); border-color: rgba(var(--glow), .75); box-shadow: 0 0 0 1px rgba(var(--glow), .3), 0 0 40px rgba(var(--glow), .28), inset 0 0 30px rgba(var(--glow), .08); }
 .product.is-pick { border-color: rgba(var(--glow), .8); box-shadow: 0 0 0 1px rgba(var(--glow), .35), 0 0 44px rgba(var(--glow), .3), inset 0 0 30px rgba(var(--glow), .08); }
 @media (prefers-reduced-motion: no-preference) { .product.is-pick { animation: pick-glow 3.2s ease-in-out infinite; } }
 @keyframes pick-glow { 50% { box-shadow: 0 0 0 1px rgba(var(--glow), .45), 0 0 64px rgba(var(--glow), .42), inset 0 0 36px rgba(var(--glow), .12); } }
 .product-pick { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: rgb(var(--glow)); color: #0b0b0b; font: 800 var(--t-xs)/1 var(--body); letter-spacing: .08em; text-transform: uppercase; padding: 7px 12px; white-space: nowrap; }
-.bundle-art { display: grid; place-items: center; width: 100%; height: clamp(110px, 10vw, 140px); margin-bottom: 18px; color: rgb(var(--glow)); }
-.bundle-art svg { width: clamp(96px, 8.4vw, 124px); height: auto; overflow: visible; filter: drop-shadow(0 0 3px rgba(var(--glow), .95)) drop-shadow(0 0 14px rgba(var(--glow), .6)); transition: transform .5s var(--ease); }
-.product:hover .bundle-art svg { transform: scale(1.06); }
+.bundle-art { display: grid; place-items: center; width: 100%; margin-bottom: 16px; }
+.bundle-art img { width: 100%; max-width: 230px; height: auto; aspect-ratio: 1; object-fit: contain; transition: transform .5s var(--ease); }
+.product:hover .bundle-art img { transform: scale(1.06); }
 .product h3 { width: 100%; text-align: center; font-size: var(--t-xl); text-transform: uppercase; margin: 0 0 10px; }
 .product-amount { width: 100%; margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .product-amount b { font: 900 clamp(var(--t-2xl), 3vw, var(--t-3xl))/.95 var(--display); color: #fff; }
+/* The art says what's in the pack; the words are for screen readers here, and shown on a phone where the art is small. */
+@media (min-width: 561px) { .product[data-kind='cash'] .product-amount, .product[data-kind='lives'] .product-amount { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 .product-amount span { color: var(--bone-2); font-weight: 600; font-size: var(--t-s); }
-.product-bonus { width: 100%; text-align: center; margin: 10px 0 0; color: rgb(var(--glow)); font-weight: 700; font-size: var(--t-s); }
+.product-bonus { width: 100%; text-align: center; margin: 0; color: var(--bone); font-weight: 700; font-size: var(--t-s); }
 .product-note { width: 100%; text-align: center; margin: 10px 0 22px; color: var(--bone-2); font-size: var(--t-s); flex: 1; }
 .product-price { width: 100%; text-align: center; margin: 0 0 14px; font: 900 var(--t-2xl)/1 var(--display); }
 .store-buy, .product .btn { width: 100%; }
@@ -593,20 +618,20 @@ input[type='range']:hover::-moz-range-thumb { background: var(--red); }
 .terms li { display: flex; gap: 14px; align-items: flex-start; padding: 20px; background: #161616; border: 1px solid var(--rule); color: var(--bone-2); font-size: var(--t-s); line-height: 1.5; }
 .terms li > .ic { flex: none; color: var(--red); margin-top: 1px; }
 .terms b { display: block; color: var(--bone); margin-bottom: 4px; }
-@media (max-width: 1000px) { .store-grid, .store-grid.lives { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1240px) { .store-grid.five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .store-grid, .store-grid.two { grid-template-columns: 1fr 1fr; } }
 /* Phones: each pack a compact row, the art on the left and the price on the right. */
 @media (max-width: 560px) {
-  .store-grid, .store-grid.lives { grid-template-columns: 1fr; gap: 16px; }
-  .product { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; grid-template-areas: 'art name price' 'art amount price' 'art bonus bonus' 'art note note' 'buy buy buy'; gap: 2px 14px; padding: 20px 16px 16px; align-items: center; }
+  .store-grid, .store-grid.five, .store-grid.two { grid-template-columns: 1fr; gap: 16px; }
+  .product { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-areas: 'art name' 'art amount' 'art bonus' 'art note' 'art price' 'buy buy'; gap: 2px 14px; padding: 20px 16px 16px; align-items: center; }
   .product > * { text-align: left !important; justify-content: flex-start !important; width: auto !important; }
-  .bundle-art { grid-area: art; width: 76px; height: 76px; margin: 0; align-self: start; }
-  .bundle-art svg { width: 70px; }
+  .bundle-art { grid-area: art; margin: 0 0 12px; align-self: center; }
   .product h3 { grid-area: name; margin: 0; font-size: var(--t-l); }
   .product-amount { grid-area: amount; }
   .product-amount b { font-size: var(--t-xl); }
   .product-bonus { grid-area: bonus; margin: 2px 0 0; }
-  .product-note { grid-area: note; margin: 4px 0 12px; }
-  .product-price { grid-area: price; margin: 0; font-size: var(--t-xl); align-self: start; }
+  .product-note { grid-area: note; margin: 4px 0 8px; }
+  .product-price { grid-area: price; margin: 0 0 12px; font-size: var(--t-xl); }
   .product .store-buy, .product .btn { grid-area: buy; width: 100% !important; justify-content: center !important; }
   .product-pick { left: 16px; transform: none; }
 }
@@ -1071,3 +1096,7 @@ div.cp-app { cursor: default; }
 .ps-arrows { display: flex; flex: none; }
 .ps-arrow { color: var(--bone); }
 .ps-arrow.next .ic { transform: scaleX(-1); }
+
+/* A gift's code, after paying and on Your account (gifts.ts). */
+.gift-code { margin: 14px 0; padding: 18px; background: var(--field); border: 1px solid var(--iron); }
+.gift-code code { display: block; margin-bottom: 14px; font: 700 clamp(var(--t-m), 4.6vw, var(--t-l))/1.3 var(--body); letter-spacing: .03em; overflow-wrap: anywhere; user-select: all; }

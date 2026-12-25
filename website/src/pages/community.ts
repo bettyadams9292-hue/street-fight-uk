@@ -12,7 +12,7 @@ import { load, save } from '../lib/store.js';
 import { go, type Page } from '../lib/router.js';
 import { confirmBox } from './shared.js';
 
-const META = { title: 'Community', description: 'The Hard Graft community forum: gameplay, tips, feedback, bug reports and Hard Graft Online.' };
+const META = { title: 'Community', description: 'The Hard Graft forum. Get help, give advice nobody asked for and tell us what’s broken.' };
 
 // ------------------------------------------------------------------------------------- read / unread
 /** How many posts of each thread you've seen, kept in this browser, so new replies stand out. */
@@ -225,7 +225,7 @@ function sideAccount(rerender: () => void): HTMLElement {
   if (community.live) {
     return h('section.fm-card',
       h('h2', 'Join in'),
-      h('p.muted', 'A free Hard Graft account lets you post, reply and react.'),
+      h('p.muted', 'Get a free Hard Graft account and you can answer back.'),
       h('a.btn.red.small.wide', { href: '/signup' }, 'Sign up free'),
       h('button.btn.small.wide', { type: 'button', style: { marginTop: '8px' }, on: { click: toLogin } }, 'Log in'));
   }
@@ -311,7 +311,7 @@ function feedRow(t: Thread, showBoard: boolean): HTMLElement {
 function feed(categoryId: string | null, sort: Sort, q: string): HTMLElement {
   const threads = community.threads(categoryId, sort, q);
   if (!threads.length) {
-    return h('div.fm-empty', h('b', q ? `Nothing matches \u201c${q}\u201d` : 'No threads here yet'), h('p.muted', q ? 'Try fewer words, or search every board.' : 'Be the first: start a thread.'));
+    return h('div.fm-empty', h('b', q ? `Nothing matches \u201c${q}\u201d` : 'No threads here yet'), h('p.muted', q ? 'Try fewer words, or search every board.' : 'Suspiciously quiet. Start one.'));
   }
   return h('ul.fm-feed', threads.map((t) => feedRow(t, !categoryId)));
 }
@@ -358,7 +358,7 @@ function boardView(c: Category | null): Page {
       c ? `Search ${c.name}` : 'Search the forum');
     drawList();
     root.replaceChildren(layout(
-      forumHead(c ? c.name : 'Community', c ? c.about : 'Ask questions, share what you\u2019ve found, report bugs and help us decide what to build next.',
+      forumHead(c ? c.name : 'Community', c ? c.about : 'Stuck on a boss? Ask. Just flattened one? Come and be unbearable about it.',
         c ? [['Community', '/community'], [c.group, '']] : [['Home', '/'], ['Community', '']], [newThreadButton(c)], c ? GROUP_COLOURS[c.group] : undefined),
       h('div', previewNote(), controls, listBox),
       [sideAccount(render), sideBoards(c?.id ?? ''), sideRules()]));
@@ -596,7 +596,7 @@ export function newThreadPage(id: string): Page {
     const title = h('input', { id: 'nt-title', name: 'title', maxlength: '120', placeholder: 'What\u2019s it about?', autocomplete: 'off' }) as HTMLInputElement;
     title.value = load<string>('forum.draft.title', '');
     title.addEventListener('input', () => save('forum.draft.title', title.value));
-    const cmp = composer({ id: 'nt-body', label: 'Your post', placeholder: 'Say what you want to say. You can preview it before posting.', draftKey: 'forum.draft.new' });
+    const cmp = composer({ id: 'nt-body', label: 'Your post', placeholder: 'Get it off your chest. You can preview it first.', draftKey: 'forum.draft.new' });
     const err = h('p.err', { role: 'alert' });
     const tips = h('section.fm-card.fm-tips');
     const drawTips = () => {

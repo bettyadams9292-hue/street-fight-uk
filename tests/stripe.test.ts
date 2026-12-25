@@ -72,7 +72,7 @@ ok('a session whose order id isn\u2019t a real order id is ignored, not retried 
 
 ok('every product has a title and the Managed Payments tax code', () => {
   assert.equal(TAX_CODE, 'txcd_10201003');
-  for (const id of ['game-licence', 'cash-10k', 'cash-50k', 'cash-150k', 'cash-500k', 'lives-1', 'lives-5', 'lives-12'])
+  for (const id of ['game-licence', 'game-gift', 'cash-10k', 'cash-25k', 'cash-50k', 'cash-100k', 'cash-250k', 'lives-1', 'lives-3', 'lives-5', 'lives-12'])
     assert.match(productTitle(id), /^Hard Graft: \S/);
 });
 
