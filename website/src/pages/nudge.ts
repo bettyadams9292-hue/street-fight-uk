@@ -6,7 +6,9 @@
  * a flick to get past (Leeko, 25 Dec 2026).
  */
 import { GAME_LICENCE, gbp, inGame, PRODUCTS, type Product, type ProductKind } from '../data/store.js';
+import { EARLY_ACCESS, RELEASE } from '../config.js';
 import { h } from '../lib/dom.js';
+import { clockLine } from './countdown.js';
 import { hasPlayed } from '../lib/played.js';
 import { buyButton, canBuy, priced, words } from './store.js';
 import { bundleArt } from './storeArt.js';
@@ -36,7 +38,8 @@ async function gameNudge(): Promise<HTMLElement | null> {
       h('p.off-phone', played
         ? 'You know Tanner Road left to right. In 3D you can walk round the back of the garages, and online, half the people looking at you funny are real.'
         : 'Out of your own front door, down Tanner Road and off wherever you fancy, with other players on the same streets doing the same.'),
-      h('p', ...words('We’re still building Hard Graft 3D and Online, and there’s no date yet. Buy it now and it’s on this account the day it lands.', 'We’re still building the 3D and online game, no date yet. Buy it now and it’s yours the day it lands.')),
+      h('p', ...words(`Buy it now and you’re in from the first day of early access, ${EARLY_ACCESS.short}, with the full game yours when it’s out ${RELEASE}.`, `Buy it now: early access on ${EARLY_ACCESS.short}, and the full game ${RELEASE}.`)),
+      h('p.nudge-cd.off-phone', 'Doors open in ', clockLine()),
       h('div.nudge-acts',
         buyButton(GAME_LICENCE.id, `Get it for ${price}`, `Buy Hard Graft 3D and Online for ${price}`))));
 }
