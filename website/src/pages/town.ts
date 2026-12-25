@@ -20,34 +20,36 @@ interface Brack {
 
 /** Who runs each district (the story's bosses). */
 const BOSS: Record<string, string> = {
-  'Home Estate': 'The Gaffer', 'High Street': 'The Gaffer', 'City Centre': 'The Ratcatcher', 'Industrial Quarter': 'Sully',
-  'Canal Docks': 'Big Lenny', 'Riverside Centre': 'Dean Pryce', 'Neon Mile': 'Simone', 'Hale House': 'Big Dunc', 'Deep Line': 'The Underground King',
+  'High Street': 'The Gaffer', 'City Centre': 'The Ratcatcher', 'Industrial Quarter': 'Sully Kane', Hollins: 'The Estate King',
+  'Old Market': 'Maureen Doyle', 'Canal Docks': 'Big Lenny', 'Abandoned Factory': 'Kasia Nowak', Kingsway: 'Dean Pryce', Kirkgate: 'Carl Briggs',
+  'Neon Mile': 'Simone', 'Deep Line': 'The Underground King', 'The Pit': 'Big Dunc', 'Dunc’s Territory': 'Big Dunc', 'Hale House': 'Nobody will say',
 };
 /** A line for each district of Brack. The rest fall back to their first street's own words. */
 const INTRO: Record<string, string> = {
-  'Home Estate': 'Where it all starts. Your terrace on Tanner Road, the garages, the playground and the footpath out.',
-  'High Street': 'The busiest street in Brack: the bookies, the chippy, Weatherspoons, JD Streets and the barber, all in a row.',
-  'Back Alleys': 'The way between the High Street and the canal. Bins, back doors, and people who’d rather not be seen.',
-  'Industrial Quarter': 'Yards, works and Sully’s boxing gym, with a fight club in the cellar underneath.',
-  'The Subway': 'Underpasses beneath the ring road. A quick way across town, if you don’t mind the company.',
-  'City Centre': 'Market Square, the police station and the bank. The middle of everything.',
-  Hollins: 'Another estate, with a tattoo studio by the garages and a pawn shop on the corner.',
-  'Leisure Park': 'Gyms, a cinema and plenty of space to get into trouble.',
-  Kirkgate: 'The football ground and the terraces round it. Loud on match day.',
-  'Old Market': 'The covered market and the railway arches. Bargains, if you know where to look.',
-  'Canal Docks': 'Wharves, warehouses and a towpath along the water. Big Lenny’s patch.',
-  'Trading Estate': 'Hardware, carpets and Arnold Shark’s car lot, where you can buy a motor and do it up.',
-  'Abandoned Factory': 'Harrow & Lowe Works, long shut down. Mind your step inside.',
-  Kingsway: 'A shopping precinct with a cash machine and a yard behind it.',
-  'Riverside Centre': 'The shopping centre by the river, home to H. Sterling the jeweller.',
-  'Multi-storey': 'No Chance Parking. Climb to the roof for the best view in town.',
-  'Neon Mile': 'Clubs, bars and The Grand Gamble casino, lit up all night.',
-  'Deep Line': 'The end of the Metro line, deep underground.',
-  'Hale House': 'Big Dunc’s place: big old houses behind high walls, looking down on Hale Park.',
-  'Saltmere Road': '1930s semis on the road out east towards Saltmere.',
-  'Ironbridge Fields': 'Quiet crescents and closes on the southern edge of town.',
-  'Crown Heights': 'Newer estates spreading out past Hale Park.',
-  'Dunc’s Territory': 'A 1960s estate south of the river, and Big Dunc’s lads make sure everyone knows it.',
+  'Home Estate': 'You know every garage on Tanner Road, and which ones not to stand in front of.',
+  'High Street': 'A pub, a chippy, a bookies and a barber. You could spend your whole life here, and some of them have.',
+  'Back Alleys': 'Nobody comes down here by accident.',
+  'Industrial Quarter': 'Sully’s got a boxing gym at the end of the yard. It’s the cellar people queue for.',
+  'The Subway': 'It’s quicker than crossing the ring road. That’s the best anyone can say for it.',
+  'City Centre': 'The bank, the casino, the pawn shop and the police station, all within staggering distance.',
+  Hollins: 'Shaz does tattoos by the garages. The Estate King does everything else.',
+  'Leisure Park': 'Five-a-side, the skate park and Mrs Okafor, who’s taught half the town to kick and regrets some of them.',
+  Kirkgate: 'Quiet until Saturday.',
+  'Old Market': 'Maureen Doyle’s had this market forty years. Pay your rent, mind the barrows and don’t call her love.',
+  'Canal Docks': 'Everything comes in on the water. Not all of it’s written down.',
+  'Trading Estate': 'Arnold Shark will do you a deal on a motor. Count your fingers after.',
+  'Abandoned Factory': 'Harrow & Lowe shut years ago. The lights are on, though.',
+  Kingsway: 'Sixties concrete, a row of shops and one man taking a cut from every till.',
+  'Riverside Centre': 'The clean part of town. H. Sterling keeps the good watches in the window to see who looks.',
+  'Multi-storey': 'Somebody’s car alarm has been going since Tuesday. The view off the roof’s worth it.',
+  'Neon Mile': 'Get in with the pass, get out how you can.',
+  'Deep Line': 'The end of the line. Ask about it and people change the subject.',
+  'Hale House': 'High walls, big gates and the lights always on. Everything in Brack ends up here sooner or later.',
+  'Saltmere Road': 'Neat hedges, all the way out to the seaside.',
+  'Ironbridge Fields': 'People move here so nothing will happen to them.',
+  'Crown Heights': 'A town of its own, out past the big houses. They’ve got somebody running theirs as well.',
+  'Dunc’s Territory': 'You’ll know when you’ve crossed into it. People stop looking at you.',
+  'The Pit': 'Big Dunc’s. He knows you’re coming.',
 };
 const KIND_ICON: Record<string, string> = {
   home: 'house', shop: 'shop', clothes: 'hoodie_plain', pawn: 'pawn_shop', gym: 'boxing_gloves', pub: 'pub', casino: 'casino',
@@ -66,18 +68,18 @@ const svg = (tag: string, attrs: Record<string, string | number> = {}): SVGEleme
 };
 
 export function townPage(): Page {
-  const stage = h('div.tm-stage', h('p.tm-loading', 'Loading the map\u2026'));
+  const stage = h('div.tm-stage', h('p.tm-loading', 'Unfolding the map…'));
   const panel = h('aside.tm-panel', { 'aria-live': 'polite' });
   const chips = h('div.tm-chips', { role: 'list', 'aria-label': 'Districts' });
   let disposed = false;
   let cleanup = () => {};
 
   const el = h('div.town-page',
-    pageHead('The Town', 'Brack, district by district. Tap any part of the map to see who runs it, what’s there and what you can get up to.', 3),
+    pageHead('The Town', 'This is Brack. Have a look round while nobody’s watching. Tap somewhere and we’ll tell you who to avoid.', 3),
     h('section.sec.tm-sec', { 'aria-label': 'Map of Brack' }, h('div.wrap',
       h('div.tm-layout', h('div.tm-mapcol', stage, chips), panel),
-      h('p.tm-foot', 'This is the same map as the one on your phone in the game. Districts open up as you beat the people who run them.'),
-      h('div.controls-row', { style: { marginTop: '24px' } }, playButton(), h('a.btn', { href: '/wiki' }, 'Read GraftWiki')),
+      h('p.tm-foot', 'You can look at all of it from here. In the game you’ll have to get past the people who run it first.'),
+      h('div.controls-row', { style: { marginTop: '24px' } }, playButton(), h('a.btn', { href: '/wiki' }, 'How to get by here')),
     )),
   );
 
@@ -236,7 +238,7 @@ export function townPage(): Page {
     requestAnimationFrame(() => clamp());
     addEventListener('resize', clamp);
     cleanup = () => removeEventListener('resize', clamp);
-    stage.replaceChildren(root, zoomBtns, h('p.tm-hint', { 'aria-hidden': 'true' }, 'Drag to move, pinch or scroll to zoom, tap a district'));
+    stage.replaceChildren(root, zoomBtns, h('p.tm-hint', { 'aria-hidden': 'true' }, 'Drag it about, pinch or scroll to zoom, tap a district'));
 
     // The district list, in the order you meet them along the main road.
     const order = m.districts.map((x) => x.name);
@@ -257,7 +259,7 @@ export function townPage(): Page {
         h('p.tm-kicker', icon('mapPin', 16), 'District'),
         h('h2', name),
         h('p.tm-intro', INTRO[name] ?? streets[0]?.blurb ?? ''),
-        boss ? h('p.tm-boss', h('span', 'Run by'), h('b', boss)) : null,
+        boss ? h('p.tm-boss', h('span', 'Answers to'), h('b', boss)) : null,
         streets.length ? h('h3', 'Streets') : null,
         h('ul.tm-streets', streets.map((s) => h('li', h('b', s.name), h('p', s.blurb), s.activities.length ? h('div.tm-tags', s.activities.map((a) => h('span', a))) : null))),
         inside.length ? h('h3', 'Places to go') : null,
@@ -281,7 +283,7 @@ export function townPage(): Page {
 
   return {
     el,
-    meta: { title: 'The Town', description: 'Explore the map of Brack, the town in Hard Graft: every district, who runs it, its streets and the places you can go.', image: '/img/street-3-1672.webp' },
+    meta: { title: 'The Town', description: 'The whole of Brack on one map: every street in Hard Graft, who’s in charge of it and where to get a haircut.', image: '/img/street-3-1672.webp' },
     dispose: () => { disposed = true; cleanup(); },
   };
 }

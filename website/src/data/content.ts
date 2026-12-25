@@ -30,7 +30,7 @@ export const SCREENSHOTS: MediaSlot[] = [
   { id: 'shot-metro', label: 'A Brack Metro platform', src: null, alt: 'A train pulling into a Metro platform' },
   { id: 'shot-phone', label: 'Your phone and its apps', src: null, alt: 'The in-game CaliPhone open on Maps' },
   { id: 'shot-home', label: 'Home, the basement and the grow', src: null, alt: 'The player\u2019s house' },
-  { id: 'shot-club', label: 'The Arches fight club', src: null, alt: 'The pit under Kane\u2019s Boxing' },
+  { id: 'shot-club', label: 'The Scrap Yard fight club', src: null, alt: 'The pit under Hard Knocks' },
 ];
 
 export interface Place {
@@ -41,10 +41,10 @@ export interface Place {
 }
 
 export const PLACES: Place[] = [
-  { name: "Tanner Road Estate", line: "Home, for now. Tower blocks, lock-up garages and a lot of lads who don\u2019t like the look of you. Everybody starts here. Nobody with any sense stays long.", art: 1 },
-  { name: "The Back Alleys", line: "Behind the shops, where the street lights don\u2019t reach. If you need something sorted and you\u2019d rather nobody asked questions, this is where you go.", art: 2 },
-  { name: "Canal Docks", line: "Old wharves and warehouses along the water. Everything that comes into town goes past Big Lenny first, and he\u2019ll want to know who you are.", art: 4 },
-  { name: "The Neon Mile", line: "The town after dark: clubs, a casino and bright lights, all of it Simone\u2019s. The best nights out start here. So do the worst ones.", art: 3 },
+  { name: "Tanner Road Estate", line: "You grew up here. So did the lads by the garages, and they’ve not forgotten you either.", art: 1 },
+  { name: "The Back Alleys", line: "The quick way to the canal, if you don’t mind who else is using it.", art: 2 },
+  { name: "Canal Docks", line: "Big Lenny lifts containers for a living. Bear that in mind before you go asking what’s in one.", art: 4 },
+  { name: "The Neon Mile", line: "You’ll need a pass to get in and a good story to get home.", art: 3 },
 ];
 
 export interface Feature {
@@ -55,12 +55,12 @@ export interface Feature {
 }
 
 export const FEATURES: Feature[] = [
-  { title: "Every hit lands", icon: "fist", body: "The fighting is built from real motion capture, so every punch, kick, grab and finisher has proper weight behind it. Time your attacks and they flow into combos. Mash the buttons and you\u2019ll flail about and leave yourself wide open. And when things get desperate, there are 36 weapons to pick up and swing or throw." },
-  { title: "A town that keeps its own time", icon: "clock", body: "The clock starts at eight on Monday morning and never stops. Shops open and close, the street lamps come on at dusk, the streets go quiet late at night and fill right back up on payday Friday. There\u2019s always something going on." },
-  { title: "Make your money your way", icon: "coins", body: "Pull pints behind the bar, take on jobs from five local contacts, run your own chippy or car wash, or climb the ladder at the Arches fight club for a \u00a33,000 title belt. How you get rich is up to you." },
-  { title: "People remember you", icon: "people", body: "Every district makes up its own mind about you. Win them over and doors start opening and prices come down. Get on their wrong side and you\u2019ll feel it every time you walk into a shop." },
-  { title: "Trouble follows you", icon: "siren", body: "The police, the locals and the gangs are all watching what you get up to. Push your luck and you could be arrested and spending a night in the cells. Push it too far and the whole town comes looking for you." },
-  { title: "Your phone does it all", icon: "phone", body: "Maps, taxis, your bank, the radio and a browser full of the town\u2019s own websites, all in your pocket. Download more apps as you go and set it up the way you like." },
+  { title: "Keep your hands up", icon: "fist", body: "You’ll feel it when one lands, whichever end of it you’re on. Time yours and they’ll run together. Hammer the buttons and you’ll be stood there flailing while he picks his spot. If it all goes wrong, there’s usually something lying about to hit him with." },
+  { title: "Eight o’clock, Monday morning", icon: "clock", body: "That’s when it starts, and the town won’t wait for you. Shops shut. The street lamps come on. By two in the morning the only people out are the ones you’d cross the road to avoid. Friday’s payday, and it shows." },
+  { title: "Earn it or take it", icon: "coins", body: "Ray pays nine quid an hour behind the bar. Dodgy Del’s work comes with fewer questions. Sooner or later you’ll want your own name over a door, and The Codfather comes up at £35,000." },
+  { title: "Word gets round", icon: "people", body: "Help somebody on Hollins and they’ll shout you by name next time. Rob somebody on the High Street and the price of a pint goes up. They’ve got long memories round here." },
+  { title: "Blue lights", icon: "siren", body: "Every copper in Brack has a name, and some of them have a price. Pick the wrong one to bribe and you’re explaining that as well. Bail’s expensive. The cells are free." },
+  { title: "Check your phone", icon: "phone", body: "Mo’s texted. There’s a job going by the garages, a cab’s four minutes away and the Evening Echo has written something about you. It isn’t flattering." },
 ];
 
 export interface Boss {
@@ -74,23 +74,23 @@ export interface Boss {
 }
 
 export const BOSSES: Boss[] = [
-  { name: "Sully", where: "The Arches", art: 2, line: "Sully runs the fight card in the cellar under Kane\u2019s Boxing. Put him down and the pit is yours to fight in." },
-  { name: "The Gaffer", where: "Tanner Road and the High Street", art: 1, line: "He\u2019s held the estate and the High Street for years, and he isn\u2019t about to share them with a new face." },
-  { name: "The Ratcatcher", where: "Market Square", art: 2, line: "Nothing moves through the market without the Ratcatcher hearing about it first." },
-  { name: "Big Lenny", where: "Canal Docks", art: 4, line: "Everything that comes in on the water goes past Big Lenny. He\u2019ll want to know who you are, and he won\u2019t like the answer." },
-  { name: "Dean Pryce", where: "The Riverside Centre", art: 3, line: "The shopping centre looks respectable from the outside. Dean Pryce makes sure it stays that way, whatever it takes." },
-  { name: "Simone", where: "The Neon Mile", art: 3, line: "The clubs, the casino and the bright lights all belong to Simone. On the Neon Mile, her word is final." },
-  { name: "Big Dunc", where: "Hale House", art: 1, line: "Behind the gates of Hale House, Big Dunc waits for anyone who\u2019s made it this far. Not many have." },
-  { name: "The Underground King", where: "The Deep Line", art: 4, line: "Somebody has been running things from the dark at the end of the Metro line. You\u2019ll have to go down there to find out who." },
+  { name: "The Gaffer", where: "The High Street", art: 1, line: "“This is my street, son. You pay to walk it.”" },
+  { name: "Sully Kane", where: "Canal Side Works", art: 2, line: "“Twelve rounds with the best in the country. You won’t last three.”" },
+  { name: "The Ratcatcher", where: "Market Square", art: 2, line: "“Everyone ends up on the floor with me. Everyone.”" },
+  { name: "Big Lenny", where: "Canal Docks", art: 4, line: "“I lift containers for a living. What d’you think I’ll do to you?”" },
+  { name: "Dean Pryce", where: "Kingsway Precinct", art: 3, line: "“Every shop in this precinct pays me. You owe me for walking in.”" },
+  { name: "Simone", where: "The Neon Mile", art: 3, line: "“You’ve caused a lot of trouble in my clubs. Let’s settle it on the dance floor.”" },
+  { name: "The Underground King", where: "The Deep Line", art: 4, line: "“Down here there’s no daylight and no rules. Just me.”" },
+  { name: "Big Dunc", where: "The Pit", art: 1, line: "“Took you long enough. Let’s see what all the fuss is about.”" },
 ];
 
 export const ONLINE_FEATURES: Feature[] = [
-  { title: "Our own servers", body: "Shared towns run on servers we look after, not on another player\u2019s machine." },
-  { title: "Bring your fighter", body: "The character you built in the story comes with you, with your level, your gear and your name." },
-  { title: "Real opponents", body: "The same fighting you know from the story, against real people who\u2019ll start to learn your habits." },
-  { title: "Crews", body: "Team up with your mates and take on everyone else\u2019s." },
-  { title: "Rankings that mean something", body: "Your rank only goes up by beating people who can fight back." },
-  { title: "Event nights", body: "Special nights when something big happens across the whole server." },
+  { title: "One town, everybody in it", body: "The lad outside Weatherspoons might be a real person. So might the one behind you. It’ll all run on our own servers." },
+  { title: "Bring who you’ve built", body: "Same fighter, same coat, same name. Everything you earned in the story walks in with you." },
+  { title: "They learn", body: "You know that trick you do every time? Real people will spot it by the second round." },
+  { title: "Get your mates in", body: "Start a crew. Then go and find somebody else’s." },
+  { title: "Rank you can’t buy", body: "It only goes up one way: beat somebody who was trying to beat you." },
+  { title: "Big nights", body: "Some nights the whole server gets dragged into something. You’ll want to be on." },
 ];
 
 // ------------------------------------------------------------------------------------------------- news
@@ -156,9 +156,9 @@ export const ARTICLES: Article[] = [
     image: "/img/news/going-3d-hollins-high-street.webp",
     summary: "We\u2019ve started building Hard Graft in 3D. Here\u2019s a first look at a very early prototype.",
     body: [
-      "Hard Graft is going 3D. Since the start it\u2019s been a side-scroller, walking left and right along one long street. Now we\u2019re building it as a full 3D town, with the camera behind your fighter and the whole street around you.",
+      "Hard Graft is going 3D. Since the start it\u2019s been a side-scroller, walking left and right along one long street. Now you’re stood in the middle of it, with the camera at your fighter’s back and the whole street going on round you.",
       "This is the very beginning. The screenshots below come from our first prototype, and everything in them is a placeholder: the buildings, the cars, the people, the lot. The finished game will be fully ultra-realistic, so expect it to look a world away from what you see here.",
-      "We\u2019re making Hard Graft 3D to look gorgeous and play beautifully, smooth and lag-free on your phone or your computer. Getting it right takes time, and we\u2019d rather show you early than keep it to ourselves.",
+      "It’s going to look gorgeous, and it’s going to run smoothly on your phone or your computer without a stutter. That takes a while to get right. We could have kept quiet until it was finished, but we’re no good at keeping quiet.",
       "In the meantime, the 2D game on this site is free to play with a free Hard Graft account. When the 3D game is ready it comes with online play, as Hard Graft 3D and Online, and a licence bought now is on your account for the day it arrives.",
       "What would you like to see in the 3D town? Tell us below. We read every suggestion.",
     ],
@@ -175,11 +175,11 @@ export const ARTICLES: Article[] = [
     date: "2026-12-19",
     category: "Cartoons",
     image: "https://i.ytimg.com/vi/HrcokmBXuOk/hqdefault.jpg",
-    summary: "All ten episodes, from Di Fish to Di Scotland, are on air now across eight channels that run all day.",
+    summary: "A talking fish, a pigeon in court and Grandpa buying Scotland. All ten episodes are on.",
     body: [
-      "Our cartoon series has found a home. DopeTV is a TV guide inspired by the old satellite boxes, with eight channels each playing their own run of episodes around the clock. Pick a channel and you join whatever\u2019s on, right where it\u2019s got to.",
-      "Series 1 is ten short episodes set in the world of Hard Graft. It kicks off with a man who downloads one game and ends up with a talking fish, and it finishes with Grandpa buying Scotland for \u00a3500. Somewhere in between, Di Granny starts her own airline.",
-      "Want to watch from the beginning? Box Sets has every episode in order. The Series 1 trailer and the Di Pigeon Clan video are coming next.",
+      "Remember flicking through the satellite box at one in the morning with nothing on? DopeTV is that, except there’s something on. Eight channels, running all day and night. Land on one halfway through an episode and that’s your own fault.",
+      "There are ten episodes in Series 1. A man downloads one game and ends up with a talking fish. By the end of it Grandpa’s bought Scotland for £500, and Di Granny’s running an airline. It makes sense at the time.",
+      "If you’d rather do it properly, Box Sets has them in order. The Series 1 trailer and the Di Pigeon Clan video are on their way.",
     ],
   },
   {
@@ -188,10 +188,10 @@ export const ARTICLES: Article[] = [
     date: "2026-12-19",
     category: "Community",
     image: "/img/street-3-1024.webp",
-    summary: "The game, the music, the cartoons and the community, all in one place.",
+    summary: "The game’s got a proper home at last. Come in, mind the step.",
     body: [
-      "Hard Graft finally has a proper home. This is where you can find out about the town, stream every song from the game on Spliffify, catch the cartoons on DopeTV and keep up with everything we\u2019re working on.",
-      "Hit Play now and you\u2019re straight into the game, right in your browser. We\u2019re still building it, so expect something new most weeks.",
+      "We’ve been sending people links to a half-built game for weeks, so it’s about time there was a front door. There’s a map of Brack to get lost in, every song from the game on Spliffify and the cartoons on DopeTV.",
+      "Press Play now and you’re on Tanner Road, straight in your browser. We’re still building it, so if a wall’s moved since last week, that was us.",
       "The Community forum is open in preview too. You can already post and reply, but until player accounts go live, your posts are only saved in your own browser.",
     ],
   },
@@ -201,11 +201,11 @@ export const ARTICLES: Article[] = [
     date: "2026-12-13",
     category: "Music release",
     image: "/art/radio/worldwide_squelch.webp",
-    summary: "Our biggest music drop yet, with new songs from Leeko, DECCA and VINI x MAD DECCA.",
+    summary: "Ten more from Leeko, DECCA and VINI x MAD DECCA. Kilowatt’s going to need a longer shift.",
     body: [
-      "CaliLabs FM, the radio station inside the game, has just had its biggest update yet. Ten brand-new songs are playing on air and in your phone\u2019s music library, each with its own cover art.",
-      "DECCA brings Cash Is King (Yorkshire Mix) and Swing Then, VINI x MAD DECCA team up on Brasil to the Toon, and Leeko delivers the rest, including Different Calibre and Worldwide Squelch.",
-      "Can\u2019t wait to hear them in the game? All ten are streaming on Spliffify right now.",
+      "Kilowatt’s got ten new records on the desk. They’re on CaliLabs FM now and in the music on your phone, and every one’s got its own cover.",
+      "Cash Is King (Yorkshire Mix) and Swing Then are DECCA’s. Brasil to the Toon is VINI x MAD DECCA, and it goes exactly where it says. The rest are Leeko’s, Different Calibre and Worldwide Squelch among them.",
+      "You don’t have to go and stand by a radio in Brack to hear them. They’re all on Spliffify.",
     ],
   },
   {
@@ -214,11 +214,11 @@ export const ARTICLES: Article[] = [
     date: "2026-12-05",
     category: "Game update",
     image: "/art/radio/calilabs_fm.webp",
-    summary: "The station has a presenter, with chat between songs, adverts for local businesses and news about what you\u2019ve been up to.",
+    summary: "He’s got sixty things to say between records, and some of them are about you.",
     body: [
-      "CaliLabs FM has a voice. Kilowatt is the station\u2019s presenter, and he\u2019s got plenty to say: 60 links between songs, 14 adverts for businesses around town, and news bulletins about the things you\u2019ve actually done in your game.",
-      "The whole station runs on one schedule, so switching from your earbuds to the radio at home picks the song up right where you left it. Radios sound like they\u2019re really in the room with you, and muffled if you\u2019re down in the basement.",
-      "You\u2019ll need a pair of CaliPods to listen on your phone. Every house comes with its own radio.",
+      "Somebody’s finally switched the microphone on at CaliLabs FM. His name’s Kilowatt. He’s got 60 links between songs, 14 adverts for the sort of businesses that need them, and a news bulletin that mentions what you did last night. Yes, that.",
+      "Take your earbuds out when you get in and the radio in the kitchen will be on the same song, at the same bit. Go down to the basement and you’ll hear it through the floor.",
+      "You’ll need CaliPods to listen while you’re out. The radio comes with the house.",
     ],
   },
   {
@@ -227,10 +227,10 @@ export const ARTICLES: Article[] = [
     date: "2026-12-04",
     category: "Music release",
     image: "/art/radio/council_estate_royalty.webp",
-    summary: "Council Estate Royalty, Last Bus Home, High Street Stories (NE28) and nine more are on the station.",
+    summary: "Council Estate Royalty, Last Bus Home, High Street Stories (NE28) and nine others you’ll be humming in the shower.",
     body: [
-      "Twelve more of Leeko\u2019s songs have landed on CaliLabs FM, each with its own cover art and an intro from Kilowatt.",
-      "Every house in the game now comes with its own CaliLabs radio, too. Move it, store it or give it a new colour. Just don\u2019t try to sell it.",
+      "Leeko’s been busy. There are twelve more of his on CaliLabs FM, and Kilowatt’s got something to say before every one.",
+      "There’s a CaliLabs radio in every house now as well. Put it where you like and paint it what colour you like. Don’t try and sell it. We’ve told every shop in town.",
     ],
   },
   {
@@ -239,12 +239,12 @@ export const ARTICLES: Article[] = [
     date: "2026-11-28",
     category: "Development diary",
     image: "/img/street-2-1024.webp",
-    summary: "The main road gets ten side streets, a working clock and events that change your day.",
+    summary: "Ten side streets, a clock that doesn’t wait for you, and a wallet on the pavement that might not be your lucky day.",
     body: [
-      "Hard Graft started out as one long street. This round of work turns it into a proper town. That long street is now the main road, with ten side streets branching off it and joining back up further along.",
-      "Every side street has its own hidden stashes, things to search and a fight you can take on or walk away from. Explore Mill Lane, the Canal Towpath, Chandler\u2019s Lane, Neon Alley and more. To turn down one, just walk into the junction.",
-      "The town keeps time now as well. The clock starts at eight on Monday morning, the light changes through the day, street lamps and windows glow after dark, and everything quietens down late at night.",
-      "On top of that, we\u2019ve added street events: happy hour, payday Friday, match day, closing time at the pub, a wallet lying on the pavement. Every time you visit a street, there might be something going on.",
+      "Hard Graft used to be one long street. You could walk it end to end, and that was your lot. Now it’s the main road, and there are ten ways off it.",
+      "Somebody’s hidden something down every one of them. Somebody’s usually stood near it, too. Mill Lane, the Canal Towpath, Chandler’s Lane, Neon Alley: walk into the junction and you’re round the corner.",
+      "It’s got a clock as well. You start at eight on Monday morning and it runs from there. It gets dark, the lamps come on and people go home. Most people.",
+      "Then there’s everything you didn’t plan for. Happy hour, payday Friday, match day, chucking-out time. A wallet on the pavement with nobody near it, which is either your lucky day or it isn’t.",
     ],
   },
   {
@@ -253,10 +253,10 @@ export const ARTICLES: Article[] = [
     date: "2026-11-28",
     category: "Game update",
     image: "/img/street-4-1024.webp",
-    summary: "Seven stations, a train every ninety seconds and passengers getting on and off.",
+    summary: "Seven stations and a train every ninety seconds. That’s how you know it’s made up.",
     body: [
-      "Head down any subway stairwell and you\u2019ll find a real station underneath, with a ticket hall, a platform and trains that run to a timetable. A new one pulls in every ninety seconds and waits twenty-four seconds with its doors open.",
-      "There are no ticket barriers. You pay as you board, with cash or your card. Each station stays shut until you\u2019ve beaten the boss who runs that district, so the Metro grows as you do.",
+      "Those stairwells go somewhere now. There’s a ticket hall at the bottom, a platform, and a train every ninety seconds that waits twenty-four with its doors open. Miss it and you’ll have to stand there not making eye contact until the next one.",
+      "There aren’t any barriers. You pay when you get on, cash or card. The shutters are down at most of them to begin with, and they stay down until you’ve had a word with whoever runs that end of town.",
     ],
   },
   {
@@ -265,10 +265,10 @@ export const ARTICLES: Article[] = [
     date: "2026-11-26",
     category: "Game update",
     image: "/img/street-1-1024.webp",
-    summary: "Every officer has a name now, not all of them are honest, and the cells have bars.",
+    summary: "They’ve all got names now. A few of them have got prices.",
     body: [
-      "The police in Hard Graft just got a lot more personal. Each district has six named officers, and not all of them play by the rules. When they catch up with you, you can try to pay them off, go quietly or put up a fight. They always stay a step ahead of you, so you\u2019ll never simply outgrow them.",
-      "Get arrested and you\u2019ll either pay your bail or serve your time behind bars. Keep pushing your luck and it turns into a full manhunt: no taxis, no Metro and no lying low until they\u2019ve caught you.",
+      "There are six officers on every patch, and you’ll get to know them. When one catches up with you, you can go quietly, you can swing for him, or you can find out what he’d take to look the other way. Ask an honest one and you’ve just made it worse. Don’t expect to outgrow them either. However good you get, they turn up better.",
+      "If you’re nicked, you pay the bail or you do the time, and there are bars on the cell now. Really push it and there’s a manhunt: no cabs, no Metro, nowhere to sit it out. It stops when they’ve got you.",
     ],
   },
 ];

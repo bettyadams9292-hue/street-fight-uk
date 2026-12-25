@@ -16,15 +16,15 @@ interface Pitch { title: string; line: string; play?: boolean }
 
 /** What an account gets you, said for the page you're on (by its section in the menu). */
 const PITCH: Record<string, Pitch> = {
-  home: { title: 'Get yourself an account', line: 'It\u2019s free. It lets you play the whole 2D game in your browser, post on the forum and have your say on the 3D one.', play: true },
-  game: { title: 'Come and play it', line: 'The 2D game is free with an account, and the account\u2019s free too. It runs in your browser, on your phone or your computer.', play: true },
-  town: { title: 'Go and see it', line: 'All twenty districts are in the 2D game, and it\u2019s free. Make an account and you can start walking.', play: true },
-  phone: { title: 'Get your own CaliPhone', line: 'Every fighter carries one. Make a free account, start the 2D game and it\u2019s in your pocket.', play: true },
-  wiki: { title: 'Now try it yourself', line: 'You\u2019ve read how it\u2019s done. The 2D game is free with an account, and Mo will go over the basics with you.', play: true },
-  cartoons: { title: 'Tell us what you thought', line: 'Make a free account to talk about the episodes on the forum. It gets you into the 2D game as well.' },
-  community: { title: 'Say something', line: 'Anyone can read the forum. To post, reply and react you need an account, and it\u2019s free.' },
-  news: { title: 'Have your say', line: 'Make a free account to send us suggestions, reply on the forum and play the 2D game while we build the next one.' },
-  store: { title: 'Try it before you buy', line: 'Make a free account and play the 2D game first. Anything you buy later goes on the same account.', play: true },
+  home: { title: 'You’ve read this far', line: 'You may as well come in. An account’s free, and so is the whole 2D game.', play: true },
+  game: { title: 'Come and play it', line: 'You’ve heard what it’s like. The 2D game and the account are both free, and it runs right here in your browser.', play: true },
+  town: { title: 'Go and see it', line: 'It looks quiet from up here. Make a free account and find out what it’s like at street level.', play: true },
+  phone: { title: 'Get your own CaliPhone', line: 'There’s one in your pocket the minute you start. The account’s free and so’s the 2D game.', play: true },
+  wiki: { title: 'That’s the theory', line: 'Mo’s got a different way of teaching it. Make a free account and go and see him.', play: true },
+  cartoons: { title: 'Tell us what you thought', line: 'Did the pigeon do it? Get a free account and argue it out on the forum. It gets you into the 2D game as well.' },
+  community: { title: 'Say something', line: 'You can read all of it for nothing. You can answer back for nothing as well, once you’ve got an account.' },
+  news: { title: 'Have your say', line: 'We read what gets posted. Make a free account, tell us what you’d change, and play the 2D game while we’re changing it.' },
+  store: { title: 'Try it before you buy', line: 'Play the 2D game first. It’s free, and if you decide you want more, it all goes on the same account.', play: true },
 };
 
 export function joinBand(section: string): HTMLElement {
@@ -84,9 +84,9 @@ export function inviteFirstTimers(): void {
 }
 
 const GETS: [string, string][] = [
-  ['fist', 'Play the whole 2D game in your browser'],
-  ['chat', 'Post and reply on the forum'],
-  ['edit', 'Tell us what you want in the 3D game'],
+  ['fist', 'The whole 2D game, in your browser'],
+  ['chat', 'A say on the forum'],
+  ['edit', 'Your oar in on the 3D game'],
 ];
 
 export function openInvite(): void {
@@ -123,7 +123,7 @@ export function openInvite(): void {
     leave(signUpHref(PLAY_URL));
   } } },
     h('h2', { id: 'jn-title', tabindex: '-1', autofocus: true }, 'First time in Brack?'),
-    h('p.invite-lede', 'Make a Hard Graft account. It\u2019s free, and it lets you:'),
+    h('p.invite-lede', 'You’ll want a name. People round here like to know who they’re talking to. It’s free, and it gets you:'),
     h('ul.invite-gets', GETS.map(([ic, text]) => h('li', icon(ic, 20), text))),
     h('div.field', h('label', { for: 'jn-name' }, 'Pick a username'), input, err),
     submit,

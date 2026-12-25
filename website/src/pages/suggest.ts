@@ -19,7 +19,7 @@ export function suggestBox(heading: string, intro: string): { el: HTMLElement; d
 
   const list = () => {
     const ideas = community.threads(BOARD, 'new').filter((t) => !t.removed).slice(0, SHOWN);
-    if (!ideas.length) return h('p.muted.suggest-empty', 'No suggestions yet. Yours could be the first.');
+    if (!ideas.length) return h('p.muted.suggest-empty', 'Nobody’s said anything yet. Go on.');
     return h('ul.suggest-list', ideas.map((t) => {
       const replies = t.posts.filter((p) => !p.deleted && !p.removed).length - 1;
       return h('li', h('a', { href: `/community/t/${t.id}` },
@@ -32,14 +32,14 @@ export function suggestBox(heading: string, intro: string): { el: HTMLElement; d
     const me = community.me();
     if (!me) {
       return h('div.suggest-signin',
-        h('p', community.live ? 'Log in to add your suggestion. Accounts are free.' : 'Sign in to add your suggestion.'),
+        h('p', community.live ? 'Log in and tell us. Accounts are free.' : 'Sign in to add your suggestion.'),
         h('div.suggest-acts',
           h('button.btn.red', { type: 'button', on: { click: () => signInDialog(render) } }, community.live ? 'Log in' : 'Sign in'),
           community.live ? h('a.btn', { href: '/signup' }, 'Sign up free') : null));
     }
     if (me.blocked) return h('p.muted.suggest-signin', icon('lock', 16), ' ', me.blocked);
     const title = h('input', { id: 'sg-title', name: 'title', maxlength: '120', autocomplete: 'off', placeholder: 'For example: let us go inside every house' }) as HTMLInputElement;
-    const body = h('textarea', { id: 'sg-body', name: 'body', rows: '4', maxlength: '4000', placeholder: 'Tell us more, if you like: how it would work, what it would add.' }) as HTMLTextAreaElement;
+    const body = h('textarea', { id: 'sg-body', name: 'body', rows: '4', maxlength: '4000', placeholder: 'How would it work?' }) as HTMLTextAreaElement;
     title.value = draft.title;
     body.value = draft.body;
     title.addEventListener('input', () => (draft.title = title.value));
@@ -55,7 +55,7 @@ export function suggestBox(heading: string, intro: string): { el: HTMLElement; d
       try {
         await community.createThread(BOARD, t, body.value.trim() || t);
         draft = { title: '', body: '' };
-        toast('Thanks, your suggestion is posted');
+        toast('Got it. It’s on the forum');
         render();
       } catch (x) {
         err.textContent = x instanceof Error ? x.message : 'Something went wrong. Try again.';
@@ -75,7 +75,7 @@ export function suggestBox(heading: string, intro: string): { el: HTMLElement; d
       h('p.suggest-intro', intro),
       form(),
       h('div.suggest-latest',
-        h('h3', 'Latest suggestions'),
+        h('h3', 'What other people want'),
         list(),
         h('a.textbtn', { href: `/community/c/${BOARD}` }, 'See every suggestion')));
   };

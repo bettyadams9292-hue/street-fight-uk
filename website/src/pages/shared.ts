@@ -15,7 +15,7 @@ export function playButton(compact = false): HTMLElement {
   if (LAUNCHED && PLAY_URL) return h(`a.btn.red.play-btn${compact ? '.compact' : ''}`, { href: playHref() }, h('span.pn', 'Play now'));
   return h(`button.btn.play-btn.soon${compact ? '.compact' : ''}`, {
     type: 'button', 'aria-disabled': 'true', 'aria-label': 'Play now: coming soon',
-    on: { click: () => toast('Hard Graft isn\u2019t out yet. Launch news goes on the News page first.') },
+    on: { click: () => toast('Not yet. You’ll see it on the News page first.') },
   }, h('span.pn', 'Play now'), h('span.cs', 'Coming soon'));
 }
 
@@ -49,7 +49,7 @@ export function trailerBlock(): HTMLElement {
   }
   return h('div.trailer',
     streetImg(TRAILER.poster, '', '(max-width: 1100px) 100vw, 1100px'),
-    h('div.over', h('span.stamp', 'Trailer coming soon'), h('p', 'It\u2019ll be right here, and on the News page, the moment it\u2019s ready.')),
+    h('div.over', h('span.stamp', 'Trailer coming soon'), h('p', 'It’ll be here the minute it’s ready.')),
   );
 }
 
@@ -135,7 +135,7 @@ export function bossGrid(list: Boss[]): HTMLElement {
       h('p.bc-where', icon('mapPin', 16), b.where),
       h('h3', b.name),
       h('p.bc-line', b.line))))),
-    h('p.rail-hint', { 'aria-hidden': 'true' }, icon('back', 16), `Swipe to meet all ${list.length}`));
+    h('p.rail-hint', { 'aria-hidden': 'true' }, icon('back', 16), `${list.length} of them. Keep swiping`));
 }
 
 /** Features as cards, each with its icon in a lit ring. */
@@ -152,8 +152,8 @@ export function featureGrid(list: Feature[]): HTMLElement {
  */
 export function announceBar(): HTMLElement {
   return h('a.announce', { href: playHref() ?? '/news/hard-graft-is-going-3d' },
-    h('span.announce-long', currentUser() ? 'The 2D game is free on your account. Play it before the 3D and online version.' : 'Make a free account and try Hard Graft in 2D before you buy the 3D and online version.'),
-    h('span.announce-short', currentUser() ? 'Try 2D free before 3D and online.' : 'Free account, free 2D game.'),
+    h('span.announce-long', currentUser() ? 'Brack’s still there. So are the lads you ran away from.' : 'Hard Graft in 2D is free with an account. Come and see if you can handle Tanner Road.'),
+    h('span.announce-short', currentUser() ? 'Back to Brack?' : 'Free account, free 2D game.'),
     h('span.announce-go', currentUser() ? 'Play free' : 'Sign up'));
 }
 
@@ -163,17 +163,17 @@ export function announceBar(): HTMLElement {
  */
 export function nowAndNext(): HTMLElement {
   return h('section.sec.now-next', { 'aria-labelledby': 'nn-title' }, h('div.wrap',
-    h('h2.h-sec', { id: 'nn-title' }, 'Play it in 2D today'),
+    h('h2.h-sec', { id: 'nn-title' }, 'Start here'),
     h('div.nn-grid',
       h('div.nn-card.now',
         h('span.stamp', 'Free to play'),
-        h('h3', 'The game on this site'),
-        h('p', 'This is Hard Graft as it started out: a side-scroller, played left and right along the main road. It\u2019s free with a Hard Graft account, the account is free too, and it\u2019s all in there: the twenty districts, the bosses, the jobs, the Metro, the CaliPhone and the music.'),
+        h('h3', 'Brack from the side'),
+        h('p', 'The original 2D game, left to right down the main road with trouble at both ends. Twenty districts, everybody who runs them, the jobs, the Metro and the music are all in it. The game’s free, and so is the account you need for it.'),
         h('div.nn-acts', currentUser() ? playButton() : h('a.btn.red', { href: signUpHref(PLAY_URL) }, 'Sign up and play free'))),
       h('div.nn-card.next',
         h('span.stamp', 'In the works'),
-        h('h3', 'Next, Hard Graft in 3D'),
-        h('p', 'We\u2019ve started building Hard Graft as a full 3D town, with the camera behind your fighter and the whole street around you. It\u2019s an early prototype for now, but the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Everything you love in the side-scroller comes with it, and online play arrives alongside. We haven\u2019t set a date yet.'),
+        h('h3', 'Brack from the inside'),
+        h('p', 'Same town, except now you can walk round the back of it. We’re building Hard Graft in full 3D, and online play comes with it. What you’ll see in the pictures is an early prototype. The finished thing will be fully ultra-realistic and run without a stutter. No date yet, and we won’t make one up.'),
         h('div.nn-acts', h('a.btn', { href: '/news/a-walk-round-the-3d-town' }, 'Look round the 3D town'), h('a.btn', { href: '/news/a-walk-round-the-3d-town#suggest' }, 'Suggest something'))),
     )));
 }

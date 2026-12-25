@@ -9,7 +9,7 @@ const GROUPS: WikiArticle['group'][] = ['Basics', 'Fighting', 'Getting on', 'Aro
 
 export function wikiPage(): Page {
   const list = h('div.wk-groups');
-  const empty = h('p.wk-empty', { hidden: true }, 'Nothing matches that. Try a simpler word, like “money” or “bus”.');
+  const empty = h('p.wk-empty', { hidden: true }, 'Nothing on that. Try a simpler word, like “money” or “cab”.');
   const draw = (q: string) => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (a: WikiArticle) => words.every((w) => `${a.title} ${a.blurb} ${a.lead}`.toLowerCase().includes(w));
@@ -25,14 +25,14 @@ export function wikiPage(): Page {
   const search = h('input.search-input.wk-search', { type: 'search', placeholder: 'Search GraftWiki', 'aria-label': 'Search GraftWiki', on: { input: (e: Event) => draw((e.target as HTMLInputElement).value) } });
   draw('');
   const el = h('div',
-    pageHead('GraftWiki', 'Everything you need to know to get by in Brack, from the buttons to the bosses. The same guide your fighter carries on their phone.', 2),
+    pageHead('GraftWiki', 'What Mo would tell you if he could sit still long enough. It’s on your phone in the game as well.', 2),
     h('section.sec.wk-sec', h('div.wrap',
       h('div.wk-searchrow', icon('search', 22), search),
       list, empty,
-      h('div.wk-more', h('p', 'Want to see it for yourself?'), h('div.controls-row', playButton(), h('a.btn', { href: '/town' }, 'Explore the map'))),
+      h('div.wk-more', h('p', 'You’ll learn more in five minutes on Tanner Road.'), h('div.controls-row', playButton(), h('a.btn', { href: '/town' }, 'Unfold the map'))),
     )),
   );
-  return { el, meta: { title: 'GraftWiki', description: 'GraftWiki: the guide to Hard Graft. Controls, fighting, money, jobs, getting about, the fight club and more.' } };
+  return { el, meta: { title: 'GraftWiki', description: 'How to get by in Brack: the buttons, the fights, the money and staying out of the cells. The Hard Graft guide.' } };
 }
 
 export function wikiArticlePage(id: string): Page {

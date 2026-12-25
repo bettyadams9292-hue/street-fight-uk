@@ -52,14 +52,17 @@ No invented testimonials, player counts, review scores, release dates or prices 
 
 ## Voice
 
-How the site talks (rewritten in this voice on 20 Dec 2026). Every new line of copy should read the same.
+How the site talks (Leeko's copy brief, 25 Dec 2026). Every new line should read the same.
 
-- A small British studio talking about its own game. "We" is Cali Labs, "you" is the player. British spelling and words.
-- Plain and specific. Name the place, the person, the number: "Big Lenny runs it", "a train every ninety seconds". Cut the adjective if a fact can do the job.
-- Dry, not jokey. The humour is already in the world's own names (Weatherspoons, Lloyd's THC, Dodgy Del), so the copy doesn't add punchlines.
-- No slogans and no marketing filler: no "Your X. Your Y. Your Z.", no "experience", "immersive", "journey", "unforgiving", "dive in", "take it to the next level". No single word picked out in a colour.
+- Written to the player, not about the game. Don't explain what a thing is or list what it offers: put them in it ("Mo's texted", "Bear that in mind before you go asking what's in one") and stop early.
+- A real person from a small British studio, straight-faced, a bit dry. "We" is Cali Labs, "you" is the player. British spelling and words, no put-on slang or accents, no gangster-film lines.
+- Plain and specific: the place, the person, the price. If a line could sit on another game's website, it goes.
+- Vary it. Not every line is a joke and not every heading is a threat; some just say what's there. Don't reuse a joke or a sentence shape on the same page.
+- The bosses speak for themselves: use their own lines from `src/ai/bosses.ts`. Names, prices and who runs where come from the game's code, never from memory.
+- Banned: "discover", "experience", "immersive", "dynamic", "unique", "engaging", "whether you're", "this is where", "designed to", "allows you to", "here's how it works", "more than just a game", "Your X. Your Y. Your Z."
+- Clear beats clever for anything about money, licences, passwords, email, refunds, errors and forum rules. GraftWiki's leads have the voice; its facts stay plain.
 - Straight about what isn't finished: "It isn't playable yet", "We're still building it". "Coming soon" only as a stamp label.
-- Headings are short statements or plain names ("The town", "How it plays", "Online is next").
+- Headings are short and sound said, not titled ("It never stops", "Who are you, then?").
 - The 3D game (Leeko, 22 Dec 2026): what's shown is an early prototype with placeholder assets; the finished game will be fully ultra-realistic, with gorgeous graphics and smooth, lag-free play. Say that plainly, player to player, and never list what we're working on next: that's internal.
 - Selling (Leeko, 25 Dec 2026): Store lines have to make somebody want the thing. Say what it gets you in Brack, with the real name and the real price ("The Codfather is £35,000"), never what a pack is good for in general ("a bit of breathing room"). Still nothing that isn't true: no countdowns, no fake was-prices, and say when something isn't in the game yet.
 - Product names are always written the same: Hard Graft, Cali Labs, Spliffify, DopeTV, CaliLabs FM, the Community.

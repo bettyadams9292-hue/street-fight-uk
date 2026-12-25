@@ -43,10 +43,10 @@ const MENU_NOTES: Record<string, string> = {
 
 /** The bar's Features menu: everything about the game itself, under one button. */
 const FEATURES: [string, string, string, string][] = [
-  ['game', 'The Game', '/game', 'What Hard Graft is and how it plays'],
-  ['town', 'The Town', '/town', 'The map of Brack, district by district'],
-  ['phone', 'The CaliPhone', '/phone', 'Your phone and every app on it'],
-  ['wiki', 'GraftWiki', '/wiki', 'How to play, from the first punch'],
+  ['game', 'The Game', '/game', 'What you’re in for'],
+  ['town', 'The Town', '/town', 'Brack, and who runs which bit'],
+  ['phone', 'The CaliPhone', '/phone', 'Mo’s texted. Have a look'],
+  ['wiki', 'GraftWiki', '/wiki', 'How to get by round here'],
 ];
 const IN_FEATURES = new Set(FEATURES.map(([id]) => id));
 
@@ -184,8 +184,8 @@ function footer(): HTMLElement {
     h('div.footer-grid',
       h('div',
         logoImg('170px', { class: 'footer-logo', loading: 'lazy' }),
-        h('p.muted', 'A street-fighting game set in a British town, made by Cali Labs.')),
-      col('The game', [['About the game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
+        h('p.muted', 'Made in Britain by Cali Labs. Brack isn’t a real place. You’d recognise it, though.')),
+      col('The game', [['The Game', '/game'], ['The Town', '/town'], ['The CaliPhone', '/phone'], ['GraftWiki', '/wiki'], ['Hard Graft Online', '/online'], ['Store', '/store'], ['News', '/news']]),
       col('Watch and listen', [['Cartoons', '/cartoons'], ['Spliffify', '/music'], ['Search music', '/music/search'], ['Your Library', '/music/library']]),
       col('Community', [['Sign up', '/signup'], ['Log in', '/login'], ['Activate a licence', '/activate'], ['Forum', '/community'], ['Bug reports', '/community/c/bugs'], ['Suggestions', '/community/c/suggestions'], ['Community rules', '/community/t/welcome']]),
     ),

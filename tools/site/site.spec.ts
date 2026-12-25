@@ -213,7 +213,7 @@ test.describe('customer paths', () => {
     await page.setViewportSize({ width: 390, height: 700 });
     await open(page, '/this-was-never-a-page');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/wrong turn/i);
-    await expect(page.getByRole('link', { name: /Go to the homepage/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Back to the main road/i })).toBeVisible();
     await expect(page.locator('.nf-list a')).toHaveCount(8);
   });
 });

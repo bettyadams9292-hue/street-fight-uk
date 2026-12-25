@@ -28,23 +28,23 @@ export function newsPage(): Page {
   render();
 
   const el = h('div',
-    pageHead('News', 'Everything new in Hard Graft, from game updates and development diaries to fresh music and new episodes.', 3),
+    pageHead('News', 'What we’ve built, what we’ve broken and what’s out this week.', 3),
     h('section.sec', h('div.wrap',
       h('a.news-feature', { href: `/news/${featured.slug}` },
         h('div.img', img(featured.image, '', { width: 1200, height: 750 })),
         h('div', h('div.news-meta', h('span.cat', featured.category), h('time', { datetime: featured.date }, fmtDate(featured.date))), h('h2', featured.title), h('p', featured.summary))),
-      h('div.sec-head', { style: { marginBottom: '32px' } }, h('h2.h-sub', 'Every update'), chips),
+      h('div.sec-head', { style: { marginBottom: '32px' } }, h('h2.h-sub', 'The lot'), chips),
       grid,
     )),
   );
-  return { el, meta: { title: 'News', description: 'Development diaries, game updates, new music and new episodes from the Hard Graft team.' } };
+  return { el, meta: { title: 'News', description: 'What’s happening with Hard Graft: the game, the music and the cartoons, from the people making them.' } };
 }
 
 export function articlePage(slug: string): Page {
   const a = ARTICLES.find((x) => x.slug === slug);
   if (!a) {
     return {
-      el: h('div', pageHead('Not found', 'That article doesn\u2019t exist.', 3, [['News', '/news']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/news' }, 'All news')))),
+      el: h('div', pageHead('Not found', 'We never wrote that one. Or we did, and it’s moved.', 3, [['News', '/news']]), h('section.sec', h('div.wrap', h('a.btn', { href: '/news' }, 'All news')))),
       meta: { title: 'Not found | News', description: 'That article doesn\u2019t exist.' },
     };
   }

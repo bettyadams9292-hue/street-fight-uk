@@ -8,16 +8,16 @@ import { pageHead, playButton } from './shared.js';
 import { appIcon, PHONE_APPS, phoneShowcase, type PhoneApp } from './phoneShow.js';
 
 const USES: { icon: string; title: string; body: string }[] = [
-  { icon: 'mapPin', title: 'Getting about', body: 'Maps shows the whole town and draws your route to the door. From any place you can run there, drive your own car or book a Duber cab.' },
-  { icon: 'fist', title: 'Work and trouble', body: 'Jobs keeps the job you’re on and its clock. Heat tells you how hot it is for you on every street. Messages has news from Mo and the town.' },
-  { icon: 'coins', title: 'Your money', body: 'Your bank’s own app shows your balance and statement. Business shows how your leases are doing and what’s waiting in each till.' },
-  { icon: 'people', title: 'You and your crew', body: 'Me has your stats and buffs. Crew picks who follows you. CaliHome moves your furniture about when you’re at home.' },
+  { icon: 'mapPin', title: 'Getting about', body: 'Maps knows the way to every door in Brack. Run it, drive it, or let a Duber take you and keep your trainers clean.' },
+  { icon: 'fist', title: 'Work and trouble', body: 'Jobs has the clock on whatever you’ve promised to do. Heat tells you which streets to stay off tonight.' },
+  { icon: 'coins', title: 'Your money', body: 'The bank app shows you where it all went. Business shows you what’s sat in the tills, waiting for you or whoever gets there first.' },
+  { icon: 'people', title: 'You and your crew', body: 'Crew’s where you find out who’s walking with you. Me is you, in numbers. CaliHome’s for the sofa.' },
 ];
 
 const GROUPS: { id: PhoneApp['group']; title: string; body: string }[] = [
-  { id: 'phone', title: 'On every phone', body: 'These come with the phone and can’t be taken off.' },
-  { id: 'store', title: 'From CaliStore', body: 'Free to download. A new phone already has Duber, Jobs and Crew; get the rest when you need them. Hold an app on the home screen to take it off again.' },
-  { id: 'bank', title: 'Your bank', body: 'Pick Califax or Lloyd’s THC in CaliStore and your bank’s own app appears, in its own colours.' },
+  { id: 'phone', title: 'On every phone', body: 'You’re stuck with these.' },
+  { id: 'store', title: 'From CaliStore', body: 'All free. Duber, Jobs and Crew are on there already, and the rest are waiting when you need them. Hold one down on the home screen to get rid of it.' },
+  { id: 'bank', title: 'Your bank', body: 'Califax or Lloyd’s THC. Choose in CaliStore and their app turns up. Neither of them’s your friend.' },
 ];
 
 export function phonePage(): Page {
@@ -27,27 +27,27 @@ export function phonePage(): Page {
       appIcon(a, 34),
       h('span.pa-text', h('b', a.name, a.starter ? h('small', 'On a new phone') : null), h('span', a.line))));
   const el = h('div.phone-page',
-    pageHead('The CaliPhone', 'Your fighter’s phone is how you find your way round Brack, keep up with your work and keep an eye on your money. Most of what you do between fights happens on it.', 3),
+    pageHead('The CaliPhone', 'Everybody who’s after you has got the number.', 3),
     h('section.sec.phone-sec', { 'aria-labelledby': 'try-title' }, h('div.wrap.phone-grid',
       h('div',
-        h('h2.h-sec', { id: 'try-title' }, 'What it’s for'),
-        h('p.lede', { style: { marginTop: '24px' } }, 'There’s no menu of screens to dig through. When you want to get somewhere, check a job or see who’s with you, you take your phone out, the same as you would in real life.'),
-        h('p.muted', 'Press P, tap the phone button, or click the right stick on a controller. It slides up out of your pocket and you carry on from there. You can’t use it in the middle of a fight.'),
+        h('h2.h-sec', { id: 'try-title' }, 'It never stops'),
+        h('p.lede', { style: { marginTop: '24px' } }, 'Mo wants to know if you’ve eaten. A lad you did a job for has got another one. The bank’s got your balance, if you’re feeling brave. It all comes through on this.'),
+        h('p.muted', 'Press P, tap the phone button or click the right stick on a controller, and it’s out of your pocket. Not in the middle of a fight, though. Have some manners.'),
         h('ul.pa-uses', USES.map((u) => h('li', h('span.pa-ic', icon(u.icon, 20)), h('div', h('b', u.title), h('p', u.body)))))),
       phone)),
     h('section.sec.pa-apps', { 'aria-labelledby': 'apps-title' }, h('div.wrap',
-      h('h2.h-sec', { id: 'apps-title' }, 'Every app on it'),
-      h('p.lede', { style: { marginTop: '20px', maxWidth: '62ch' } }, `These are the ${PHONE_APPS.length} apps in the game, and nothing else. Tap one to open it on the phone.`),
+      h('h2.h-sec', { id: 'apps-title' }, 'Go through it'),
+      h('p.lede', { style: { marginTop: '20px', maxWidth: '62ch' } }, `There are ${PHONE_APPS.length} apps in the game and they’re all here. Tap one and it’ll open on the phone.`),
       h('div.pa-groups', GROUPS.map((g) => h('div.pa-group',
         h('h3', g.title), h('p.muted', g.body),
         h('ul.pa-list', PHONE_APPS.filter((a) => a.group === g.id).map(row))))))),
     h('section.sec.pa-spliff', { 'aria-labelledby': 'spliff-title' }, h('div.wrap.pa-spliff-in',
       h('img', { src: '/img/brand/spliffify-mark-192.webp', alt: '', width: 96, height: 96, loading: 'lazy' }),
       h('div',
-        h('h2.h-sec', { id: 'spliff-title' }, 'Music is on Spliffify'),
-        h('p.lede', { style: { marginTop: '20px' } }, 'Spliffify is the phone’s music app. CaliLabs FM, the town’s radio station, plays live inside it, with Kilowatt on the mic, and every song is there to play whenever you want.'),
-        h('p.muted', 'Wear your CaliPods to listen while you’re out. The same songs are on Spliffify here on the website.'),
+        h('h2.h-sec', { id: 'spliff-title' }, 'Put some music on'),
+        h('p.lede', { style: { marginTop: '20px' } }, 'Kilowatt’s on CaliLabs FM, day and night, and he’s got opinions. If you’d rather he didn’t, every song’s on Spliffify to play when you like.'),
+        h('p.muted', 'You’ll want CaliPods in to listen while you’re out. You can play the lot on here for nothing.'),
         h('div.controls-row', { style: { marginTop: '24px' } }, h('a.btn.red', { href: '/music' }, 'Open Spliffify'), playButton())))),
   );
-  return { el, meta: { title: 'The CaliPhone', description: 'Your fighter’s phone in Hard Graft: what it’s for, and every app on it, from Maps and Duber to Spliffify with CaliLabs FM inside.' } };
+  return { el, meta: { title: 'The CaliPhone', description: 'The phone in your fighter’s pocket, and every app on it. Mo’s texted. So has somebody you’d rather hadn’t.' } };
 }

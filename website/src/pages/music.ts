@@ -41,8 +41,8 @@ interface Coll {
 
 /** Playlists the site makes from the catalogue itself, alongside the ones in releases.json. */
 const VIRTUAL = [
-  { id: 'calilabs-fm', title: 'CaliLabs FM', about: 'Every song on the radio station inside the game.', list: () => cat.tracks.filter((t) => t.station) },
-  { id: 'everything', title: 'Everything', about: 'The whole catalogue, newest first.', list: () => [...cat.tracks].sort((a, b) => (b.released ?? '').localeCompare(a.released ?? '')) },
+  { id: 'calilabs-fm', title: 'CaliLabs FM', about: 'Everything Kilowatt’s got on the desk.', list: () => cat.tracks.filter((t) => t.station) },
+  { id: 'everything', title: 'Everything', about: 'The lot, newest first.', list: () => [...cat.tracks].sort((a, b) => (b.released ?? '').localeCompare(a.released ?? '')) },
 ];
 
 function featured(): Coll[] {
@@ -294,7 +294,7 @@ function tabs(tab: Tab): HTMLElement {
   return h('nav.sp-tabs', { 'aria-label': 'Spliffify' }, t('/music', 'home', 'home', 'Home'), t('/music/search', 'search', 'search', 'Search'), t('/music/library', 'library', 'library', 'Your Library'));
 }
 
-function shell(tab: Tab, main: HTMLElement, title: string, description = 'Spliffify: every original song from Hard Graft, free to stream. Grime and UK rap by Leeko, DECCA and friends.'): Page {
+function shell(tab: Tab, main: HTMLElement, title: string, description = 'The music from Hard Graft, free to play. Grime and UK rap from Leeko, DECCA and VINI, made for Brack.'): Page {
   const mine = offs;
   const el = h('div.sp', sidebar(tab), h('div.sp-main', main), nowPanel(), tabs(tab));
   markPlaying(el);
@@ -313,7 +313,7 @@ export function musicPage(view: string, id?: string): Page {
   if (view === 'search') return shell('search', searchView(), 'Search');
   if (view === 'library') return shell('library', libraryView(), 'Your Library');
   const c = resolve(view, id ?? '');
-  if (!c) return shell('', h('div.sp-pad', emptyState('Couldn\u2019t find that', 'It may have been a playlist kept in another browser.', '/music', 'Back to Spliffify')), 'Not found');
+  if (!c) return shell('', h('div.sp-pad', emptyState('Couldn\u2019t find that', 'It might be a playlist you made in another browser.', '/music', 'Back to Spliffify')), 'Not found');
   return shell('', collectionView(c), c.title, c.about || undefined);
 }
 
@@ -361,7 +361,7 @@ function homeView(): HTMLElement {
       shelf('Made by Hard Graft', null, featured().map((c) => card(c))),
       shelf('Artists', null, artists.map((a) => card(artistColl(a), 'Artist'))),
       shelf('Every drop', null, drops.map((d) => card(dropColl(d), `${fmtDate(d.date)} \u00b7 ${plural(d.tracks.length, 'song')}`))),
-      shelf('On CaliLabs FM in the game', '/music/playlist/calilabs-fm', cat.tracks.filter((t) => t.station).slice(0, 12).map((t, _i, list) => trackCard(t, list, 'CaliLabs FM', 'playlist:calilabs-fm')), 'The station you hear on your CaliPods in Hard Graft.'),
+      shelf('On CaliLabs FM in the game', '/music/playlist/calilabs-fm', cat.tracks.filter((t) => t.station).slice(0, 12).map((t, _i, list) => trackCard(t, list, 'CaliLabs FM', 'playlist:calilabs-fm')), 'What’s coming through your CaliPods while you’re getting chased.'),
     ));
   const wash = main.querySelector<HTMLElement>('.sp-wash')!;
   // The top of Home takes the colour of whatever you point at, as Spotify's does.
@@ -454,7 +454,7 @@ function libraryView(): HTMLElement {
     h('div.sp-libhead', h('h1', 'Your Library'), h('button.sp-pill.light', { type: 'button', on: { click: () => newPlaylist() } }, icon('plus', 18), 'Create playlist')),
     filterChips(draw),
     grid,
-    h('p.sp-small', 'Your library lives in this browser. When Hard Graft accounts go live, it\u2019ll follow you to every device.')));
+    h('p.sp-small', 'Your library lives in this browser. It won’t follow you to another device yet.')));
 }
 
 function collectionView(c0: Coll): HTMLElement {
@@ -534,7 +534,7 @@ function collectionBody(c: Coll): Node[] {
       ? artist ? h('section', h('h2.sp-h2', 'Popular'), trackList(c.tracks.slice(0, 5), c.title, { hideArtist: true, context: c.ctx, noHead: true }))
         : trackList(c.tracks, c.title, { playlistId: own?.id, context: c.ctx, showDate: true })
       : own ? emptyState('Let\u2019s find something for your playlist', 'Search below, or add songs from the \u22ef menu on any song.')
-        : c.ctx === 'liked' ? emptyState('Songs you like will appear here', 'Save songs by tapping the heart.', '/music/search', 'Find songs')
+        : c.ctx === 'liked' ? emptyState('Nothing liked yet', 'Hard to please. Tap the heart on something.', '/music/search', 'Find songs')
         : emptyState('Nothing here yet', 'Play something and it\u2019ll show up here.', '/music', 'Go home'),
     artist && c.tracks.length > 5 ? h('section.sp-shelf', h('header', h('h2', 'All songs')), trackList(c.tracks, c.title, { hideArtist: true, context: c.ctx, showDate: true })) : null,
     artist ? shelf('Discography', null, cat.drops().filter((d) => d.tracks.some((t) => cat.artistIdOf(t) === artist.id)).map((d) => card(dropColl(d), `${new Date(d.date).getFullYear()} \u00b7 Release`))) : null,
