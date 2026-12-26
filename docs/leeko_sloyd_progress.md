@@ -68,8 +68,9 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 252 | TerraceLoftDormer | approved | `rojvmvkc`; shape "252 TerraceLoftDormer v1" in Agent chat `tftu1d0a` | 1 | | 5.0 x 8.71 x 9.58 with porch and dormer (Agent's report) | 4,518 | 1 | passed | 4K texture; back wall came out in stained cream render, not brick |
 | 253 | EdwardianTerraceEnd | approved | `2urfwsbh`; shape "253 EdwardianTerraceEnd v1" in Agent chat `nmmaqayz` | 1 | | 7.44 x 10.10 x 9.75 with porch, bay and pots (Agent's report); block 6.2 x 8.4 | 3,492 | 1 | passed | 4K texture; brick a little brown |
 | 254 | SemiSteel1940s | approved | `ljdvmbdj`; shape "254 SemiSteel1940s v1" in Agent chat `nmmaqayz` | 1 | | 12.84 x 7.94 x 8.13 with canopies and pots (Agent's report) | 7,892 | 1 | passed | 4K texture |
-| 255 | SemiConcretePanel1940s | in progress | Agent chat `tftu1d0a` | | | | | | | |
-| 256 | SemiInterwarExtended | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 255 | SemiConcretePanel1940s | approved | `gjvwcctr`; shape "255 SemiConcretePanel1940s v1" in Agent chat `tftu1d0a` | 1 | | 13.07 x 7.90 x 8.22 (Agent's report) | 8,800 | 1 | passed | 4K texture; plank lines a little soft under the pebble finish |
+| 256 | SemiInterwarExtended | in progress | v2 in Agent chat `nmmaqayz` | 1 | v1 had twin chimneys side by side and a peaked lean-to roof | | | | | |
+| 257 | Semi1970s | in progress | Agent chat `tftu1d0a` | | | | | | | |
 
 ## What we've learned
 
