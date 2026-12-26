@@ -69,8 +69,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 253 | EdwardianTerraceEnd | approved | `2urfwsbh`; shape "253 EdwardianTerraceEnd v1" in Agent chat `nmmaqayz` | 1 | | 7.44 x 10.10 x 9.75 with porch, bay and pots (Agent's report); block 6.2 x 8.4 | 3,492 | 1 | passed | 4K texture; brick a little brown |
 | 254 | SemiSteel1940s | approved | `ljdvmbdj`; shape "254 SemiSteel1940s v1" in Agent chat `nmmaqayz` | 1 | | 12.84 x 7.94 x 8.13 with canopies and pots (Agent's report) | 7,892 | 1 | passed | 4K texture |
 | 255 | SemiConcretePanel1940s | approved | `gjvwcctr`; shape "255 SemiConcretePanel1940s v1" in Agent chat `tftu1d0a` | 1 | | 13.07 x 7.90 x 8.22 (Agent's report) | 8,800 | 1 | passed | 4K texture; plank lines a little soft under the pebble finish |
-| 256 | SemiInterwarExtended | in progress | v2 in Agent chat `nmmaqayz` | 1 | v1 had twin chimneys side by side and a peaked lean-to roof | | | | | |
-| 257 | Semi1970s | in progress | Agent chat `tftu1d0a` | | | | | | | |
+| 256 | SemiInterwarExtended | approved | `nbkqkoz5`; shape "256 SemiInterwarExtended v2" in Agent chat `nmmaqayz` | 2 | twin chimneys, peaked lean-to roof; first paint `ee1b535l` had white patches on the back wall | 15.29 x 9.21 x 9.19 (Agent's report) | 5,680 | 1 | passed | 4K texture; the outside chimney covers part of the lean-to door |
+| 257 | Semi1970s | approved | `pv6cxv4o`; shape "257 Semi1970s v1" in Agent chat `tftu1d0a` | 1 | second paint `dd4ynqtf` was no better, not used | 17.36 x 8.01 x 9.30 with garages (Agent's report) | 6,706 | 1 | passed | 4K texture; faint pale streaks above the back doors; both front doors came out orange |
+| 258 | DetachedInterwar | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 259 | Detached1980s | in progress | Agent chat `tftu1d0a` | | | | | | | |
 
 ## What we've learned
 
@@ -99,6 +101,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Best way to make a building (rows 245 and 246, about 8 minutes each, one try):** have the Agent build the clean shape at exact size: flat blank side walls, real modelled windows and doors, flat base colours on one material, every face in its own UV space. Then Retexture it at 0 credits. It comes out crisper than picture to 3D, at 2,500 to 3,500 triangles instead of 20,000, and copies join in a row. For the next one, copy a finished shape ("... v1", not the painted one) and say what changes.
 - **Only two jobs run at once on the account.** A third shape is refused, not queued: ask again when one finishes.
 - **The Agent wrongly says parts are missing** when they are round the back (252: dormer, back windows, pots). Turn the model yourself before asking for a fix.
+- **Say what the back wall is made of** in the Retexture prompt ("the back wall is clean continuous brick, no paint or white patches"), or it can smear white across it (256, 257).
 - **Red brick in a Retexture prompt:** write "dark sooty red brick, deep brownish red, never orange". "Red-orange" and "mid red" both came out orange. An end house has to use the same brick wording as its row.
 - **New flowering bushes:** copy `127 ShrubHydrangea v4`, keep every leaf card where it is, recolour the leaves, scale the whole bush, and only swap or recolour the flower heads. Moving or scaling single leaf cards ruined it twice.
 - **Colours must be in a texture.** Unity's normal materials ignore vertex colours, so the plants shaded with them (126 to 132) will look flatter and brighter there unless the shader multiplies vertex colour in. Check them in Unity first. Ask for a small gradient texture on anything new.
