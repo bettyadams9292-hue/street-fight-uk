@@ -82,8 +82,8 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 266 | ModernTerraceMid | approved | **266 ModernTerraceMid v1 final** in Agent chat `61ozi49t` (old paints `erto4wrc`, `yudv9ydy`); shape "266 ModernTerraceMid v1" in `nmmaqayz` | 3 | back wall painted mustard twice; fixed by copying the side wall brick onto it | shell 4.8 x 8.8 x 8.6 (Agent's report) | 3,066 | 1 | passed | 4K texture |
 | 267 | ModernTerraceEnd | approved | **267 ModernTerraceEnd final 3** in Agent chat `voh5ro1q` (old paints `ymamyd41`, `3sxkkceb`, and "final" and "final 2"); shape "267 ModernTerraceEnd v1" in `nmmaqayz` | 5 | paints streaky, then peach; brick and tiles drawn in code instead | 5.30 x 9.77 x 8.63 (Agent's report) | 2,108 | 1 | passed | 4K texture |
 | 268 | EstateTimberBalconies | approved | **268 EstateTimberBalconies v1** in Agent chat `tftu1d0a` | 1 | | 14.00 x 10.84 x 9.00 (Agent's report) | 7,370 | 1 | passed | 4K texture, drawn in code with the shape in one job |
-| 269 | ShopRowNarrow | in progress | Agent chat `tftu1d0a` | | | | | | | |
-| 270 | ShopTudor1920s | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 269 | ShopRowNarrow | in progress | v1 sent as a one-job brief in Agent chat `tftu1d0a`, not checked yet (stopped 26 Dec 20:11) | | | | | | | |
+| 270 | ShopTudor1920s | in progress | v1 sent as a one-job brief in Agent chat `nmmaqayz`, not checked yet (stopped 26 Dec 20:11) | | | | | | | |
 
 ## What we've learned
 
