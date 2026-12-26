@@ -186,6 +186,7 @@ Score each out of 10. All must be 9 or more.
 
 ## 8. What we have learned about Sloyd
 
+- **Keep building shapes simple before painting.** Ask for each roof slope as one flat plane (tiles are painted on) and each whole wall as one UV island, with merged vertices. A house with about 5,000 vertices paints sharp, level brick; one with 25,000 came out smeared, with white specks along every tile course. For red brick say "dark dull plum-red, no orange, no yellow", and say the back wall is the same brick.
 - **Fix with Agent first.** *Edit Model* followed by *Make 3D* rebuilds the whole model and can lose good parts. *Edit Texture* is only a
   hand brush for small stains.
 - **Rebuild, don't clean.** Generated windows and doors stay ragged however much they are smoothed. Asking for new frames, glass and doors in
