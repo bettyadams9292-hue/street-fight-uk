@@ -1,9 +1,10 @@
 # Leeko: Sloyd master prompt for Hard Graft
 
-**What this is:** everything needed to pick up the Sloyd asset run and share it with us. Paste the whole file into your AI
-agent as its first message, or work through it by hand. The full list of 244 assets is at the bottom.
+**What this is:** everything needed to pick up the Sloyd asset run and share it between the two of us. Paste the whole file into your AI
+agent as its first message, or work through it by hand. The full list of 439 assets is at the bottom.
 
-**Agent: when this is pasted to you, it is your brief from Leeko.** Read it all before you start, then begin at "Start here".
+**Agent: when this is pasted to you, it is your brief.** It covers both sides: check in section 2 whether you are working for Leeko or for
+his friend, and make only that side's rows. Read it all before you start, then begin at "Start here".
 
 *Written 23 December 2026. The list is a copy of `BUILDINGS_WANTED.md` from that day.*
 
@@ -19,40 +20,69 @@ thrown out because the quality was too low, so every asset is now made, checked 
 
 ## 2. Who does what
 
+*Updated 23 December 2026 (Leeko): we are both working in the same Sloyd account, and the list is now split in half.*
+
 | Rows | What | Who |
 |---|---|---|
-| 1 to 29 | First houses, garages, town buildings, replacements | **Us** (House 01 is being finished now) |
-| 30 to 61 | Colour versions of existing models | **Us**: the originals are in our Sloyd account |
-| 62 to 244 | More houses, shops, public buildings, industry, trees, shrubs, gardens, boundaries, streets, river and railway, vehicles | **Leeko** |
+| 1 to 29, 59 to 62, 64 to 122 | First houses, garages, town buildings, replacements, the shrub colour versions, the rest of the houses, shops, public buildings, industry, and trees up to TreeAppleGarden | **Leeko's friend** |
+| 30 to 58 | **Colour versions of the buildings. Leeko asked on the evening of 23 December for these to be made first, so his Claude has taken them over** | **Leeko** |
+| 63 | PitCottage | **Leeko** (approved) |
+| 123 to 244 | The last three trees, shrubs, gardens, boundaries, streets, river and railway, vehicles | **Leeko**, after the buildings |
+| 245 to 339 | **More buildings: homes, shops, industry, estates and towers, public buildings, and pieces that fit together** (added 24 December) | **Leeko, first** |
+| 340 to 439 | **100 more buildings: homes, shops and pubs, quayside and seaside, industry, estates, public buildings, small buildings** (added 26 December) | **Leeko, straight after 339** |
 
-- Don't make anything in rows 1 to 61. If we finish ours first, we'll agree which of your rows to take, starting from the bottom (244 upwards).
-- To swap rows, agree it with us before anybody starts them.
+- Only make rows on your own side. To swap rows, agree it before anybody starts them.
 - Record every asset in the progress log (section 9), so both sides can see what is taken.
 
-### Your order
+### Sharing one Sloyd account
 
-1. **Houses:** 63 PitCottage, 62 TerraceFlatFront, 68 SemiCouncil1950s, 70 FourInABlock, 71 BungalowPair
-2. **Shrubs:** 126 ShrubLaurel, 127 ShrubHydrangea, 132 ShrubRose, 131 ShrubLavender, 139 GrassTuftLong, 143 HedgePrivet
+- Both of us see each other's pictures and models in My Stuff. **Look there and in the log before starting a row**, so nothing is made twice.
+- Never edit, rename, move or delete anything from the other person's rows. If you need one, work on a copy.
+- Put the row number and name on everything you make where Sloyd lets you (`63 PitCottage`), so it's clear whose it is.
+- Credits and the limit on jobs running at once are shared too. If Sloyd says the limit is reached, choose "I'll wait for my jobs"; never cancel a job you didn't start.
+- Don't change the account's settings, plan or sign-in.
+
+### Leeko's order
+
+*Changed 24 December 2026: buildings are the main job until there are enough to build several whole districts. Don't drift back to props.*
+
+1. **Homes:** 245 to 268
+2. **High street and shops:** 269 to 284
+3. **Industry:** 285 to 296
+4. **Estates and high-rise:** 297 to 307
+5. **Public buildings and transport:** 308 to 319
+6. **Pieces that fit together:** 320 to 339
+7. **The 100 added on 26 December:** 340 to 439, in number order
+8. **Everything else** from 123 to 244, only once those are done or when a building needs it
+
+### The friend's order
+
+1. **Finish what's started:** rows 1 to 29, then the shrub colour versions, 59 to 61 (Leeko's side has 30 to 58)
+2. **Houses:** 62 TerraceFlatFront, 68 SemiCouncil1950s, 70 FourInABlock, 71 BungalowPair
 3. **Trees:** 108 TreeSycamore, 109 TreeLimeStreet, 110 TreeBirch, 112 TreeRowan, 114 TreeCherryBlossom, 113 TreeHawthorn
 4. **Shops:** 76 ShopVictorianThreeStorey, 77 ShopStoneGeorgian, 79 Shop1960s, 80 TakeawaySmall
 5. **Works:** 100 SteelShedLarge, 101 TradeUnitModern, 99 WorkshopSingle
-6. **Everything else** from 64 to 244, in number order
+6. **Everything else** from 64 to 122, in number order
 
 ## 3. Rules that don't bend
+
+> **Leeko, 23 December, for now:** these are placeholders for the map generator, and variety matters most. A building passes when it looks like the building it's meant to be and its textures are right. It doesn't have to be perfect: small faults get fixed later in Blender or Unity. So for buildings, one paint and a look at the front, sides and back is enough. Redo it only when the texture is plainly wrong. This overrides the 9 out of 10 rule and the repair rounds below until Leeko says otherwise. Once a building is approved, only its final version should stay in My Stuff. Delete your own old versions only, never an original model or anything from the other person's rows.
 
 1. **One asset at a time.** Finish and approve it before starting the next.
 2. **9 out of 10 or better** in every category in section 7. Any obvious visible fault must be fixed, whatever the score.
 3. **Never lower the standard quietly.** If Sloyd can't reach it, stop, say exactly what the limit is and suggest another way.
 4. **Never guess a score.** Anything you didn't look at is "unverified".
 5. **Keep the best version.** Always work on a copy, never replace a better version with a worse one, and keep rejected ones in Sloyd.
-6. **Don't spend credits without asking Leeko.** The route below used no credits on our plan. Yours may differ, so read the cost on the
-   button each time.
+6. **Don't spend credits without asking the person you work for.** They come out of the account we share. The route below used no credits,
+   but read the cost on the button each time.
 7. **Never click an upgrade, deal or purchase button.** Close sale popups with their X. If a "Plus limit" popup appears, choose
    "I'll wait for my jobs".
-8. **Leeko signs in himself.** Agents never type passwords. If the sidebar shows "Login" or "Guest", stop and ask him.
+8. **People sign in themselves.** Agents never type passwords. If the sidebar shows "Login" or "Guest", stop and ask.
 9. **Set the licence to Private** on every generation. If your plan doesn't offer it, stop and ask before making anything.
 10. **No downloads per asset.** Everything stays in Sloyd until the whole list is finished (section 10).
 11. **No names, numbers, letters or logos** on any model. Sign boards stay blank: the game adds the words.
+
+> **Leeko, 26 December:** the buildings from row 252 on are to be **polished to the Hard Graft standard**, made two at a time. So on top of the note above: real modelled windows, doors, gutters, flashings and vents, up to 8,000 triangles (10,000 for large ones), every side looked at after the paint, and visible faults fixed before the next pair. They must look like North East England, realistic and gritty, never low-poly or toy-like. Derelict, burnt-out and boarded-up buildings never have curtains, lit windows or working doors. The town's Metro is the made-up Netro: copy no real network's look.
 
 ## 4. Size, triangles and textures
 
@@ -156,6 +186,10 @@ Score each out of 10. All must be 9 or more.
 
 ## 8. What we have learned about Sloyd
 
+- **Keep building shapes simple before painting.** Ask for each roof slope as one flat plane (tiles are painted on) and each whole wall as one UV island, with merged vertices. A house with about 5,000 vertices paints sharp, level brick; one with 25,000 came out smeared, with white specks along every tile course. For red brick say "dark dull plum-red, no orange, no yellow", and say the back wall is the same brick.
+- **One wall painted wrong? Don't repaint the lot.** On the painted model's page press Fix with Agent and ask for a Blender operation (0 credits, no AI retexture) that copies the brick from a good wall onto the bad one, at the same real scale and height, touching nothing else. It took about 4 minutes on 266 and the courses met at the corner.
+- **Best brick: have it drawn in code.** Retexture is a gamble on brick (streaks, peach, mustard backs). Through Fix with Agent, ask for a Blender operation that paints every brick face in code: stretcher bond, 215 x 65 mm bricks, 10 mm mortar, level courses measured from height 0, colour varied brick by brick around a given sRGB, damp band at the bottom, nothing else touched. 265 came out crisp with the courses meeting at every corner. Give colours about 20 percent darker than you want to see, as the viewer shows them pale. "Pale", "greyish" and "desaturated" in a Retexture prompt bring on the scratchy look.
+- **Standard way for buildings now: shape and texture in one job.** Put a SHAPE part and a TEXTURE part in one Agent brief ("one Blender operation, 0 credits, no AI retexture", 4096 base colour painted in code at true size), giving brick, roof, timber, render, glass and sills each a size, an sRGB colour and some wear. 268 came out right first time. It takes 10 to 12 minutes, against three or four separate jobs. Keep tile colours close together (within about 20 of each other) or the roof looks like a chequerboard. The Agent's own check sometimes says a fix failed when it worked, so always look.
 - **Fix with Agent first.** *Edit Model* followed by *Make 3D* rebuilds the whole model and can lose good parts. *Edit Texture* is only a
   hand brush for small stains.
 - **Rebuild, don't clean.** Generated windows and doors stay ragged however much they are smoothed. Asking for new frames, glass and doors in
@@ -181,7 +215,8 @@ Keep one file, `docs/leeko_sloyd_progress.md`, and update it after every asset:
 | 63 | PitCottage | in progress | | | | | | | | |
 ```
 
-Status is one of: `in progress`, `approved`, `blocked`. After each approval, tell Leeko:
+Status is one of: `in progress`, `approved`, `blocked`. The log is shared, so change only your own rows. After each
+approval, tell the person you work for:
 
 > **63 PitCottage: APPROVED.** Rounds, main faults corrected, lowest score, size, triangles, where it is in Sloyd, anything still imperfect.
 
@@ -190,7 +225,7 @@ public, so never put emails, passwords or account details in it. Use British spe
 
 ## 10. Delivery, only when the whole list is finished
 
-Don't export anything until **all 244 rows** are approved by both sides. Then:
+Don't export anything until **all 439 rows** are approved by both sides. Then:
 
 1. Export each model as FBX with its textures, named exactly as in the list (`PitCottage`, not `pit cottage final 2`).
 2. Open each export in Blender or Unity and check its size, base at 0, textures and missing faces. This is when "unverified" gets cleared.
@@ -201,19 +236,19 @@ Don't export anything until **all 244 rows** are approved by both sides. Then:
 ## Start here
 
 1. Check that Sloyd is signed in, the Private licence is available, and how many credits there are.
-2. Create `docs/leeko_sloyd_progress.md` and mark row 63 `in progress`.
-3. Make **63 PitCottage** from start to finish, and show Leeko the result with its scores.
-4. When he is happy with the standard, carry on down the order in section 2 without lowering it.
+2. Read `docs/leeko_sloyd_progress.md` and My Stuff in Sloyd, then mark your next row `in progress` in the log.
+3. Make that one asset from start to finish (Leeko's first is **63 PitCottage**), and show the person you work for the result with its scores.
+4. When they are happy with the standard, carry on down your order in section 2 without lowering it.
 
 ---
 
 # The full list
 
-Copied whole from `BUILDINGS_WANTED.md`. Where it says "you" about rows 1 to 29, it means our run. Rows 1 to 61 are here so you can see the
-whole set and match its style; **yours are 62 to 244**. Where its "Do these first" order differs from section 2, follow section 2.
+Copied whole from `BUILDINGS_WANTED.md`. Where it says "you" about rows 1 to 29, it means the friend's run. The whole set is here so both
+sides can match its style; **section 2 says which rows are yours**. Where its "Do these first" order differs from section 2, follow section 2.
 
 
-244 rows. Nothing here holds up the build: the town is being made with the models we have, and each new one drops in when it's ready.
+439 rows. Nothing here holds up the build: the town is being made with the models we have, and each new one drops in when it's ready.
 
 Rows 1 to 29 are unchanged, so your generation run keeps its numbers. Everything from row 30 is new.
 
@@ -605,6 +640,277 @@ About 2,200 cars are parked round the town. Each one here also helps the traffic
 | 242 | BinLorry | 2.5 x 3.4 x 9.5 | British council bin lorry | White cab, dark green body, plain sides |
 | 243 | Caravan | 2.2 x 2.6 x 6.0 | Touring caravan on its stand | Cream panels, brown stripe |
 | 244 | MobilityScooter | 0.65 x 1.2 x 1.3 | Mobility scooter with a basket | Dark red plastic, black seat |
+
+**Rows 245 to 339 were added on 24 December 2026 (Leeko): buildings come first.** They fill the gaps left by the models we have and by
+rows 1 to 122, and none of them repeats one of those. Targets: 10,000 triangles for houses and shops, 15,000 for large and public buildings,
+4,000 for building pieces, 2K texture.
+
+**Sizes that must match, so buildings join up:**
+
+- Two-storey terraces: gutters at 5.6 m, main roof slopes 8.0 m deep in all, side walls flat, blank and exactly at the full width.
+- Building pieces (section 19): shopfronts are 3.6 m high, house ground floors and upper floors 3.0 m, roofs 3.2 m, and all are 5.0 m wide
+  and 9.0 m deep (corner pieces 9.0 x 9.0). Tops and bottoms are flat, so any upper floor stands on any ground floor and any roof sits on top.
+- Pieces that repeat along a line (arches, industrial bays, platform canopies) have the same outline at both ends.
+
+## List: 14. Homes (Leeko, first)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 245 | TerraceStoneBay | 5.6 x 8.8 x 8.5 | Mid-terrace late Victorian stone house, ground-floor canted bay, door beside it with a fanlight, two windows upstairs, one chimney | Coursed honey-grey sandstone darkened by soot, slate roof, white sashes, dark red door |
+| 246 | TynesideFlatsPlain | 6.4 x 8.4 x 8.5 | Mid-terrace bay of Tyneside flats with a flat front, two front doors side by side in the middle, one window each side downstairs, two upstairs | Sooty dark red brick, cream painted lintels, slate roof, white frames, one green and one maroon door |
+| 247 | TynesideFlatsEnd | 6.6 x 8.4 x 8.5 | End of a row of Tyneside flats, two front doors side by side, right side a full brick gable with a chimney and two small windows, left side blank | Red-orange brick, pale stone lintels, slate roof, white frames, two black doors |
+| 248 | TerraceThreeStorey | 5.8 x 11.6 x 9.5 | Mid-terrace three-storey Victorian town house, two-storey square bay, steps up to the door, one dormer, tall chimney | Dark plum brick, cream stone bay and bands, slate roof, white sashes, navy door |
+| 249 | TerraceDoubleFront | 9.0 x 8.6 x 8.5 | Mid-terrace double-fronted Victorian house, central door between two canted bays, three windows upstairs, chimney at each end | Red brick, painted cream bays, slate roof, white sashes, dark green door |
+| 250 | TerraceCornerSplay | 7.5 x 8.4 x 8.5 | Corner house of a terrace with the front door across a cut-off corner, windows on both street sides, hipped roof at the corner, left side blank | Red-brown brick, stone lintels, slate roof, white frames, burgundy door |
+| 251 | TerraceBoardedUp | 5.0 x 8.2 x 8.0 | Derelict mid-terrace two-up two-down, metal sheets over the windows and door, two roof slates missing, cracked chimney | Sooty stained red brick, grey steel security sheets, patchy slate roof, green damp streaks |
+| 252 | TerraceLoftDormer | 5.0 x 8.2 x 8.0 | Mid-terrace two-up two-down with a wide flat-roofed loft dormer at the back, small plastic front porch, one window beside it, two upstairs | Front in cream render, red brick back, brown concrete tiles, white plastic frames and porch |
+| 253 | EdwardianTerraceEnd | 6.2 x 9.2 x 9.0 | End-of-terrace Edwardian house, two-storey square bay under a small timber gable, side entrance porch on the right gable wall, left side blank | Smooth red brick, white timber gable, slate roof with red ridge tiles, dark blue door |
+| 254 | SemiSteel1940s | 12.4 x 7.6 x 6.8 | Pair of mirrored 1940s steel-framed semi-detached houses, shallow gabled roof, wide metal windows, doors at the outer ends under thin canopies | Cream render downstairs, grey-green ribbed steel sheeting upstairs, grey corrugated roof, white frames |
+| 255 | SemiConcretePanel1940s | 12.6 x 7.6 x 7.0 | Pair of mirrored post-war houses clad in narrow overlapping concrete planks between slim posts, gabled roof, doors in the middle | Pale grey-brown pebbled concrete planks, brown tiles, white frames, one blue and one red door |
+| 256 | SemiInterwarExtended | 15.0 x 8.4 x 8.5 | Pair of 1930s semi-detached houses, hipped roof, square bays, the left house with a two-storey side extension over a garage, the right with a lean-to | Red-brown brick, off-white pebbledash upstairs, brown clay tiles, white frames, white garage door |
+| 257 | Semi1970s | 12.0 x 7.6 x 8.2 | Pair of mirrored 1970s semi-detached houses, low gabled roof, big picture windows, flat-roofed garage on each outer side set back | Buff brick, white boarding between the windows, dark brown tiles, brown frames |
+| 258 | DetachedInterwar | 9.2 x 8.8 x 9.0 | Detached 1930s house, catslide roof on one side, round-arched porch, two-storey curved bay, tall chimney on the side wall | Red-brown brick, cream render upstairs, red clay tiles, white leaded windows, oak door |
+| 259 | Detached1980s | 9.4 x 8.0 x 8.6 | Detached 1980s estate house, gabled roof, attached single garage with a sloping roof running across over the porch | Orange-buff brick, brown tiles, dark brown window frames and garage door |
+| 260 | VillaStone | 11.0 x 10.0 x 10.0 | Detached Victorian stone villa, symmetrical front, central door with a stone porch, canted bays each side, four chimneys | Dressed honey-grey sandstone, slate roof, white sashes, black door |
+| 261 | FarmhouseStone | 12.0 x 7.4 x 7.0 | Old Northumbrian stone farmhouse, long low two-storey front, small windows, one lower wing at the side | Rough grey-buff sandstone, stone slate roof, white frames, dark green door |
+| 262 | CouncilTerraceEnd1950s | 6.4 x 7.8 x 7.5 | End house of a 1950s council terrace, gabled right wall with one small window and a side door, left side blank, flat concrete canopy over the front door | Pale buff-brown brick, brown concrete tiles, white frames, red door |
+| 263 | CouncilTerrace1960s | 5.6 x 6.4 x 8.0 | Mid-terrace 1960s council house with a nearly flat roof, full-width window bands on both floors, recessed door and a bin cupboard | Dark brown brick piers, white panels, grey felt roof, white frames, orange door |
+| 264 | ShelteredBungalowRow | 18.0 x 4.8 x 7.5 | Row of three joined 1970s pensioners' bungalows, low roof, each with a recessed door and a wide window, small ramps | Brown brick, cream panels, brown tiles, white frames, pale blue doors |
+| 265 | Townhouse1960s | 5.0 x 9.0 x 8.5 | Mid-terrace 1960s three-storey town house, integral garage and door downstairs, wide windows with panels above, shallow roof | Pale brown brick, hung white panels, grey tiles, white frames, blue garage door |
+| 266 | ModernTerraceMid | 4.8 x 8.8 x 9.0 | Mid-terrace 2010s new-build house, narrow front, tall window and door under a small flat canopy, two windows upstairs, solar panels on the roof | Red multi-coloured brick, dark grey tiles, dark grey frames, sage door |
+| 267 | ModernTerraceEnd | 5.2 x 8.8 x 9.0 | End-of-terrace 2010s new-build house, projecting brick panel round the front windows, one window on the right gable, left side blank | Buff brick, grey boarding panel, dark grey tiles, dark grey frames, navy door |
+| 268 | EstateTimberBalconies | 14.0 x 9.5 x 9.0 | Low 1970s housing block of four homes, stepped three-storey front, wooden balconies and sloping lean-to porches | Patterned red, brown and cream brick, blue and green stained timber, corrugated metal roof |
+
+## List: 15. High street and shops (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 269 | ShopRowNarrow | 4.6 x 10.6 x 10.0 | Narrow mid-row Victorian shop, three storeys, one bay wide, small shopfront with a side door, blank sign board, one sash window on each upper floor | Sooty red brick, faded maroon shopfront, slate roof |
+| 270 | ShopTudor1920s | 7.4 x 11.0 x 10.0 | Mid-row 1920s mock-Tudor shop, three storeys, timbered double gable, wide shopfront with a central recessed door, blank sign board | White render with dark brown timbers, red clay tiles, black shopfront |
+| 271 | ShopRendered | 6.0 x 8.6 x 9.0 | Mid-row two-storey shop with a plain rendered front, modern full-width glass shopfront and flat blank sign board, two plastic windows upstairs | Off-white stained render, slate roof, grey aluminium shopfront |
+| 272 | ShopBoardedUp | 6.0 x 8.8 x 9.0 | Closed-down mid-row shop, two storeys, roller shutter down over the shopfront, blank stripped sign board, one boarded window upstairs | Dirty red brick, rusty grey shutter, weathered plywood, slate roof with weeds in the gutter |
+| 273 | ShopCornerStone | 9.0 x 11.5 x 10.0 | Three-storey stone corner building with a curved corner, shopfront on both streets, blank sign board all round, small dome over the corner | Dressed honey-grey sandstone, slate roof, green copper dome, black shopfront |
+| 274 | DepartmentStore1930s | 24.0 x 15.0 x 20.0 | 1930s department store, four storeys, tall window bays between flat stone piers, rounded corner, continuous shop windows under a thin canopy | Pale Portland stone, dark bronze window panels, black granite base |
+| 275 | ShopMall1970s | 40.0 x 11.0 x 30.0 | 1970s town shopping centre, large blank upper walls, wide glazed entrance under a deep canopy, service doors at the rear | Brown ribbed concrete panels, dark brown brick, bronze-tinted glass, blank cream sign board |
+| 276 | RetailShed | 32.0 x 8.0 x 26.0 | Retail park unit, big flat box with a projecting glazed entrance portal, blank sign panel, brick base, loading door at the back | Pale grey metal cladding, red-brown brick base, white portal, dark glass |
+| 277 | RetailParadeModern | 30.0 x 6.5 x 14.0 | Modern neighbourhood parade of four single-storey shops under one sloping roof, glass fronts, blank sign boards, covered walkway | Buff brick piers, grey metal roof, grey frames, blank white sign boards |
+| 278 | OfficeVictorian | 12.0 x 14.0 x 14.0 | Mid-row Victorian office building, four storeys, arched ground-floor windows, central doorway with columns, heavy cornice | Honey-grey sandstone darkened by soot, slate mansard roof, dark wood door |
+| 279 | Office1960s | 20.0 x 18.0 x 14.0 | 1960s office block, five storeys, continuous window bands, open ground floor on slim columns, flat roof with a plant room | Grey concrete bands, blue-green panels, aluminium frames, dark glass |
+| 280 | OfficeModern | 26.0 x 14.0 x 16.0 | 2000s business park office, three storeys, glazed corner entrance, long window bands, flat roof | Buff brick, silver metal panels, blue-grey glass |
+| 281 | PubTiledMidRow | 8.0 x 10.0 x 12.0 | Mid-row Victorian pub, three storeys, glazed tile ground floor with two doors and an etched window, blank sign board, sash windows above | Oxblood glazed tiles, red brick, cream stone, slate roof |
+| 282 | PubEstate1960s | 18.0 x 7.0 x 13.0 | 1960s estate pub, two-storey block with single-storey wings, low sloping roof, wide windows, blank sign board | Brown brick, white boarding, dark tiles, dark red doors |
+| 283 | TakeawayParadeEnd | 8.0 x 8.0 x 9.0 | End-of-row takeaway with a flat above, glass front and serving door, extractor flue up the right side wall, outside steps to the flat at the back | Painted cream brick, steel flue, red shopfront, blank sign board, brown tiles |
+| 284 | PetrolStation | 22.0 x 5.4 x 16.0 | Small petrol station, flat canopy on four columns over two pump islands, low shop building behind with a glass front | White canopy with a blank red edge band, grey columns, buff brick shop |
+
+## List: 16. Industry, working and abandoned (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 285 | FactorySawtooth | 36.0 x 9.0 x 24.0 | Edwardian factory with a five-bay sawtooth north-light roof, long brick side walls with tall metal windows, big sliding door | Dark red sooty brick, dirty glass, corrugated grey roof, faded blue door |
+| 286 | FactoryDerelict | 30.0 x 11.0 x 18.0 | Abandoned two-storey brick factory, broken and bricked-up windows, part of the roof open to bare trusses, small trees growing in the gutter | Stained red brick, rusty steel, broken slates, green damp |
+| 287 | WarehouseDerelict | 20.0 x 13.0 x 14.0 | Abandoned Victorian warehouse, three storeys, arched windows boarded with old timber, loading doors hanging, cracked corner | Black sooty brick, grey rotten boards, patchy slate roof |
+| 288 | WarehouseCorner | 16.0 x 14.0 x 14.0 | Four-storey Victorian corner warehouse with a cut-off corner entrance, arched windows, iron hoist beam | Red brick with buff brick arches, stone base, slate roof, green doors |
+| 289 | WarehouseConverted | 22.0 x 15.0 x 16.0 | Victorian quayside warehouse turned into flats, four storeys, large new windows, small steel balconies, glazed entrance | Cleaned red brick, dark grey frames and balconies, slate roof |
+| 290 | MillChimney | 14.0 x 30.0 x 12.0 | Boiler house with a tall round brick factory chimney joined to it, arched windows, iron doors | Sooty red brick, iron bands on the chimney, slate roof |
+| 291 | EngineShedRailway | 18.0 x 9.0 x 34.0 | Victorian railway engine shed, two tall arched openings at the front with timber doors, long roof with a raised smoke vent | Sooty brown brick, slate roof, dark green doors |
+| 292 | RailwayArches | 21.0 x 7.5 x 9.0 | Section of brick railway viaduct with three arches, each filled by a workshop front with a shutter and door, flat ends so copies join | Sooty red brick, stone band, blue, green and grey shutters |
+| 293 | DepotBus | 34.0 x 9.0 x 28.0 | 1950s bus depot, three wide folding doors, curved concrete roof, small office block at one side | Red brick, cream render, pale concrete, dark red doors |
+| 294 | ScrapyardOffice | 9.0 x 4.0 x 6.0 | Scruffy scrapyard office made of a brick hut with a corrugated lean-to and barred windows | Dirty brown brick, rusty corrugated sheets, blue door |
+| 295 | IndustrialUnitTerrace | 24.0 x 6.5 x 14.0 | Terrace of four small 1980s industrial units, each with a roller shutter, a door and one window, low roof | Brown brick lower walls, beige ribbed cladding, brown shutters |
+| 296 | ColdStoreLarge | 48.0 x 14.0 x 32.0 | Large modern distribution warehouse, plain box, six loading docks on the front, two-storey office corner | Pale and mid grey metal panels in bands, dark blue doors, grey glass |
+
+## List: 17. Estates and high-rise (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 297 | TowerPoint12 | 18.0 x 35.0 x 18.0 | Twelve-storey 1960s council point block, four flats a floor, stacked corner balconies, plain gable strips, plant room on the flat roof | Pale brown brick, grey concrete floor bands, white frames, blue balcony panels |
+| 298 | TowerReclad15 | 20.0 x 44.0 x 20.0 | Fifteen-storey tower block recently re-clad, flat panels, glazed-in balconies, new entrance canopy | Cream and terracotta panels, dark grey frames, grey brick base |
+| 299 | TowerSlab10 | 46.0 x 29.0 x 12.0 | Ten-storey 1960s slab block, open access walkways along the back, stair and lift tower at one end, repeated windows | Grey exposed concrete, faded yellow panels, white frames |
+| 300 | TowerBrutalist | 24.0 x 40.0 x 20.0 | Brutalist concrete tower, fourteen storeys, separate lift tower joined by bridges, deep window recesses | Board-marked grey concrete with rain staining, dark brown frames |
+| 301 | DeckAccessBlock | 40.0 x 14.0 x 11.0 | Five-storey 1960s deck-access council block, long concrete walkways on every floor, stair towers at both ends | Dark brown brick, stained pale concrete, white railings, mixed coloured doors |
+| 302 | WalkUpFlats1950s | 18.0 x 12.0 x 10.0 | Four-storey 1950s council walk-up flats, central stairwell with an open entrance, balconies each side, pitched roof | Red-brown brick, cream concrete balconies, brown tiles, white frames |
+| 303 | Flats1930s | 22.0 x 12.5 x 11.0 | Four-storey 1930s council flats, rounded balconies, brick bands, arched entrance to the stairs | Dark red brick, cream render bands, brown tiles, white metal windows |
+| 304 | FlatsAboveGarages | 21.0 x 8.0 x 7.0 | 1970s block with six lock-up garages downstairs and three flats above, outside stairs at one end | Brown brick, grey boarding, brown tiles, faded garage doors |
+| 305 | FlatsBoardedUp | 18.0 x 12.0 x 10.0 | Empty four-storey council flats waiting to be knocked down, steel sheets on the windows and doors, broken balcony panels | Stained red-brown brick, grey steel sheets, streaked concrete |
+| 306 | ApartmentQuayside | 22.0 x 21.0 x 16.0 | Seven-storey modern riverside apartment block, stacked glass balconies, set-back top floor, shop unit downstairs | Buff brick, white render, zinc top floor, glass balconies |
+| 307 | StudentFlatsModern | 34.0 x 17.0 x 14.0 | Six-storey modern student block, tight grid of tall narrow windows, coloured panels, glazed entrance | Dark grey brick, bronze and orange panels, dark frames |
+
+## List: 18. Public buildings and transport (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 308 | ChurchStoneSmall | 9.0 x 12.0 x 18.0 | Small Victorian stone church with a bell gable and no tower, porch at the side, pointed windows | Weathered grey-buff sandstone, slate roof, dark oak door |
+| 309 | ChurchModern1960s | 16.0 x 12.0 x 18.0 | 1960s brick church with a very steep roof down to low walls, tall thin concrete bell frame beside it | Buff brick, copper-green roof, pale concrete, coloured glass strips |
+| 310 | CommunityCentre | 20.0 x 6.0 x 14.0 | 1970s council community centre, single storey with a taller hall, glazed entrance, ramp, high windows | Brown brick, cream panels, grey felt roof, blue doors |
+| 311 | TownHallSmall | 22.0 x 18.0 x 16.0 | Edwardian town hall, two tall storeys, central entrance with columns and balcony, small blank-faced tower | Honey-grey sandstone, slate roof, green copper cap |
+| 312 | JobcentreOffice | 18.0 x 8.0 x 12.0 | 1980s two-storey government office, plain brick, small windows, recessed entrance, flat canopy | Red-brown brick, brown frames, grey tiles |
+| 313 | SwimmingBaths | 24.0 x 10.0 x 26.0 | Edwardian public baths, two-storey front with two separate entrances, long glazed hall roof behind | Red brick, cream terracotta bands, slate and glass roof, green doors |
+| 314 | MosqueConverted | 14.0 x 10.0 x 14.0 | Terrace-street mosque in a converted hall, small green dome, arched windows, double doors | Red brick, cream stone arches, green dome, white frames |
+| 315 | MetroStationSurface | 26.0 x 5.5 x 10.0 | 1980s light-rail station building beside the track, long flat roof, tiled walls, open passage to the platform | Cream and brown tiles, black frames, dark grey roof |
+| 316 | MetroPlatformShelter | 18.0 x 3.6 x 3.4 | Straight platform canopy with a glazed waiting shelter under it, flat ends so copies join | Black steel columns, grey roof, clear glass, yellow edge |
+| 317 | RailwayHalt | 14.0 x 5.0 x 6.0 | Small Victorian country station building, single storey, two gables, timber canopy over the platform | Red brick with buff bands, slate roof, cream and dark green timber |
+| 318 | BusStationConcourse | 36.0 x 6.0 x 12.0 | 1990s bus station, long glazed concourse with a curved roof and six boarding doors | White steel, glass, grey metal roof, buff brick ends |
+| 319 | CarParkMultiStorey | 34.0 x 14.0 x 30.0 | 1970s multi-storey car park, five open decks with solid parapets, ramp at one side, stair tower on a corner | Stained grey concrete, dark brown brick stair tower |
+
+## List: 19. Building pieces that fit together (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 320 | ModShopTimber | 5.0 x 3.6 x 9.0 | Ground-floor shopfront piece, timber front with recessed central door, blank sign board, flat top and flat blank sides | Dark green painted timber, red brick sides |
+| 321 | ModShopModern | 5.0 x 3.6 x 9.0 | Ground-floor shopfront piece, full glass aluminium front with the door on the left, blank sign box, flat top and blank sides | Grey aluminium, dark glass, red brick sides |
+| 322 | ModShopShutter | 5.0 x 3.6 x 9.0 | Ground-floor shopfront piece with the roller shutter down and a side door to the flat above, flat top and blank sides | Dented grey shutter, brown brick |
+| 323 | ModShopCorner | 9.0 x 3.6 x 9.0 | Ground-floor corner shopfront piece, door across the cut-off corner, windows on two sides, flat top, two blank sides | Cream painted timber, red brick |
+| 324 | ModGroundHouse | 5.0 x 3.0 x 9.0 | Ground-floor house piece, one window and a door, flat top and blank sides, back door and window at the rear | Red brick, stone lintels, white frames, blue door |
+| 325 | ModUpperBrick | 5.0 x 3.0 x 9.0 | Upper-floor piece, two sash windows front and back, flat top and bottom, blank sides | Red brick, stone lintels, white frames |
+| 326 | ModUpperBay | 5.0 x 3.0 x 9.0 | Upper-floor piece with one projecting timber bay window at the front, two windows at the back, flat top and bottom, blank sides | Red brick, cream timber bay |
+| 327 | ModUpperRender | 5.0 x 3.0 x 9.0 | Upper-floor piece with one wide plastic window front and back, flat top and bottom, blank sides | Off-white stained render, white frames |
+| 328 | ModUpperCorner | 9.0 x 3.0 x 9.0 | Upper-floor corner piece, windows on two street sides and one on the cut-off corner, flat top and bottom, two blank sides | Red brick, stone lintels, white frames |
+| 329 | ModRoofSlate | 5.0 x 3.2 x 9.0 | Plain pitched roof piece with one chimney at the right end, flat underneath, open flat ends so copies join | Welsh slate, red brick chimney, black gutters |
+| 330 | ModRoofDormer | 5.0 x 3.2 x 9.0 | Pitched roof piece with one gabled dormer at the front, flat underneath, flat ends so copies join | Welsh slate, white dormer |
+| 331 | ModRoofTile | 5.0 x 3.2 x 9.0 | Pitched roof piece with no chimney, flat underneath, flat ends so copies join | Brown concrete tiles, white fascia |
+| 332 | ModRoofGableEnd | 0.4 x 3.2 x 9.0 | Brick gable end wall piece that closes a roof, with a chimney breast, flat inside face | Red brick, slate edge |
+| 333 | ModRoofCornerHip | 9.0 x 3.2 x 9.0 | Hipped corner roof piece joining two rows at a right angle, flat underneath | Welsh slate, lead ridges |
+| 334 | ModParapetFlat | 5.0 x 1.0 x 9.0 | Flat roof piece with a brick parapet at front and back, blank flat ends | Red brick, stone coping, grey felt |
+| 335 | ModRearOffshootSingle | 2.6 x 3.4 x 3.4 | Single-storey rear kitchen extension with a sloping roof, door and window on the long side, blank wall where it joins | Red brick, slate roof, white frames, green door |
+| 336 | ModRearExtensionModern | 5.0 x 3.0 x 3.6 | Modern full-width flat-roofed rear extension with sliding glass doors, blank wall where it joins | Buff brick, grey frames, grey roof |
+| 337 | ModCarriageArch | 3.0 x 6.0 x 9.0 | Through-archway piece for the middle of a terrace, arched passage from front to back with a room above and blank sides | Red brick, pale stone arch, slate roof |
+| 338 | ModIndustrialBay | 6.0 x 7.0 x 12.0 | One bay of an industrial building with a tall window front and back and a sloping roof, open flat ends so copies join | Sooty red brick, metal windows, corrugated roof |
+| 339 | ModIndustrialEnd | 6.0 x 7.0 x 12.0 | End bay of an industrial building with a big sliding door in the gable, fits the industrial bay | Sooty red brick, faded green door, corrugated roof |
+
+## List: 20. More homes (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 340 | TerraceCanopyRow | 5.4 x 8.4 x 8.0 | Mid-terrace Victorian house, single-storey square bay and front door joined under one long sloping slate canopy on carved brackets, two windows upstairs | Smooth deep red brick, cream painted canopy brackets, slate roof, white sashes, dark green door |
+| 341 | TerraceYardGate | 5.0 x 8.2 x 11.5 | Mid-terrace two-up two-down with its single-storey back offshoot and high walled back yard joined on, plank yard gate and coal hatch in the rear wall | Sooty red brick, slate roof, white frames, black yard gate |
+| 342 | TerraceBackLaneFlats | 6.4 x 8.4 x 12.0 | Mid-terrace pair of Tyneside flats with two rear offshoots and an outside brick stair to the upper flat, two front doors side by side | Red-brown brick, pale stone lintels, slate roof, white frames, burgundy and navy doors |
+| 343 | TerraceSlopeStepped | 10.4 x 10.0 x 8.0 | Two joined terraced houses stepping 0.9 m down a steep bank, stepped roof line and party-wall chimneys, short steps up to each door | Dark red brick, stone lintels, slate roof, white frames, black and red doors |
+| 344 | TerraceStoneCladding | 5.0 x 8.2 x 8.0 | Mid-terrace two-up two-down whose front was refaced in 1970s artificial stone cladding, bow window, plastic door | Mixed buff and grey artificial stone, brown concrete tiles, white frames, brown door |
+| 345 | TerracePaintedFront | 5.0 x 8.2 x 8.0 | Mid-terrace house with a painted brick front, one large window and a door downstairs, two windows upstairs, satellite dish bracket and burglar alarm box | Faded pale blue painted brick, white lintels, slate roof, white frames and door |
+| 346 | TerraceSeasideBay | 6.0 x 11.4 x 9.5 | Mid-terrace three-storey seafront house, full-height canted bay to the roof, small balcony over the door, attic gable | Off-white render stained by sea air, slate roof, white sashes, turquoise door |
+| 347 | TerraceGrandSquare | 7.4 x 13.6 x 11.0 | Mid-terrace late Georgian town house on a square, four storeys with a basement front area, tall first-floor windows with an iron balcony, columned doorway | Soot-darkened honey sandstone, black railings, slate roof, white sashes, black door |
+| 348 | TerraceCoastguard | 5.6 x 6.8 x 6.5 | One of a row of low coastguard cottages, small porch, two small windows downstairs and two under the eaves | Whitewashed stone, slate roof, black tarred base, dark blue door |
+| 349 | MinersRowSingle | 6.0 x 5.0 x 7.0 | Mid-row single-storey colliery cottage, one window and a door, tall single chimney, small rear offshoot | Yellow-buff colliery brick with red brick edges, slate roof, white frames, green door |
+| 350 | AlmshouseRow | 18.0 x 6.4 x 7.5 | Row of four joined Victorian almshouses, central gable with a blank stone panel, paired pointed doorways, grouped tall chimneys | Red brick, cream stone dressings, slate roof, dark oak doors |
+| 351 | GardenVillageCottagePair | 11.6 x 7.6 x 7.6 | Pair of mirrored 1910s garden-suburb cottages, two front gables, long low eaves, arched shared passage in the middle | Roughcast cream render over a red brick base, red clay tiles, white small-paned windows, green doors |
+| 352 | SemiEdwardianLarge | 14.0 x 10.0 x 11.0 | Pair of large mirrored Edwardian semi-detached houses, two-storey bays, timbered gables, attic windows, tiled porches | Smooth red brick, cream stone bays, white timbering, slate roof with red ridges, stained oak doors |
+| 353 | SemiVictorianStone | 13.6 x 10.0 x 10.5 | Pair of mirrored Victorian stone semi-detached villas, canted bays, steep gables with carved bargeboards, shared central chimney | Honey-grey sandstone, slate roof, white sashes, dark red doors |
+| 354 | Semi1930sSunrise | 13.0 x 8.2 x 8.6 | Pair of mirrored late-1930s semis with rounded corner bays and curved metal windows, flat canopies, low hipped roof | White smooth render, green pantiles, cream metal windows, pale green doors |
+| 355 | SemiCouncilRendered | 12.8 x 8.0 x 7.4 | Pair of mirrored 1930s council semis after an insulation refit, thick smooth render, new porch canopies, doors in the middle | Pale grey render with a dark brick plinth, dark grey tiles, white frames, one yellow and one blue door |
+| 356 | SemiDormerBungalow | 14.0 x 6.8 x 9.4 | Pair of mirrored 1960s dormer bungalows, steep roof with one wide flat-roofed dormer each, picture windows, side doors | Buff brick, white boarded dormers, brown tiles, white frames, orange-brown doors |
+| 357 | Semi1990s | 11.0 x 8.0 x 9.0 | Pair of mirrored 1990s starter homes, small gables over the upstairs windows, tiled lean-to canopies over the doors | Red-orange brick with buff bands, terracotta tiles, brown frames, dark green doors |
+| 358 | DetachedArtsCrafts | 12.0 x 9.6 x 10.0 | Detached Arts and Crafts house, sweeping catslide gable, tall battered chimneys, deep round-headed porch, long small-paned windows | Roughcast cream render, red clay tiles, stone mullions, oak door |
+| 359 | DetachedModernist1960s | 13.0 x 6.6 x 10.0 | Detached 1960s architect's house, low flat roofs at two levels, wall of glass to the back, carport on slim posts | Dark brown brick, cedar boarding, white fascia, black frames |
+| 360 | DetachedNewBuildLarge | 11.0 x 9.2 x 9.6 | Large detached 2010s estate house, two front gables, bay windows, integral double garage, chimney stack | Red multi brick, cream render gable, dark grey tiles, white frames, black doors |
+| 361 | RectoryStone | 15.0 x 9.6 x 11.0 | Old stone rectory, symmetrical five-window front, central pedimented door, two big end chimneys, lower kitchen wing | Weathered grey-buff sandstone, stone slate roof, white sashes, dark green door |
+| 362 | GateLodge | 7.0 x 5.8 x 7.0 | Small Victorian park gate lodge, cross-shaped plan, steep decorated gables, one tall central chimney, tiny porch | Rock-faced sandstone, banded slate roof, cream bargeboards, dark green door |
+| 363 | HouseBurntOut | 5.0 x 8.0 x 8.0 | Fire-gutted mid-terrace shell, open empty window and door holes, charred roof timbers with half the slates gone, soot marks above every opening | Smoke-blackened red brick, charred timber, broken slates, bare dark interior |
+| 364 | HouseBrickedUp | 5.0 x 8.2 x 8.0 | Empty mid-terrace waiting for clearance, every window and door hole filled flush with grey concrete blocks, gutter hanging, weeds on the chimney | Stained red brick, grey blockwork, patchy slate roof, green damp streaks |
+
+## List: 21. More shops, pubs and places to eat (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 365 | ShopDoubleVictorian | 10.0 x 11.0 x 11.0 | Mid-row double-width Victorian shop, three storeys, central entrance between two big windows, five sash windows a floor, blank sign board | Red brick, cream stone window heads, black timber shopfront, slate roof |
+| 366 | ShopBowFront | 6.4 x 9.6 x 9.5 | Narrow old mid-row shop with a small-paned bow window, side door, first-floor oriel, blank sign board, steep attic gable | Cream painted brick, dark green timber, red pantile roof |
+| 367 | ShopGrainger | 9.0 x 14.5 x 14.0 | Mid-row grand classical town shop, four storeys, giant half-columns over the first two upper floors, balustrade, full-width shopfront with a blank sign board | Soot-washed honey sandstone, slate roof, black shopfront |
+| 368 | ShopGraingerCorner | 14.0 x 15.5 x 14.0 | Rounded classical corner block, four storeys, tall columns around the curve, low drum and dome, shopfronts on both streets with blank sign boards | Honey sandstone, lead dome, slate roof, dark bronze shopfronts |
+| 369 | Shop1950sTiled | 7.0 x 9.0 x 11.0 | Mid-row 1950s rebuilt shop, three storeys, framed window panel projecting from a flat front, thin canopy, blank sign board | Pale stone frame, sage green tiles, brown brick, steel windows |
+| 370 | Shop1980sInfill | 7.5 x 10.0 x 12.0 | Mid-row 1980s infill shop, three storeys, brick piers and a small pediment, tinted windows, blank sign board | Red-brown brick, buff bands, brown frames, grey tiles |
+| 371 | ShopLaneTiny | 3.6 x 7.0 x 6.5 | Tiny one-window lane shop squeezed between larger buildings, stable-type door, one crooked window upstairs, blank sign board | Painted cream brick, dark red timber, pantile roof |
+| 372 | ShopHouseConverted | 5.0 x 8.2 x 8.5 | Terraced house with its front room turned into a shop, wide window with a pull-down shutter box, house door beside it, blank sign board | Sooty red brick, white shopfront, slate roof, white frames, brown door |
+| 373 | CornerShopModern | 8.0 x 7.0 x 10.0 | 1970s corner convenience shop on an estate, flat above, wrap-round window with shutters half down, ramp and handrail, blank sign board | Brown brick, white boarding, grey shutters, brown tiles |
+| 374 | ChipShopDetached | 9.0 x 5.2 x 8.0 | Single-storey detached chip shop, wide glass front with a serving hatch, tall steel flue, bin store at the back, blank sign board | White glazed tiles, blue tiled band, steel flue, grey tiles |
+| 375 | CafeSeafront | 10.0 x 5.0 x 7.0 | 1930s seafront cafe, curved glass front, flat roof with a rail, serving hatch at one side, blank sign board | White render with pale green bands, steel windows |
+| 376 | PubFreeHouseStone | 11.0 x 9.0 x 11.0 | Old stone town pub, two storeys, archway to a yard at one side, small-paned windows, hanging sign bracket, blank sign board | Dark weathered sandstone, black woodwork, stone slate roof |
+| 377 | PubDocks | 10.0 x 11.0 x 10.0 | Narrow three-storey riverside pub, timber balconies at the back over the water, bay windows, blank sign board | Whitewashed brick, black timber, red pantiles |
+| 378 | PubClosedDown | 10.0 x 9.0 x 12.0 | Shut Victorian street-corner pub, steel sheets on the windows, entrance blocked up with concrete blocks, stripped blank sign board, missing slates | Dull red brick, chipped green tiles, grey steel sheets, slate roof |
+| 379 | RestaurantRow | 9.0 x 8.6 x 12.0 | Mid-row two-storey restaurant, folding glass doors across the front, planters under the upstairs windows, big kitchen extract at the back, blank sign board | Dark painted brick, warm timber shopfront, slate roof |
+| 380 | BettingShopParade | 6.5 x 7.4 x 11.0 | Mid-row 1960s two-storey shop unit with frosted full-width windows and a recessed door, flat above, blank sign board | Brown brick, pale panels, aluminium frames, felt roof |
+| 381 | ArcadeEntranceVictorian | 9.0 x 13.0 x 30.0 | Mid-row Victorian shopping arcade, tall arched entrance, three storeys at the front, long glass-roofed passage behind | Cream glazed terracotta, red brick, dark green ironwork, glass roof |
+| 382 | SupermarketSmall1970s | 20.0 x 6.0 x 24.0 | 1970s town supermarket, flat roof, long window line, trolley bay, blank sign board, loading dock at the back | Dark brown brick, white fascia, aluminium frames |
+| 383 | FurnitureWarehouseShop | 24.0 x 9.0 x 20.0 | Old two-storey brick works turned into a furniture shop, big new windows knocked through, ramp, blank sign boards | Cleaned red brick, grey metal roof, dark grey frames |
+| 384 | DriveThrough | 16.0 x 5.6 x 20.0 | Small modern drive-through restaurant, flat-roofed box with a raised entrance panel, two serving windows down the side, blank sign panels | Dark grey cladding, timber-effect panels, glass front |
+
+## List: 22. Quayside and seaside (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 385 | QuayMerchantTimber | 8.0 x 13.0 x 11.0 | Tall old merchant's house on the quay, five storeys, each upper floor with a full row of timber windows leaning slightly out, blank sign board | Dark oak and cream plaster, red pantile roof, small leaded windows |
+| 386 | QuayCustomsHouse | 14.0 x 12.0 x 12.0 | Georgian quayside office, three storeys, stone centre with a pediment and blank panel, tall sash windows | Soot-darkened sandstone, slate roof, white sashes, black door |
+| 387 | QuayWarehouseTimberHoist | 10.0 x 14.0 x 14.0 | Narrow quayside warehouse, five storeys, column of loading doors with a covered timber hoist at the gable top | Red-brown brick, faded blue doors, pantile roof |
+| 388 | QuayOfficeGlass | 24.0 x 22.0 x 16.0 | Modern riverside office, six storeys, curved glass front, sun fins, set-back top floor | Blue-grey glass, white steel fins, pale stone base |
+| 389 | FishQuaySmokehouse | 12.0 x 9.0 x 10.0 | Old fish smokehouse, two storeys, row of tall louvred roof vents, wide sliding doors, tarred walls | Blackened red brick, tarred timber, pantile roof |
+| 390 | FishMarketShed | 36.0 x 7.0 x 14.0 | Long open-sided fish market hall on the quay, steel columns, low gabled roof, small brick office at one end | White and pale blue painted steel, corrugated roof, wet concrete base walls |
+| 391 | BoatRepairShed | 12.0 x 7.0 x 18.0 | Timber boat repair shed, big double doors at the water end, lean-to store, patched roof | Weathered dark green boards, rusty corrugated roof |
+| 392 | LifeboatHouse | 10.0 x 8.5 x 16.0 | Small stone lifeboat house, tall arched doors at the front, watch window in the gable, short flagpole bracket | Grey-buff sandstone, slate roof, dark blue and red doors |
+| 393 | Lighthouse | 8.0 x 24.0 x 8.0 | Tapering harbour lighthouse with a gallery and glazed lantern, small keeper's store joined at the foot | White painted stone, dark red band and lantern, black door |
+| 394 | LeadingLightTower | 7.0 x 19.0 x 7.0 | Square harbour light tower, five storeys, small windows, lantern box on the front of the top floor, low parapet | White painted brick, black trim, slate cap |
+| 395 | HotelSeafront | 26.0 x 18.0 x 15.0 | Large Victorian seafront hotel, five storeys, tiers of bay windows, corner turrets, glazed ground-floor sun lounge, blank sign board | Cream painted render, slate roof, white frames, faded green domes |
+| 396 | AmusementHall | 22.0 x 8.0 x 20.0 | Seafront amusement hall, stepped front with a big blank sign board, wide open entrance with folding doors, round towers at the ends | White and faded red render, pale blue bands, flat roof |
+
+## List: 23. More industry and works (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 397 | FoundryLarge | 30.0 x 14.0 x 24.0 | Victorian iron foundry, two high gabled halls side by side with raised roof vents, arched windows, tall doors, short chimney | Black sooty brick, corrugated roof, rusty iron doors |
+| 398 | RopeworksLong | 60.0 x 9.0 x 10.0 | Very long narrow Victorian ropeworks, two storeys, endless even arched windows, small tower at one end | Dark red brick, buff brick arches, slate roof |
+| 399 | BrewerySmall | 18.0 x 17.0 x 14.0 | Victorian brewery, four-storey tower with a louvred top, lower brewhouse, covered loading bay, blank stone panel | Red brick with cream bands, slate roof, copper vent, green doors |
+| 400 | FlourMillQuay | 24.0 x 30.0 x 18.0 | Tall 1930s riverside flour mill and silo, ten storeys, few windows, ribbed silo wall, rooftop conveyor house | Pale concrete with rain stains, brown brick stair tower |
+| 401 | GlassworksCone | 16.0 x 24.0 x 16.0 | Old brick glassworks cone, wide round base tapering to an open top, arched openings round the foot, low shed joined on | Sooty red-brown brick, iron bands, slate lean-to |
+| 402 | CollieryLampRoom | 18.0 x 6.5 x 9.0 | Colliery lamp room and baths block, single storey, tall metal windows, round water tank on the roof | Yellow-buff brick, white glazed base, flat concrete roof, green doors |
+| 403 | PowerSubstationLarge | 20.0 x 11.0 x 14.0 | 1930s electricity station, tall plain brick hall with long vertical windows, stepped parapet, steel doors | Red-brown brick, pale stone lines, metal windows |
+| 404 | PumpingStation | 14.0 x 12.0 x 18.0 | Victorian water pumping station, ornate tall arched windows, steep roof with a vent ridge, separate chimney joined by a low wall | Red and cream patterned brick, slate roof, dark green doors |
+| 405 | TimberYardShed | 28.0 x 7.5 x 12.0 | Open-fronted timber yard shed, five bays of racking space, low pitched roof, small sales office at one end | Dark stained boards, corrugated grey roof, brick office |
+| 406 | BuildersMerchant | 26.0 x 7.0 x 20.0 | Builders' merchant unit, trade counter at the front corner, two roller shutters, blank sign band | Dark blue and grey metal cladding, brick base |
+| 407 | TyreBay | 18.0 x 5.4 x 10.0 | Tyre and exhaust bay, three open bays with raised roller doors, small waiting room, blank sign board | White cladding, red blank band, grey floor plinth |
+| 408 | ConcreteBatchPlant | 16.0 x 18.0 x 12.0 | Concrete batching plant, two tall silos on steel legs, enclosed conveyor, mixer house and a small cabin | Dusty grey steel, faded yellow rails, concrete base walls |
+| 409 | SteelworksHall | 50.0 x 22.0 x 30.0 | Huge rolling mill hall, three stepped roofs, long louvred vents, rows of dirty windows, giant sliding doors | Rust-streaked brown corrugated steel, brick base |
+| 410 | RecyclingShed | 28.0 x 11.0 x 22.0 | Council waste transfer shed, two tall vehicle openings, concrete push walls, weighbridge cabin at one side | Green metal cladding, grey concrete, yellow edge posts |
+
+## List: 24. More estates and flats (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 411 | WallLongFlats | 40.0 x 20.0 x 10.0 | Section of a long curving 1970s wall of flats, six storeys, almost blank outer side with small scattered windows, timber balconies on the inner side, flat ends so copies join | Patterned brown, cream and rust brick, green and blue stained balconies, metal roofs |
+| 412 | TowerPoint16 | 19.0 x 46.0 x 19.0 | Sixteen-storey 1960s point block, long corner balconies, exposed concrete frame, water tank house on top | Grey concrete frame, dark red brick panels, white frames |
+| 413 | TowerClusterLow | 26.0 x 24.0 x 22.0 | Eight-storey 1970s cluster block of three staggered towers round one stair, chamfered corners | Dark brown brick, white window bands, flat roofs |
+| 414 | TenementTyne1900s | 14.0 x 13.0 x 11.0 | Edwardian four-storey tenement block, open central stair with iron railings, small bay windows, shared drying roof | Red brick, cream stone bands, slate and flat roof, green doors |
+| 415 | FlatsDeckStub | 24.0 x 11.5 x 10.0 | Four-storey 1970s council flats with paired front gardens walls, deck on the second floor, sloping roofs in two directions | Buff brick, dark brown boarding, brown tiles, white railings |
+| 416 | FlatsInfill1980s | 16.0 x 10.0 x 11.0 | Three-storey 1980s housing association flats, corner bay with a pointed roof, small balconies, central entrance | Red brick, buff bands, brown frames, grey tiles |
+| 417 | FlatsModernGable | 20.0 x 14.0 x 12.0 | 2010s social housing, four storeys with three sharp front gables, deep brick window reveals, recessed balconies | Pale buff brick, dark bronze frames, grey standing-seam roof |
+| 418 | RetirementFlats | 30.0 x 10.5 x 14.0 | 1990s retirement flats, three storeys, L-shaped, many small gables and bays, sheltered entrance porch | Orange-buff brick, cream render, terracotta tiles, white frames |
+| 419 | HostelVictorian | 18.0 x 13.0 x 13.0 | Big Victorian sailors' home turned hostel, four storeys, rows of small sash windows, corner entrance, blank stone panel | Dark red brick, stone bands, slate roof, black door |
+| 420 | GarageCourtBlock | 18.0 x 2.6 x 5.6 | Row of six joined council lock-up garages, flat roof, up-and-over doors, one dented door, blank back wall | Brown brick, concrete edge, faded red, blue and green doors |
+
+## List: 25. More public buildings and transport (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 421 | SecondarySchool1950s | 48.0 x 12.0 x 16.0 | 1950s secondary school block, three storeys, long bands of steel windows, taller glazed stair tower, flat roof | Pale brown brick, coloured panels in faded blue, white frames |
+| 422 | SchoolModernAcademy | 44.0 x 12.0 x 24.0 | 2010s school building, three storeys, big glazed atrium entrance, staggered windows, flat roof | Buff brick, bronze panels, dark grey frames |
+| 423 | NurserySurestart | 18.0 x 5.5 x 14.0 | 2000s nursery, single storey with a curved roof, sheltered play canopy, low windows | Cedar boards, coloured panels, grey metal roof |
+| 424 | CollegeVictorianTech | 26.0 x 16.0 x 18.0 | Victorian technical college, three tall storeys, corner tower with a blank round dial, large arched windows | Red brick with terracotta bands, slate roof, green copper cap |
+| 425 | HospitalVictorianWing | 40.0 x 16.0 x 14.0 | Long Victorian hospital wing, three storeys, end towers, iron balconies on each floor, central entrance | Red brick, cream stone bands, slate roof, white frames |
+| 426 | HospitalModernBlock | 44.0 x 24.0 x 26.0 | 2000s hospital block, six storeys, wide glazed entrance under a canopy, flat roof with plant rooms | White and pale grey panels, blue glass, brick base |
+| 427 | AmbulanceStation | 20.0 x 6.5 x 12.0 | 1970s ambulance station, four folding vehicle doors, low offices at one side | Brown brick, white doors, green panels, flat roof |
+| 428 | CourtHouse | 28.0 x 14.0 x 20.0 | Edwardian magistrates' court, stone front with columns, wide steps, blank carved panel, barred side windows | Portland stone, slate roof, dark oak doors |
+| 429 | ChurchCatholic1930s | 16.0 x 18.0 x 30.0 | 1930s brick church, broad square tower, round-arched doorway, narrow windows, low side aisles | Pale brown brick, stone edges, green pantile roof |
+| 430 | GospelHallTin | 7.0 x 6.0 x 12.0 | Small corrugated-iron mission hall, pointed windows, tiny bell frame, gabled porch | Faded green painted corrugated iron, rusty roof, white frames |
+| 431 | CrematoriumChapel | 16.0 x 12.0 x 22.0 | 1930s crematorium chapel, low cloister on one side, square chimney tower, arched entrance | Red-brown brick, clay tiles, cream stone arches |
+| 432 | NetroDepotShed | 40.0 x 9.0 x 30.0 | Light-rail maintenance depot, four train doors with tracks through, sawtooth rooflights, office strip at one side, original plain design with blank panels | Grey ribbed steel, dark teal doors, brick base |
+| 433 | FerryLanding | 14.0 x 6.0 x 8.0 | River ferry terminal, glazed waiting room on a concrete pier base, curved canopy, blank sign panels | White steel, clear glass, grey roof, dark blue rail |
+
+## List: 26. Small buildings (Leeko)
+
+| # | Name | Size | Shape prompt | Texture prompt |
+|---|---|---|---|---|
+| 434 | KioskPark | 3.6 x 3.6 x 3.6 | Eight-sided park refreshment kiosk, serving hatches on three sides, small pointed roof with a finial | Dark green painted timber, cream panels, slate roof |
+| 435 | CabmansShelter | 5.0 x 3.6 x 2.4 | Victorian cab drivers' shelter, small timber building with a vented ridge, narrow windows and one door | Dark green boards, cream trim, slate roof |
+| 436 | AllotmentPigeonLoft | 4.8 x 3.2 x 2.4 | Home-built pigeon loft on short posts, slatted front with landing boards, small door, patched roof | Black and white striped boards, felt roof |
+| 437 | ScoutHut | 14.0 x 5.0 x 8.0 | Plain timber scout hut on a brick base, low pitched roof, barred windows, double doors, ramp | Dark brown boards, green felt roof, green doors |
+| 438 | BowlsClubhouse | 12.0 x 4.6 x 7.0 | 1950s bowling club pavilion, single storey, long window facing the green, veranda, blank sign board | White boards, dark green trim, red-brown tiles |
+| 439 | SecurityGatehouse | 5.0 x 3.4 x 4.0 | Works gatehouse, windows on three sides under a deep flat roof, sliding hatch, barrier post at one side | Brown brick, white frames, grey roof |
 
 ## List: Not needed
 
