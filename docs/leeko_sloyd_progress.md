@@ -73,8 +73,9 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 257 | Semi1970s | approved | `pv6cxv4o`; shape "257 Semi1970s v1" in Agent chat `tftu1d0a` | 1 | second paint `dd4ynqtf` was no better, not used | 17.36 x 8.01 x 9.30 with garages (Agent's report) | 6,706 | 1 | passed | 4K texture; faint pale streaks above the back doors; both front doors came out orange |
 | 258 | DetachedInterwar | approved | `6ql5bvl5`; shape "258 DetachedInterwar v1" in Agent chat `nmmaqayz` | 1 | | 10.07 x 9.23 x 9.67 (Agent's report) | 8,252 | 1 | passed | 4K texture |
 | 259 | Detached1980s | approved | `dl9d3mdg`; shape "259 Detached1980s v1" in Agent chat `tftu1d0a` | 2 | first paint `8tgol7o5` had peachy, scratchy brick | 9.85 x 8.54 x 9.25 (Agent's report) | 7,588 | 1 | passed | 4K texture; the small front gable looks a bit tent-like, and there is a small pale mark by the flue at the back |
-| 260 | VillaStone | in progress | Agent chat `nmmaqayz` | | | | | | | |
-| 261 | FarmhouseStone | in progress | Agent chat `tftu1d0a` | | | | | | | |
+| 260 | VillaStone | approved | `nzmg5ky8`; shape "260 VillaStone v1" in Agent chat `nmmaqayz` | 1 | | 11.85 x 10.25 x 14.02 with porch, steps and rear wing (Agent's report) | 8,860 | 1 | passed | 4K texture; chimney pots a little bright |
+| 261 | FarmhouseStone | in progress | v2 in Agent chat `tftu1d0a` | 1 | v1 `cy1rr4p0`: right half of the main roof smeared (stretched UVs) | | | | | |
+| 262 | CouncilTerraceEnd1950s | in progress | Agent chat `nmmaqayz` | | | | | | | |
 
 ## What we've learned
 
@@ -105,6 +106,7 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **The Agent wrongly says parts are missing** when they are round the back (252: dormer, back windows, pots). Turn the model yourself before asking for a fix.
 - **Say what the back wall is made of** in the Retexture prompt ("the back wall is clean continuous brick, no paint or white patches"), or it can smear white across it (256, 257).
 - **"Orange-buff" brick comes out peach and scratchy** (259). "Neat dull brownish-red brick, low contrast, small regular bricks in straight level courses, never orange, never peach" fixed it.
+- **Don't ask for a sagging or uneven roof.** On 261 it split the slope and stretched its UVs, so the paint smeared into streaks. Ask for straight courses and let the texture do the ageing.
 - **Red brick in a Retexture prompt:** write "dark sooty red brick, deep brownish red, never orange". "Red-orange" and "mid red" both came out orange. An end house has to use the same brick wording as its row.
 - **New flowering bushes:** copy `127 ShrubHydrangea v4`, keep every leaf card where it is, recolour the leaves, scale the whole bush, and only swap or recolour the flower heads. Moving or scaling single leaf cards ruined it twice.
 - **Colours must be in a texture.** Unity's normal materials ignore vertex colours, so the plants shaded with them (126 to 132) will look flatter and brighter there unless the shader multiplies vertex colour in. Check them in Unity first. Ask for a small gradient texture on anything new.
