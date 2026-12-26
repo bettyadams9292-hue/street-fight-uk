@@ -65,8 +65,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 249 | TerraceDoubleFront | approved | `ya4yqxww`; shape "249 TerraceDoubleFront v1" in Agent chat `nmmaqayz` | 1 | | 9.0 x 8.8 x 9.1 with bays (Agent's report) | 4,024 | 1 | passed as placeholder | Brick came out brown-orange, not red |
 | 250 | TerraceCornerSplay | approved | `j15j8fo2`; shape "250 TerraceCornerSplay v1" in Agent chat `tftu1d0a` | 1 | | 7.78 x 8.72 x 8.7 (measured in Blender) | 4,900 | 1 | passed as placeholder | Three chimney pots, not four; brick brownish |
 | 251 | TerraceBoardedUp | approved | `6og33vwn`; shape "251 TerraceBoardedUp v1" in Agent chat `nmmaqayz` | 1 | | 5.0 x 8.55 x 8.5 (measured in Blender) | 3,400 | 1 | passed as placeholder | |
-| 252 | TerraceLoftDormer | in progress | Agent chat `tftu1d0a` | | | | | | | |
-| 253 | EdwardianTerraceEnd | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 252 | TerraceLoftDormer | approved | `rojvmvkc`; shape "252 TerraceLoftDormer v1" in Agent chat `tftu1d0a` | 1 | | 5.0 x 8.71 x 9.58 with porch and dormer (Agent's report) | 4,518 | 1 | passed | 4K texture; back wall came out in stained cream render, not brick |
+| 253 | EdwardianTerraceEnd | approved | `2urfwsbh`; shape "253 EdwardianTerraceEnd v1" in Agent chat `nmmaqayz` | 1 | | 7.44 x 10.10 x 9.75 with porch, bay and pots (Agent's report); block 6.2 x 8.4 | 3,492 | 1 | passed | 4K texture; brick a little brown |
+| 254 | SemiSteel1940s | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 255 | SemiConcretePanel1940s | in progress | Agent chat `tftu1d0a` | | | | | | | |
 
 ## What we've learned
 
@@ -93,6 +95,8 @@ Status is one of `in progress`, `approved`, `blocked`.
 - **Retexture at 4K is 0 credits too.** Use it for the semis, where 2K comes out soft.
 - **Best way to make simple things (walls, piers, fences, gates, bunkers):** copy a finished small model, have the Agent delete its mesh and build the plain shape at exact size with every face in its own UV space, then Retexture it at 0 credits. Row 188 took one try, about seven minutes, 382 triangles. Check your heights add up first.
 - **Best way to make a building (rows 245 and 246, about 8 minutes each, one try):** have the Agent build the clean shape at exact size: flat blank side walls, real modelled windows and doors, flat base colours on one material, every face in its own UV space. Then Retexture it at 0 credits. It comes out crisper than picture to 3D, at 2,500 to 3,500 triangles instead of 20,000, and copies join in a row. For the next one, copy a finished shape ("... v1", not the painted one) and say what changes.
+- **Only two jobs run at once on the account.** A third shape is refused, not queued: ask again when one finishes.
+- **The Agent wrongly says parts are missing** when they are round the back (252: dormer, back windows, pots). Turn the model yourself before asking for a fix.
 - **Red brick in a Retexture prompt:** write "dark sooty red brick, deep brownish red, never orange". "Red-orange" and "mid red" both came out orange. An end house has to use the same brick wording as its row.
 - **New flowering bushes:** copy `127 ShrubHydrangea v4`, keep every leaf card where it is, recolour the leaves, scale the whole bush, and only swap or recolour the flower heads. Moving or scaling single leaf cards ruined it twice.
 - **Colours must be in a texture.** Unity's normal materials ignore vertex colours, so the plants shaded with them (126 to 132) will look flatter and brighter there unless the shader multiplies vertex colour in. Check them in Unity first. Ask for a small gradient texture on anything new.
