@@ -74,9 +74,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 258 | DetachedInterwar | approved | `6ql5bvl5`; shape "258 DetachedInterwar v1" in Agent chat `nmmaqayz` | 1 | | 10.07 x 9.23 x 9.67 (Agent's report) | 8,252 | 1 | passed | 4K texture |
 | 259 | Detached1980s | approved | `dl9d3mdg`; shape "259 Detached1980s v1" in Agent chat `tftu1d0a` | 2 | first paint `8tgol7o5` had peachy, scratchy brick | 9.85 x 8.54 x 9.25 (Agent's report) | 7,588 | 1 | passed | 4K texture; the small front gable looks a bit tent-like, and there is a small pale mark by the flue at the back |
 | 260 | VillaStone | approved | `nzmg5ky8`; shape "260 VillaStone v1" in Agent chat `nmmaqayz` | 1 | | 11.85 x 10.25 x 14.02 with porch, steps and rear wing (Agent's report) | 8,860 | 1 | passed | 4K texture; chimney pots a little bright |
-| 261 | FarmhouseStone | in progress | v2 in Agent chat `tftu1d0a` | 1 | v1 `cy1rr4p0`: right half of the main roof smeared (stretched UVs) | | | | | |
+| 261 | FarmhouseStone | approved | `y2zm73ru`; shape "261 FarmhouseStone v2" in Agent chat `tftu1d0a` | 2 | v1: right half of the main roof smeared (stretched UVs) | 12.12 x 8.73 x 8.04 (Agent's report) | 7,718 | 1 | passed | 4K texture; moss a little green at the foot of the walls |
 | 262 | CouncilTerraceEnd1950s | approved | `1j52jgxx`; shape "262 CouncilTerraceEnd1950s v1" in Agent chat `nmmaqayz` | 1 | | 6.90 x 8.95 x 9.57 with canopies, coal store and aerial (Agent's report) | 7,120 | 1 | passed | 4K texture; left side is the blank one |
 | 263 | CouncilTerrace1960s | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 264 | ShelteredBungalowRow | in progress | Agent chat `tftu1d0a` | | | | | | | |
 
 ## What we've learned
 
