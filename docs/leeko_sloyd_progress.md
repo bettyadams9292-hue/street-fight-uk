@@ -77,10 +77,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 261 | FarmhouseStone | approved | `y2zm73ru`; shape "261 FarmhouseStone v2" in Agent chat `tftu1d0a` | 2 | v1: right half of the main roof smeared (stretched UVs) | 12.12 x 8.73 x 8.04 (Agent's report) | 7,718 | 1 | passed | 4K texture; moss a little green at the foot of the walls |
 | 262 | CouncilTerraceEnd1950s | approved | `1j52jgxx`; shape "262 CouncilTerraceEnd1950s v1" in Agent chat `nmmaqayz` | 1 | | 6.90 x 8.95 x 9.57 with canopies, coal store and aerial (Agent's report) | 7,120 | 1 | passed | 4K texture; left side is the blank one |
 | 263 | CouncilTerrace1960s | approved | `nnr2g81v`; shape "263 CouncilTerrace1960s v1" in Agent chat `nmmaqayz` | 1 | | 5.60 x 6.44 x 8.80 (Agent's report) | 3,258 | 1 | passed | 4K texture |
-| 264 | ShelteredBungalowRow | in progress | v4 painted `lsj0wbsf`; back wall being fixed in Agent chat `88938yff` | 5 | v1 downpipes across windows; v2 white specks; v3 open gaps; v4 paint bricked over two back windows | 18.34 x 9.13 x 5.20 (Agent's report) | 4,012 | 1 | | |
+| 264 | ShelteredBungalowRow | approved | **264 ShelteredBungalowRow final** in Agent chat `88938yff` (old paints `tl50tm3y`, `lsj0wbsf`); shape v4 in `tftu1d0a` | 5 | v1 downpipes across windows; v2 white specks; v3 open gaps; v4 paint bricked over two back windows, fixed | 18.34 x 9.13 x 5.20 (Agent's report) | 4,012 | 1 | passed | 4K texture |
 | 265 | Townhouse1960s | approved | `v72cuofp` (old `pd6i4p0y`); shape "265 Townhouse1960s v1" in Agent chat `nmmaqayz` | 2 | back upper floors came out white render, not brick, with a ragged lower edge; to polish | 5.00 x 9.67 x 9.80 (Agent's report) | 6,648 | 1 | passed | 4K texture |
 | 266 | ModernTerraceMid | approved | **266 ModernTerraceMid v1 final** in Agent chat `61ozi49t` (old paints `erto4wrc`, `yudv9ydy`); shape "266 ModernTerraceMid v1" in `nmmaqayz` | 3 | back wall painted mustard twice; fixed by copying the side wall brick onto it | shell 4.8 x 8.8 x 8.6 (Agent's report) | 3,066 | 1 | passed | 4K texture |
-| 267 | ModernTerraceEnd | in progress | painting `ymamyd41`; shape "267 ModernTerraceEnd v1" in Agent chat `nmmaqayz` | 1 | | 5.30 x 9.77 x 8.63 (Agent's report) | 2,108 | 1 | | |
+| 267 | ModernTerraceEnd | in progress | repainting `3sxkkceb` (old `ymamyd41`); shape "267 ModernTerraceEnd v1" in Agent chat `nmmaqayz` | 2 | first paint streaky | 5.30 x 9.77 x 8.63 (Agent's report) | 2,108 | 1 | | |
 
 ## What we've learned
 
