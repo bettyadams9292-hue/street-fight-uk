@@ -76,8 +76,9 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 260 | VillaStone | approved | `nzmg5ky8`; shape "260 VillaStone v1" in Agent chat `nmmaqayz` | 1 | | 11.85 x 10.25 x 14.02 with porch, steps and rear wing (Agent's report) | 8,860 | 1 | passed | 4K texture; chimney pots a little bright |
 | 261 | FarmhouseStone | approved | `y2zm73ru`; shape "261 FarmhouseStone v2" in Agent chat `tftu1d0a` | 2 | v1: right half of the main roof smeared (stretched UVs) | 12.12 x 8.73 x 8.04 (Agent's report) | 7,718 | 1 | passed | 4K texture; moss a little green at the foot of the walls |
 | 262 | CouncilTerraceEnd1950s | approved | `1j52jgxx`; shape "262 CouncilTerraceEnd1950s v1" in Agent chat `nmmaqayz` | 1 | | 6.90 x 8.95 x 9.57 with canopies, coal store and aerial (Agent's report) | 7,120 | 1 | passed | 4K texture; left side is the blank one |
-| 263 | CouncilTerrace1960s | in progress | Agent chat `nmmaqayz` | | | | | | | |
-| 264 | ShelteredBungalowRow | in progress | Agent chat `tftu1d0a` | | | | | | | |
+| 263 | CouncilTerrace1960s | approved | `nnr2g81v`; shape "263 CouncilTerrace1960s v1" in Agent chat `nmmaqayz` | 1 | | 5.60 x 6.44 x 8.80 (Agent's report) | 3,258 | 1 | passed | 4K texture |
+| 264 | ShelteredBungalowRow | in progress | v2 in Agent chat `tftu1d0a` | 1 | v1 had downpipes across windows | | | | | |
+| 265 | Townhouse1960s | in progress | Agent chat `nmmaqayz` | | | | | | | |
 
 ## What we've learned
 
