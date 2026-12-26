@@ -65,6 +65,8 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 249 | TerraceDoubleFront | approved | `ya4yqxww`; shape "249 TerraceDoubleFront v1" in Agent chat `nmmaqayz` | 1 | | 9.0 x 8.8 x 9.1 with bays (Agent's report) | 4,024 | 1 | passed as placeholder | Brick came out brown-orange, not red |
 | 250 | TerraceCornerSplay | approved | `j15j8fo2`; shape "250 TerraceCornerSplay v1" in Agent chat `tftu1d0a` | 1 | | 7.78 x 8.72 x 8.7 (measured in Blender) | 4,900 | 1 | passed as placeholder | Three chimney pots, not four; brick brownish |
 | 251 | TerraceBoardedUp | approved | `6og33vwn`; shape "251 TerraceBoardedUp v1" in Agent chat `nmmaqayz` | 1 | | 5.0 x 8.55 x 8.5 (measured in Blender) | 3,400 | 1 | passed as placeholder | |
+| 252 | TerraceLoftDormer | in progress | Agent chat `tftu1d0a` | | | | | | | |
+| 253 | EdwardianTerraceEnd | in progress | Agent chat `nmmaqayz` | | | | | | | |
 
 ## What we've learned
 
@@ -112,7 +114,7 @@ Leeko stopped making new models after row 251 and had everything finished on 23 
 
 ## What's next
 
-**Paused (Leeko, 24 Dec 2026).** Nothing new until he says so. Next is row 252.
+**Going again (Leeko, 26 Dec 2026).** Two buildings at a time from row 252, polished to the Hard Graft standard, then the 100 new ones, rows 340 to 439.
 
 **Buildings first (Leeko, 24 Dec 2026).** Now rows 245 to 339 in number order: homes, shops, industry, estates and towers, public buildings, pieces that fit together. Rows 1 to 122 not marked Leeko stay the friend's.
 
