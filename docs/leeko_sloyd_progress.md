@@ -80,8 +80,10 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 264 | ShelteredBungalowRow | approved | **264 ShelteredBungalowRow final** in Agent chat `88938yff` (old paints `tl50tm3y`, `lsj0wbsf`); shape v4 in `tftu1d0a` | 5 | v1 downpipes across windows; v2 white specks; v3 open gaps; v4 paint bricked over two back windows, fixed | 18.34 x 9.13 x 5.20 (Agent's report) | 4,012 | 1 | passed | 4K texture |
 | 265 | Townhouse1960s | approved | **265 Townhouse1960s final** in Agent chat `9tcre2de` (old paints `pd6i4p0y`, `v72cuofp`); shape "265 Townhouse1960s v1" in `nmmaqayz` | 3 | paints were scratchy and the back came out white; brick then drawn in code | 5.00 x 9.67 x 9.80 (Agent's report) | 6,648 | 1 | passed | 4K texture |
 | 266 | ModernTerraceMid | approved | **266 ModernTerraceMid v1 final** in Agent chat `61ozi49t` (old paints `erto4wrc`, `yudv9ydy`); shape "266 ModernTerraceMid v1" in `nmmaqayz` | 3 | back wall painted mustard twice; fixed by copying the side wall brick onto it | shell 4.8 x 8.8 x 8.6 (Agent's report) | 3,066 | 1 | passed | 4K texture |
-| 267 | ModernTerraceEnd | in progress | "final 2" in Agent chat `voh5ro1q` (old paints `ymamyd41`, `3sxkkceb`); shape "267 ModernTerraceEnd v1" in `nmmaqayz` | 4 | two paints streaky, then peach; brick now drawn in code, roof tiles and a darker brick to come | 5.30 x 9.77 x 8.63 (Agent's report) | 2,108 | 1 | | |
-| 268 | EstateTimberBalconies | in progress | shape and drawn texture in one job, Agent chat `tftu1d0a` | | | | | | | |
+| 267 | ModernTerraceEnd | approved | **267 ModernTerraceEnd final 3** in Agent chat `voh5ro1q` (old paints `ymamyd41`, `3sxkkceb`, and "final" and "final 2"); shape "267 ModernTerraceEnd v1" in `nmmaqayz` | 5 | paints streaky, then peach; brick and tiles drawn in code instead | 5.30 x 9.77 x 8.63 (Agent's report) | 2,108 | 1 | passed | 4K texture |
+| 268 | EstateTimberBalconies | approved | **268 EstateTimberBalconies v1** in Agent chat `tftu1d0a` | 1 | | 14.00 x 10.84 x 9.00 (Agent's report) | 7,370 | 1 | passed | 4K texture, drawn in code with the shape in one job |
+| 269 | ShopRowNarrow | in progress | Agent chat `tftu1d0a` | | | | | | | |
+| 270 | ShopTudor1920s | in progress | Agent chat `nmmaqayz` | | | | | | | |
 
 ## What we've learned
 
