@@ -78,7 +78,8 @@ Status is one of `in progress`, `approved`, `blocked`.
 | 262 | CouncilTerraceEnd1950s | approved | `1j52jgxx`; shape "262 CouncilTerraceEnd1950s v1" in Agent chat `nmmaqayz` | 1 | | 6.90 x 8.95 x 9.57 with canopies, coal store and aerial (Agent's report) | 7,120 | 1 | passed | 4K texture; left side is the blank one |
 | 263 | CouncilTerrace1960s | approved | `nnr2g81v`; shape "263 CouncilTerrace1960s v1" in Agent chat `nmmaqayz` | 1 | | 5.60 x 6.44 x 8.80 (Agent's report) | 3,258 | 1 | passed | 4K texture |
 | 264 | ShelteredBungalowRow | in progress | v2 in Agent chat `tftu1d0a` | 1 | v1 had downpipes across windows | | | | | |
-| 265 | Townhouse1960s | in progress | Agent chat `nmmaqayz` | | | | | | | |
+| 265 | Townhouse1960s | approved | `v72cuofp` (old `pd6i4p0y`); shape "265 Townhouse1960s v1" in Agent chat `nmmaqayz` | 2 | back upper floors came out white render, not brick, with a ragged lower edge; to polish | 5.00 x 9.67 x 9.80 (Agent's report) | 6,648 | 1 | passed | 4K texture |
+| 266 | ModernTerraceMid | in progress | Agent chat `nmmaqayz` | | | | | | | |
 
 ## What we've learned
 
