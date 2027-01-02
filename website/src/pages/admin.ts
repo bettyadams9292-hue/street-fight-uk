@@ -12,8 +12,9 @@ import { h, toast } from '../lib/dom.js';
 import { go, type Page } from '../lib/router.js';
 import { GAME_LICENCE, PRODUCTS, gbp as pounds } from '../data/store.js';
 import { bundleArt } from './storeArt.js';
+import { graftLinkView } from './graftLink.js';
 
-export type Section = 'home' | 'traffic' | 'players' | 'licences' | 'promos' | 'store' | 'forum' | 'audit';
+export type Section = 'home' | 'traffic' | 'players' | 'licences' | 'promos' | 'store' | 'forum' | 'audit' | 'team';
 
 // ============================================================================================ icons
 // Drawn for the control centre: 1.6 px strokes, geometric, each with one filled accent.
@@ -29,6 +30,7 @@ const ICONS: Record<string, string> = {
   store: '<path d="M3 4h3l2.4 11h10.2L21 7H7"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/>',
   forum: '<path d="M3 4h14v10H8l-5 4z"/><path d="M9 17h7l5 3V9h-2"/><circle cx="10" cy="9" r="1" fill="currentColor"/>',
   audit: '<path d="M12 3l8 3v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  team: '<path d="M12 20v-8"/><path d="M8.5 15.5a5 5 0 1 1 7 0M5.5 18.5a9 9 0 1 1 13 0"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -301,6 +303,7 @@ async function copyText(text: string, what: string): Promise<void> {
 // ============================================================================================ the page
 const NAV: [Section, string, string, string][] = [
   ['home', 'Deck', 'deck', '/admin'],
+  ['team', 'Graft Link', 'team', '/admin/team'],
   ['traffic', 'Traffic', 'traffic', '/admin/traffic'],
   ['players', 'Players', 'players', '/admin/players'],
   ['licences', 'Licences', 'licence', '/admin/licences'],
@@ -370,6 +373,7 @@ async function render(section: Section, id: string | undefined, refresh: () => v
     case 'store': return [await storeView(), 'Store and payments', [['Store', '/admin/store']]];
     case 'forum': return [await forumView(refresh), 'Forum reports', [['Forum', '/admin/forum']]];
     case 'audit': return [auditView(), 'Audit log', [['Audit log', '/admin/audit']]];
+    case 'team': return [graftLinkView(), 'Graft Link', [['Graft Link', '/admin/team']]];
     default: return [await homeView(), greeting(), []];
   }
 }
@@ -428,7 +432,8 @@ async function homeView(): Promise<HTMLElement> {
       tile({ icon: 'promo', title: 'Promo codes', text: 'Make codes that give cash, lives, a discount or an unlock.', href: '/admin/promos', stat: n(promos.filter((p) => p.active).length), badge: 'live' }),
       tile({ icon: 'store', title: 'Store', text: o.payments_enabled ? 'Orders, payments and refunds.' : 'Payments are switched off. See what\u2019s needed to open.', href: '/admin/store', tone: o.payments_enabled ? undefined : 'warn' }),
       tile({ icon: 'forum', title: 'Forum reports', text: 'Posts people have flagged. Remove them or leave them up.', href: '/admin/forum', stat: n(reports.length), tone: reports.length ? 'warn' : undefined, badge: reports.length ? 'to check' : 'all clear' }),
-      tile({ icon: 'audit', title: 'Audit log', text: 'Every change any admin has made, who did it and why.', href: '/admin/audit' })),
+      tile({ icon: 'audit', title: 'Audit log', text: 'Every change any admin has made, who did it and why.', href: '/admin/audit' }),
+      tile({ icon: 'team', title: 'Graft Link', text: 'Who\u2019s grafting, whose Claude is waiting and what Unity\u2019s doing.', href: '/admin/team' })),
     h('div.cc-split',
       panel('Do it now', 'bolt',
         h('div.cc-quickacts',

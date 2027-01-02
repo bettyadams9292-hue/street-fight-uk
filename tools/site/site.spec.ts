@@ -776,3 +776,41 @@ test('the reel plays, stops when told, and goes to the picture you press', async
   await page.getByRole('button', { name: 'The ring' }).click();
   await expect(page.locator('.full-shots li').first().locator('span')).toHaveText('The ring');
 });
+
+// Graft Link, the team's board in the control centre: its own relay, its own key, kept on the device.
+for (const size of SIZES) test.describe(`Graft Link (${size.name})`, () => {
+  test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: false });
+  test('key, board and a wrong key', async ({ page }) => {
+    const at = new Date().toISOString();
+    const unity = { open: false, broken: null, build: null };
+    const board = { now: at, people: [
+      { id: 'leeko', name: 'Leeko', state: 'working', task: 'Dead ends on the Coast Road', activity: 'Laying kerbs', since: at, seen: at, others: 0, unity: { open: true, broken: null, build: { state: 'built', detail: null, at } } },
+      { id: 'derek', name: 'Derek', state: 'waiting', task: 'Dog pathing round parked cars', activity: 'Wants a yes before it carries on', since: at, seen: at, others: 0, unity },
+    ], log: [{ person: 'derek', source: 'code', state: 'waiting', detail: null, at }, { person: 'leeko', source: 'chat', state: 'working', detail: 'Dead ends on the Coast Road', at }] };
+    // After open(): the last route added answers first, and the stand-in for Supabase takes every supabase.co address.
+    const errors = await open(page, '/admin/team', true, true);
+    await page.route('https://hfelpqfoskursqakplxd.supabase.co/**', (route) => {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      const right = route.request().headers().authorization === 'Bearer the-right-key';
+      return route.fulfill({ status: right ? 200 : 401, headers: cors, json: right ? board : { error: 'no' } });
+    });
+    await page.getByLabel('Board key').fill('not-the-key');
+    await page.getByRole('button', { name: 'Open the board' }).click();
+    await expect(page.getByText('That key doesn\u2019t work.')).toBeVisible();
+    await page.getByLabel('Board key').fill('the-right-key');
+    await page.getByRole('button', { name: 'Open the board' }).click();
+    await expect(page.getByText('Derek: your Claude needs you.')).toBeVisible();
+    await expect(page.locator('.gl-person.wait')).toContainText('Dog pathing round parked cars');
+    const r = await page.evaluate(measure, size.touch);
+    expect.soft(r.scrollWidth, 'no sideways scroll').toBeLessThanOrEqual(size.width);
+    expect.soft(r.wide, 'nothing sticks out').toEqual([]);
+    expect.soft(r.spill, 'no text spills').toEqual([]);
+    expect.soft(r.small.filter((s) => !/"Control centre"/.test(s)), 'tap targets').toEqual([]);
+    // Remembered on this device.
+    await page.reload();
+    await expect(page.locator('.gl-person')).toHaveCount(2);
+    if (process.env.SITE_SHOTS) await page.screenshot({ path: `${process.env.SITE_SHOTS}/${size.name}-graft-link.png`, fullPage: true });
+    expect.soft(errors.filter((e) => !e.includes('401')), 'nothing failed but the wrong key').toEqual([]);
+  });
+});
