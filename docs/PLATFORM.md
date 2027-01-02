@@ -44,6 +44,8 @@ The database behind free accounts, paid game licences, the wallet (cash and live
 
 `website/src/pages/admin.ts`, styled by `website/static/css/admin.css`. Admins reach it from the **Control centre** button in the site's header and the card at the top of **Your account** (`website/src/lib/staff.ts` asks `is_admin()` once per log-in); nobody else sees either. Anyone who isn't an admin gets a plain "Nothing here"; every function behind it checks for an admin anyway.
 
+**Graft Link** (`/admin/team`, `website/src/pages/graftLink.ts`) is the team's board: who's working with Claude, whose Claude is waiting on them, and whether Unity's open, building or broken. Each PC reports to its own relay (a separate Supabase project, allowed in `connect-src` in `vercel.json`). The page needs an admin account and the board's key, typed in once per device. Never commit a Graft Link key: this repo is public.
+
 It's a deck of sections down the left (a dock along the bottom on phones). Every change opens a sheet from the side (from the bottom on phones) that says in plain words what will happen, shows the result before it's made (balance now and after, the button saying exactly what it does: "Give BevO £500"), and asks why, with reasons to tap. Choices are cards with a line on what each means, never bare dropdowns.
 
 - **Deck** (`/admin`): live numbers (players, owners, codes ready, cash in wallets, suspended), a tile for each section with its count, quick actions, and a live feed of new players, activations, wallet changes and orders.

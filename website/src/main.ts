@@ -264,7 +264,7 @@ function boot(): void {
   route('/join', 'account', () => (queueMicrotask(() => go('/signup', true)), signUpPage()));
   route('/community/join', 'community', joinPage);
   // Administration: linked from nowhere public; the page and every function behind it check for an admin.
-  const ADMIN: Record<string, Section> = { traffic: 'traffic', players: 'players', accounts: 'players', licences: 'licences', promos: 'promos', store: 'store', orders: 'store', forum: 'forum', audit: 'audit' };
+  const ADMIN: Record<string, Section> = { traffic: 'traffic', players: 'players', accounts: 'players', licences: 'licences', promos: 'promos', store: 'store', orders: 'store', forum: 'forum', audit: 'audit', team: 'team' };
   route('/admin', 'admin', () => adminPage());
   route('/admin/players/:id', 'admin', (p) => adminPage('players', p.id));
   route('/admin/accounts/:id', 'admin', (p) => adminPage('players', p.id));

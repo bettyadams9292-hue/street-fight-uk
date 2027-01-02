@@ -42,6 +42,33 @@
 /* The site's footer has no place under a working screen. */
 body:has(.cc-page) .footer { display: none; }
 
+/* ------------------------------------------------------------------ Graft Link (/admin/team, src/pages/graftLink.ts) */
+.gl { display: grid; gap: 16px; justify-items: start; }
+.gl > * { width: 100%; margin: 0; }
+.gl > .cc-btn { width: auto; }
+.gl-people { display: grid; gap: 10px; }
+.gl-person { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 6px 28px; align-items: start; }
+.gl-person h2 { margin: 0; font: 900 clamp(2rem, 4vw, 2.8rem)/.95 var(--display); text-transform: uppercase; color: var(--bone-3); overflow-wrap: anywhere; }
+.gl-person.on h2, .gl-person.wait h2, .gl-person.bad h2 { color: var(--bone); }
+.gl-person.wait { border-color: var(--cc-warn); background: rgba(242, 169, 59, .1); }
+.gl-person.bad { border-color: var(--cc-bad); background: rgba(255, 106, 98, .1); }
+.gl-person p { margin: 0; overflow-wrap: anywhere; }
+.gl-state { font: 800 1.4rem/1.15 var(--display); text-transform: uppercase; }
+.gl-person.on .gl-state { color: var(--cc-ok); }
+.gl-person.wait .gl-state { color: var(--cc-warn); }
+.gl-person.bad .gl-state, .gl-bad { color: var(--cc-bad); }
+.gl-person .gl-task { margin-top: 6px; font-size: var(--t-m); }
+.gl-line { margin: 0; color: var(--bone-2); font-size: var(--t-s); }
+.gl-person .gl-line { margin-top: 4px; }
+.gl-log { list-style: none; margin: 0; padding: 0; }
+.gl-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 10px 0; border-top: 1px solid var(--cc-line); font-size: var(--t-s); }
+.gl-log li:first-child { border-top: 0; }
+.gl-log span { overflow-wrap: anywhere; }
+.gl-log time { color: var(--bone-3); font-size: var(--t-xs); white-space: nowrap; }
+.gl-gate form { display: grid; gap: 16px; max-width: 440px; }
+.gl-gate .cc-btn { justify-self: start; }
+@media (max-width: 560px) { .gl-person { grid-template-columns: 1fr; } }
+
 /* ------------------------------------------------------------------ frame: rail and main */
 .cc { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - var(--nav-h)); }
 .cc-rail {
